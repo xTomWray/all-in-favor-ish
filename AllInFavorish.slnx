@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/docs/">
+    <File Path="docs/jenkins.md" />
     <File Path="docs/setup.md" />
     <File Path="docs/standards.md" />
   </Folder>
