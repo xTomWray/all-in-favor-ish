@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:core="clr-namespace:AllInFavorish.Core.Agenda;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Agenda.AgendaPage"
+             x:DataType="core:AgendaViewModel"
+             Title="Agenda">
+
+    <ScrollView>
+        <Grid Padding="20">
+
+            <VerticalStackLayout Spacing="12"
+                                 IsVisible="{Binding HasEvent}">
+                <Label AutomationId="agenda-event-title"
+                       Style="{StaticResource Headline}"
+                       Text="{Binding CurrentEvent.Title}"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label AutomationId="agenda-event-start"
+                       Text="{Binding StartsAtText}"
+                       SemanticProperties.Description="{Binding StartsAtText, StringFormat='Starts {0}'}" />
+                <Label AutomationId="agenda-event-venue"
+                       Text="{Binding CurrentEvent.Venue}"
+                       SemanticProperties.Description="{Binding CurrentEvent.Venue, StringFormat='Venue: {0}'}" />
+                <Label AutomationId="agenda-event-host"
+                       Text="{Binding CurrentEvent.HostName, StringFormat='Hosted by {0}'}" />
+
+                <Button AutomationId="rsvp-going"
+                        Margin="0,12,0,0"
+                        Text="Going"
+                        Command="{Binding GoingCommand}"
+                        SemanticProperties.Description="Going"
+                        SemanticProperties.Hint="Tells the host that you will attend" />
+                <Label AutomationId="rsvp-status"
+                       Text="{Binding RsvpStatusText}"
+                       SemanticProperties.Description="{Binding RsvpStatusText, StringFormat='Your reply: {0}'}" />
+            </VerticalStackLayout>
+
+            <Label AutomationId="agenda-empty"
+                   IsVisible="{Binding IsEmpty}"
+                   Text="Nothing on your agenda yet" />
+
+        </Grid>
+    </ScrollView>
+
+</ContentPage>
