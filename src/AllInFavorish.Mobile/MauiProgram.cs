@@ -1,12 +1,17 @@
 using AllInFavorish.Core.Agenda;
 using AllInFavorish.Local;
 using AllInFavorish.Mobile.Agenda;
+#if DEBUG
 using Microsoft.Extensions.Logging;
+#endif
 
 namespace AllInFavorish.Mobile;
 
+/// <summary>Configures the app and its services.</summary>
 public static class MauiProgram
 {
+    /// <summary>Builds the app. Each platform calls this once at startup.</summary>
+    /// <returns>The configured app.</returns>
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();

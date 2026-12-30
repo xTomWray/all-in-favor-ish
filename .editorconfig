@@ -28,3 +28,14 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+
+# Unused usings hide what a file really depends on.
+dotnet_diagnostic.IDE0005.severity = warning
+
+[tests/**.cs]
+# Test names use underscores to read as sentences.
+dotnet_diagnostic.CA1707.severity = none
+
+[src/AllInFavorish.Mobile/Platforms/iOS/*Delegate.cs]
+# Apple's own names for these roles end in "Delegate".
+dotnet_diagnostic.CA1711.severity = none
