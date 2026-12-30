@@ -9,6 +9,10 @@ public interface IRsvpStore
     /// <returns>The event, or null when this phone doesn't hold it.</returns>
     LocalRsvp? Find(Guid eventId);
 
+    /// <summary>Reads every event on this phone with any waiting choice, earliest first.</summary>
+    /// <returns>The events, or an empty list.</returns>
+    IReadOnlyList<LocalRsvp> List();
+
     /// <summary>Saves an explicit choice for the schedule and answer currently on this phone.</summary>
     /// <remarks>It replaces an unsent choice. It also settles a choice that was waiting for review.</remarks>
     /// <param name="eventId">Identifies the event.</param>

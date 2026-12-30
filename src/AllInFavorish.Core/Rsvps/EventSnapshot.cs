@@ -4,6 +4,8 @@ namespace AllInFavorish.Core.Rsvps;
 /// <param name="EventId">Identifies the event.</param>
 /// <param name="Title">The event's name.</param>
 /// <param name="StartsAt">When the event starts.</param>
+/// <param name="Venue">Where the event takes place.</param>
+/// <param name="HostName">The display name of the person hosting.</param>
 /// <param name="EditVersion">Advances on every edit, including a corrected title.</param>
 /// <param name="ScheduleRevision">Advances only when the time or place changes. Older answers then need review.</param>
 /// <param name="IsCancelled">Whether the host cancelled the event.</param>
@@ -14,6 +16,8 @@ public sealed record EventSnapshot(
     Guid EventId,
     string Title,
     DateTimeOffset StartsAt,
+    string Venue,
+    string HostName,
     long EditVersion,
     long ScheduleRevision,
     bool IsCancelled,

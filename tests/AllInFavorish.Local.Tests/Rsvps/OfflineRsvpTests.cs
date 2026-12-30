@@ -12,7 +12,7 @@ public sealed class OfflineRsvpTests : IAsyncLifetime
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "aif-tests", Guid.NewGuid().ToString("N"));
     private readonly FakeKeyStore _keys = new();
     private readonly SimulatedRsvpService _service = new(
-        new EventSnapshot(Dinner, "Diner", SevenPm, 1, 7, false, 0, RsvpAnswer.Maybe, 4));
+        new EventSnapshot(Dinner, "Diner", SevenPm, "The Imaginary Bistro", "Alex Example", 1, 7, false, 0, RsvpAnswer.Maybe, 4));
 
     private RsvpStore _store = null!;
 
@@ -231,6 +231,17 @@ public sealed class OfflineRsvpTests : IAsyncLifetime
         Assert.Null(_store.Find(Dinner));
         Assert.Null(_store.TakeNext(new HashSet<Guid>()));
         Assert.Equal(0, _service.Commits);
+    }
+
+    [Fact]
+    public void List_ReturnsEveryEventEarliestFirst()
+    {
+        var earlier = _service.Current with { EventId = Guid.NewGuid(), Title = "Lunch", StartsAt = SevenPm.AddDays(-1).ToUniversalTime() };
+        _store.Refresh(earlier);
+        _store.Choose(Dinner, RsvpAnswer.Going);
+
+        Assert.Equal([earlier, _service.Current], _store.List().Select(item => item.Event));
+        Assert.Equal(Shown, _store.List()[1]);
     }
 
     [Fact]

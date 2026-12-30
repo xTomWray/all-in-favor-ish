@@ -38,6 +38,22 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
     }
 
     /// <inheritdoc/>
+    public IReadOnlyList<LocalRsvp> List() => InTransaction(transaction =>
+    {
+        var ids = new List<Guid>();
+        using (var command = Command(transaction, "SELECT event_id FROM event;"))
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                ids.Add(reader.GetGuid(0));
+            }
+        }
+
+        return ids.Select(id => Read(id, transaction)!).OrderBy(item => item.Event.StartsAt).ToList();
+    });
+
+    /// <inheritdoc/>
     public LocalRsvp Choose(Guid eventId, RsvpAnswer answer) => InTransaction(transaction =>
     {
         var current = ReadEvent(eventId, transaction) ?? throw new InvalidOperationException("The event is not on this phone.");
@@ -200,6 +216,8 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                     event_id TEXT NOT NULL PRIMARY KEY,
                     title TEXT NOT NULL,
                     starts_at TEXT NOT NULL,
+                    venue TEXT NOT NULL,
+                    host_name TEXT NOT NULL,
                     edit_version INTEGER NOT NULL,
                     schedule_revision INTEGER NOT NULL,
                     is_cancelled INTEGER NOT NULL,
@@ -235,9 +253,10 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
         Execute(
             transaction,
             """
-            INSERT INTO event VALUES($event, $title, $startsAt, $edit, $schedule, $cancelled, $going, $answer, $version)
+            INSERT INTO event VALUES($event, $title, $startsAt, $venue, $host, $edit, $schedule, $cancelled, $going, $answer, $version)
             ON CONFLICT(event_id) DO UPDATE SET
-                title = excluded.title, starts_at = excluded.starts_at, edit_version = excluded.edit_version,
+                title = excluded.title, starts_at = excluded.starts_at, venue = excluded.venue,
+                host_name = excluded.host_name, edit_version = excluded.edit_version,
                 schedule_revision = excluded.schedule_revision, is_cancelled = excluded.is_cancelled,
                 going_count = excluded.going_count, confirmed_answer = excluded.confirmed_answer,
                 answer_version = excluded.answer_version;
@@ -245,6 +264,8 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             ("$event", incoming.EventId),
             ("$title", incoming.Title),
             ("$startsAt", Format(incoming.StartsAt)),
+            ("$venue", incoming.Venue),
+            ("$host", incoming.HostName),
             ("$edit", incoming.EditVersion),
             ("$schedule", incoming.ScheduleRevision),
             ("$cancelled", incoming.IsCancelled),
@@ -304,12 +325,14 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                 reader.GetGuid(0),
                 reader.GetString(1),
                 Parse(reader.GetString(2)),
-                reader.GetInt64(3),
-                reader.GetInt64(4),
-                reader.GetBoolean(5),
-                reader.GetInt32(6),
-                reader.IsDBNull(7) ? null : (RsvpAnswer)reader.GetInt32(7),
-                reader.GetInt64(8))
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetInt64(5),
+                reader.GetInt64(6),
+                reader.GetBoolean(7),
+                reader.GetInt32(8),
+                reader.IsDBNull(9) ? null : (RsvpAnswer)reader.GetInt32(9),
+                reader.GetInt64(10))
             : null;
     }
 
