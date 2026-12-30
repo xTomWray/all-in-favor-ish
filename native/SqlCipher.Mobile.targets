@@ -15,10 +15,13 @@
     <VerifyFileHash File="$(SqlCipherCache)android.zip" Algorithm="SHA256" Hash="$(SqlCipherAndroidHash)" />
     <Unzip SourceFiles="$(SqlCipherCache)android.zip" DestinationFolder="$(SqlCipherCache)android" SkipUnchangedFiles="true" />
     <ItemGroup>
-      <!-- Only the native libraries are needed. The Java wrapper in the package is not used. -->
       <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/arm64-v8a/libsqlcipher.so" Abi="arm64-v8a" />
       <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/armeabi-v7a/libsqlcipher.so" Abi="armeabi-v7a" />
       <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/x86_64/libsqlcipher.so" Abi="x86_64" />
+      <!-- .NET loads native libraries through Java. This one then looks up its wrapper classes and aborts the app
+           when they are missing, so they are packaged too, although no code here calls them. -->
+      <AndroidJavaLibrary Include="$(SqlCipherCache)android/classes.jar" />
+      <ProguardConfiguration Include="$(SqlCipherCache)android/proguard.txt" />
     </ItemGroup>
   </Target>
 
