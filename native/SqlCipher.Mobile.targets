@@ -1,0 +1,36 @@
+<Project>
+  <!-- Zetetic's free Community builds. Each download is pinned by version and SHA-256. -->
+  <PropertyGroup>
+    <SqlCipherVersion>4.22.0</SqlCipherVersion>
+    <SqlCipherAndroidHash>a3e7a7b853436fb00114b27e3e61724b1fe8dc67a03cdc24f62047d235839615</SqlCipherAndroidHash>
+    <SqlCipherAppleHash>6f9bb444b0044ef5d05dd4fdcc85c0b4d4b5ce4ed938d7b6684c6b23fd4d960a</SqlCipherAppleHash>
+    <SqlCipherCache>$(BaseIntermediateOutputPath)sqlcipher/$(SqlCipherVersion)/</SqlCipherCache>
+  </PropertyGroup>
+
+  <Target Name="AddSqlCipherAndroid" BeforeTargets="BeforeBuild"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <DownloadFile SourceUrl="https://repo1.maven.org/maven2/net/zetetic/sqlcipher-android/$(SqlCipherVersion)/sqlcipher-android-$(SqlCipherVersion).aar"
+                  DestinationFolder="$(SqlCipherCache)" DestinationFileName="android.zip" SkipUnchangedFiles="true"
+                  Condition="!Exists('$(SqlCipherCache)android.zip')" />
+    <VerifyFileHash File="$(SqlCipherCache)android.zip" Algorithm="SHA256" Hash="$(SqlCipherAndroidHash)" />
+    <Unzip SourceFiles="$(SqlCipherCache)android.zip" DestinationFolder="$(SqlCipherCache)android" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <!-- Only the native libraries are needed. The Java wrapper in the package is not used. -->
+      <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/arm64-v8a/libsqlcipher.so" Abi="arm64-v8a" />
+      <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/armeabi-v7a/libsqlcipher.so" Abi="armeabi-v7a" />
+      <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/x86_64/libsqlcipher.so" Abi="x86_64" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="AddSqlCipherApple" BeforeTargets="BeforeBuild"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <DownloadFile SourceUrl="https://github.com/sqlcipher/SQLCipher.swift/releases/download/$(SqlCipherVersion)/SQLCipher.xcframework.zip"
+                  DestinationFolder="$(SqlCipherCache)" DestinationFileName="apple.zip" SkipUnchangedFiles="true"
+                  Condition="!Exists('$(SqlCipherCache)apple.zip')" />
+    <VerifyFileHash File="$(SqlCipherCache)apple.zip" Algorithm="SHA256" Hash="$(SqlCipherAppleHash)" />
+    <Unzip SourceFiles="$(SqlCipherCache)apple.zip" DestinationFolder="$(SqlCipherCache)apple" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <NativeReference Include="$(SqlCipherCache)apple/SQLCipher.xcframework" Kind="Framework" />
+    </ItemGroup>
+  </Target>
+</Project>

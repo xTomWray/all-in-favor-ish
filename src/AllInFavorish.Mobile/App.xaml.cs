@@ -8,6 +8,9 @@ public partial class App : Application
     {
         InitializeComponent();
         _services = services;
+#if DEBUG
+        _ = Demo.StorageCheck.RunAsync(services);
+#endif
     }
 
     // Android can ask for a new window while the app is still running, so each window gets its own shell.

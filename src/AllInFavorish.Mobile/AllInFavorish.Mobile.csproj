@@ -33,6 +33,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AllInFavorish.Core\AllInFavorish.Core.csproj" />
+    <ProjectReference Include="..\AllInFavorish.Local\AllInFavorish.Local.csproj" />
   </ItemGroup>
+
+  <Import Project="..\..\native\SqlCipher.Mobile.targets" />
 
 </Project>

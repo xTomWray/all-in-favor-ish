@@ -75,3 +75,21 @@ dotnet test --project tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj --art
 
 Debug builds show one fictional dinner. The project file leaves the `Demo` folder out of every other configuration,
 so a Release build starts with an empty agenda. Use only invented people, places and events in this repository.
+
+## Encrypted storage tests
+
+These tests use the real SQLCipher library, which has no free ready-made Windows download. Build it once, and again
+when its pinned version changes. On Windows this needs git and the Visual Studio C++ x64 tools:
+
+```powershell
+./native/build-sqlcipher.ps1
+```
+
+On Linux, run `native/build-sqlcipher.sh`. Then run the tests:
+
+```shell
+dotnet test --project tests/AllInFavorish.Local.Tests/AllInFavorish.Local.Tests.csproj
+```
+
+The Android and iOS builds download Zetetic's free Community libraries and check their SHA-256 hashes, so they do not
+need this step.

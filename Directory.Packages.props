@@ -6,8 +6,10 @@
 
   <ItemGroup Label="App">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
+    <PackageVersion Include="SQLitePCLRaw.provider.sqlcipher" Version="3.0.5" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">

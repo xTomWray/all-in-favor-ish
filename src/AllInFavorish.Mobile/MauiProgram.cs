@@ -1,4 +1,5 @@
 using AllInFavorish.Core.Agenda;
+using AllInFavorish.Local;
 using AllInFavorish.Mobile.Agenda;
 using Microsoft.Extensions.Logging;
 
@@ -15,6 +16,19 @@ public static class MauiProgram
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
         builder.Services.AddTransient<AgendaViewModel>();
+
+        // Both folders stay out of device backups, so a key and its database never travel separately.
+#if ANDROID
+        var privateFiles = Android.App.Application.Context.NoBackupFilesDir!.AbsolutePath;
+        builder.Services.AddSingleton<IDatabaseKeyStore>(new KeystoreDatabaseKeyStore(Path.Combine(privateFiles, "keys")));
+#elif IOS
+        var privateFiles = Path.Combine(FileSystem.AppDataDirectory, "private");
+        Directory.CreateDirectory(privateFiles);
+        Foundation.NSFileManager.SetSkipBackupAttribute(privateFiles, true);
+        builder.Services.AddSingleton<IDatabaseKeyStore, KeychainDatabaseKeyStore>();
+#endif
+        builder.Services.AddSingleton(services => new AccountDatabaseFactory(
+            Path.Combine(privateFiles, "accounts"), services.GetRequiredService<IDatabaseKeyStore>()));
 
 #if DEBUG
         builder.Logging.AddDebug();

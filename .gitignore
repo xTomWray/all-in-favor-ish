@@ -9,6 +9,10 @@ artifacts/
 *.app/
 *.dSYM/
 
+# SQLCipher built from source
+native/lib/
+native/obj/
+
 # Test output
 TestResults/
 *.trx
