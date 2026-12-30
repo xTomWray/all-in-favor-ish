@@ -18,6 +18,7 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
 {
     private CancellationTokenSource? _active;
     private RsvpRepository? _repository;
+    private RsvpRepository? _shown;
     private Guid? _eventId;
     private long _latestRead;
     private long _latestShown;
@@ -185,6 +186,13 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
     // Changes the list in place. Replacing an item would restart its RSVP control and make the card flicker.
     private void Show(IReadOnlyList<LocalRsvp> found)
     {
+        // Another account's items must go, even for an event that both accounts can see.
+        if (!ReferenceEquals(_shown, _repository))
+        {
+            TrimTo(0);
+            _shown = _repository;
+        }
+
         for (var index = 0; index < found.Count; index++)
         {
             var snapshot = found[index].Event;
@@ -203,14 +211,18 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
             }
         }
 
-        while (Items.Count > found.Count)
+        TrimTo(found.Count);
+        First = Items.FirstOrDefault();
+        State = Items.Count == 0 ? EventsState.Empty : EventsState.Ready;
+    }
+
+    private void TrimTo(int count)
+    {
+        while (Items.Count > count)
         {
             var removed = Items[^1];
             Items.RemoveAt(Items.Count - 1);
             removed.Dispose();
         }
-
-        First = Items.FirstOrDefault();
-        State = Items.Count == 0 ? EventsState.Empty : EventsState.Ready;
     }
 }
