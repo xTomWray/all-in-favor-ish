@@ -73,8 +73,9 @@ dotnet test --project tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj --art
 
 ## Demo data
 
-Debug builds show one fictional dinner. The project file leaves the `Demo` folder out of every other configuration,
-so a Release build starts with an empty agenda. Use only invented people, places and events in this repository.
+Debug builds sign in one synthetic account with one fictional dinner. It has no service to talk to, so every answer stays
+pending. The project file leaves the `Demo` folder out of every other configuration, so a Release build starts with an
+empty agenda. Use only invented people, places and events in this repository.
 
 ## Encrypted storage tests
 

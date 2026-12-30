@@ -1,6 +1,7 @@
-using AllInFavorish.Core.Agenda;
+using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Local;
-using AllInFavorish.Mobile.Agenda;
+using AllInFavorish.Mobile.Events;
 #if DEBUG
 using Microsoft.Extensions.Logging;
 #endif
@@ -20,7 +21,9 @@ public static class MauiProgram
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
-        builder.Services.AddTransient<AgendaViewModel>();
+        builder.Services.AddTransient<EventPage>();
+        builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
         // Both folders stay out of device backups, so a key and its database never travel separately.
 #if ANDROID
@@ -37,10 +40,9 @@ public static class MauiProgram
 
 #if DEBUG
         builder.Logging.AddDebug();
-        builder.Services.AddSingleton<IAgendaSource>(services =>
-            new InMemoryAgendaSource([Demo.DemoAgenda.CreateDinner(services.GetRequiredService<TimeProvider>())]));
+        builder.Services.AddSingleton<IAccountSession, Demo.DemoSession>();
 #else
-        builder.Services.AddSingleton<IAgendaSource>(new InMemoryAgendaSource([]));
+        builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
 #endif
 
         return builder.Build();
