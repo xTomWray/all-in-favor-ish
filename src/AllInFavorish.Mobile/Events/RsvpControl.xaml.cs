@@ -58,8 +58,14 @@ public partial class RsvpControl : ContentView
     private void SetAutomationIds(Guid eventId)
     {
         // The property allows one assignment, but a list reuses this control, so the value is set underneath it.
-        void Set(VisualElement element, string name) =>
+        void Set(VisualElement element, string name)
+        {
             element.SetValue(AutomationIdProperty, $"{Screen}-{eventId:N}-{name}");
+
+            // Android keeps the identifier in the text that a screen reader speaks. MAUI hides it there only while it maps
+            // the semantics, which has already happened when the event loads after the control is on screen.
+            element.Handler?.UpdateValue(nameof(IView.Semantics));
+        }
 
         Set(Status, "rsvp-status");
         Set(Count, "rsvp-count");
