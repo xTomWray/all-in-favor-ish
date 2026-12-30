@@ -1,0 +1,62 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.binlog
+*.apk
+*.aab
+*.ipa
+*.app/
+*.dSYM/
+
+# Test output
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+
+# Visual Studio, Rider and VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.rsuser
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.db
+*.db-*
+*.db3
+*.db3-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Keys, signing files and secrets
+*.keystore
+*.jks
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.snk
+*.cer
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+google-services.json
+GoogleService-Info.plist
+
+# Private fixtures: only fictional data belongs in this repository
+private-fixtures/
+*.private.*
