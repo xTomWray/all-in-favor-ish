@@ -22,10 +22,11 @@ next to it.
 
 ## Before you push
 
-```shell
-dotnet restore AllInFavorish.slnx --locked-mode
-dotnet format AllInFavorish.slnx --no-restore --verify-no-changes
+```powershell
+./build/ci.ps1 -Suite fast
 ```
+
+This runs every check above and the tests. [jenkins.md](jenkins.md) describes it.
 
 Run `dotnet format AllInFavorish.slnx --no-restore` to repair formatting.
 
