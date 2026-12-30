@@ -3,7 +3,7 @@
 Runs one named suite of checks, the same way in a terminal and in Jenkins.
 .DESCRIPTION
 fast     Locked restore, format check, build and portable tests, including encrypted storage.
-android  Locked restore and Debug build of the Android app.
+android  Locked restore, a check that a Release build has no demo data, and the Debug build of the Android app.
 e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
 
 Works in Windows PowerShell 5.1 and PowerShell 7. Exits with 0 only when every step passed. Reports and timings go to
@@ -119,6 +119,21 @@ function Invoke-AndroidSuite {
     $project = 'src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj'
     Invoke-Step 'Locked restore' { dotnet restore $project --locked-mode }
 
+    Invoke-Step 'Check Release has no demo data' {
+        # Compile alone would leave embedded files out of the assembly, and the check could not see them.
+        dotnet build $project --no-restore -f net11.0-android -c Release '-t:PrepareResources;Compile'
+        if ($LASTEXITCODE -ne 0) { throw 'The Release compile failed.' }
+        $assembly = Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll'
+        $bytes = [IO.File]::ReadAllBytes($assembly)
+        # Names are stored as UTF-8 and text as UTF-16, which can start at an odd position.
+        $content = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) +
+        [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
+        if (-not $content.Contains('SignedOutSession')) { throw 'The check cannot read the Release assembly.' }
+        $found = 'Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North' |
+            Where-Object { $content.Contains($_) }
+        if ($found) { throw "The Release build contains demo data: $($found -join ', ')." }
+    }
+
     # Embedding the assemblies makes a package that installs on its own. A normal Debug build leaves them out.
     Invoke-Step 'Build Android Debug' {
         dotnet build $project --no-restore -f net11.0-android -c Debug -p:EmbedAssembliesIntoApk=true
@@ -132,7 +147,7 @@ function Invoke-AndroidSuite {
 
 function Invoke-EndToEndSuite {
     # The report must contain exactly these flows, so a flow that is dropped or not run fails the suite.
-    $expectedFlows = 'offline-rsvp', 'open-event'
+    $expectedFlows = 'demo-profile', 'offline-rsvp', 'open-event'
     $maestroVersion = '2.14.0'
     $appId = 'com.example.allinfavorish'
     $port = 5580
@@ -246,6 +261,18 @@ function Stop-Phone([string] $Serial) {
     if (-not $startedPhone.HasExited) { & $adb -s $Serial emu kill | Out-Null }
     # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
     if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
+
+    # The child can outlive the launcher by a moment. It holds the logs open, and the next run has to delete them.
+    $deadline = (Get-Date).AddSeconds(60)
+    foreach ($log in 'emulator.log', 'emulator-errors.log') {
+        while ($true) {
+            try { [IO.File]::Open((Join-Path $reports $log), 'Open', 'ReadWrite', 'None').Dispose(); break }
+            catch [IO.IOException] {
+                if ((Get-Date) -ge $deadline) { throw "$Avd did not stop." }
+                Start-Sleep -Milliseconds 500
+            }
+        }
+    }
     Write-Host "Stopped $Avd."
 }
 

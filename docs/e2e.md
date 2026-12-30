@@ -5,6 +5,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 
 | Flow | What it proves |
 | --- | --- |
+| `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The dinner stays separate |
 | `open-event` | The dinner opens from the agenda, and back returns to the agenda |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted, and survives a restart without duplicating the event |
 
@@ -68,6 +69,11 @@ On Android, an `AutomationId` becomes the view's resource id, with the applicati
 
 `<event id>` is the event's identifier without dashes. In a flow, write the part after `id/`. Maestro reads `id` and
 `text` as regular expressions that must match the whole value.
+
+Android has no field for this identifier, so MAUI keeps it in the view's spoken description and hides it there while it
+maps the semantics. When code sets an `AutomationId` on a view that is already on screen, it must map them again with
+`Handler?.UpdateValue(nameof(IView.Semantics))`, as `RsvpControl` does. Otherwise a screen reader speaks the identifier,
+and a flow can't find the element by `id`.
 
 A label's text is its `text`. A `SemanticProperties.Description` is a separate value, `accessibilityText`.
 

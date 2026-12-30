@@ -1,0 +1,78 @@
+appId: com.example.allinfavorish
+name: demo-profile
+env:
+  CONCERT: 8cf7fcb219f532a90de93981588c6af0
+  DINNER: 0b9a7c523f0e4d539a516f1f0f5b7d10
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: Demo
+- assertVisible:
+    id: demo-status
+    text: Showing the one dinner
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- assertVisible:
+    id: demo-counts
+    text: 12 people, 7 areas, 10 group members, 3 plans.*
+
+# Taylor sees the open concert, but not the poll without a date or the private dinner.
+- back
+- assertVisible:
+    id: agenda-${CONCERT}-title
+    text: Open concert
+- assertNotVisible:
+    id: agenda-[0-9a-f]+-open
+    index: 1
+- tapOn:
+    id: agenda-${CONCERT}-rsvp-going
+- assertVisible:
+    id: agenda-${CONCERT}-rsvp-status
+    text: You.re going .* Pending .*
+
+# The profile and the answer survive a restart and a second load.
+- stopApp
+- launchApp:
+    stopApp: false
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- back
+- assertVisible:
+    id: agenda-${CONCERT}-rsvp-status
+    text: You.re going .* Pending .*
+
+# A reset clears the answer.
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-reset
+- assertVisible:
+    id: demo-counts
+    text: 12 people, 7 areas, 10 group members, 3 plans.*
+- back
+- assertVisible:
+    id: agenda-${CONCERT}-rsvp-status
+    text: You haven.t replied yet
+
+# The dinner is a separate account and comes back unchanged.
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-dinner
+- assertVisible:
+    id: demo-status
+    text: Showing the one dinner
+- back
+- assertVisible:
+    id: agenda-${DINNER}-open
+- assertNotVisible:
+    id: agenda-${CONCERT}-open
