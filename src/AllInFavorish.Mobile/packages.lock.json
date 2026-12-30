@@ -1306,6 +1306,7 @@
       "allinfavorish.local": {
         "type": "Project",
         "dependencies": {
+          "AllInFavorish.Core": "[1.0.0, )",
           "Microsoft.Data.Sqlite.Core": "[11.0.1, )",
           "SQLitePCLRaw.provider.sqlcipher": "[3.0.5, )"
         }
@@ -1458,6 +1459,7 @@
       "allinfavorish.local": {
         "type": "Project",
         "dependencies": {
+          "AllInFavorish.Core": "[1.0.0, )",
           "Microsoft.Data.Sqlite.Core": "[11.0.1, )",
           "SQLitePCLRaw.provider.sqlcipher": "[3.0.5, )"
         }
