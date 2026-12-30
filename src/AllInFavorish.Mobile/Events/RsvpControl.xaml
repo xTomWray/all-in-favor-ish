@@ -16,6 +16,7 @@
         <!-- The code-behind stacks the buttons when they don't fit side by side, for example with large text. -->
         <StackLayout x:Name="Answers"
                      Orientation="Horizontal"
+                     HorizontalOptions="Center"
                      Spacing="8">
             <Button x:Name="Going"
                     Text="Going"
@@ -36,6 +37,7 @@
 
         <Button x:Name="Keep"
                 Text="Keep confirmed"
+                HorizontalOptions="Center"
                 IsVisible="{Binding NeedsReview}"
                 Command="{Binding KeepConfirmedCommand}"
                 SemanticProperties.Hint="Drops the new choice and keeps your confirmed answer" />
