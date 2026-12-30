@@ -54,6 +54,8 @@ $script = Join-Path $WorkDirectory 'build.cmd'
 @"
 @echo off
 call "$vs\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
+rem The makefile runs tools that it has just built. Some shells do not search the current folder for programs.
+set "PATH=%PATH%;$sqlcipher"
 cd /d "$sqlcipher" || exit /b 1
 nmake /nologo /f Makefile.msc sqlite3.c || exit /b 1
 cd /d "$libtomcrypt" || exit /b 1
