@@ -14,4 +14,8 @@
     <PackageReference Include="SQLitePCLRaw.provider.sqlcipher" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AllInFavorish.Core\AllInFavorish.Core.csproj" />
+  </ItemGroup>
+
 </Project>

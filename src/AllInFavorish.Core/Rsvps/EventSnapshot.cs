@@ -1,0 +1,22 @@
+namespace AllInFavorish.Core.Rsvps;
+
+/// <summary>What the shared service last confirmed about one event, including this person's own answer.</summary>
+/// <param name="EventId">Identifies the event.</param>
+/// <param name="Title">The event's name.</param>
+/// <param name="StartsAt">When the event starts.</param>
+/// <param name="EditVersion">Advances on every edit, including a corrected title.</param>
+/// <param name="ScheduleRevision">Advances only when the time or place changes. Older answers then need review.</param>
+/// <param name="IsCancelled">Whether the host cancelled the event.</param>
+/// <param name="GoingCount">How many confirmed answers are Going.</param>
+/// <param name="ConfirmedAnswer">This person's confirmed answer, or null when there is none.</param>
+/// <param name="AnswerVersion">Advances each time this person's confirmed answer changes. Starts at zero.</param>
+public sealed record EventSnapshot(
+    Guid EventId,
+    string Title,
+    DateTimeOffset StartsAt,
+    long EditVersion,
+    long ScheduleRevision,
+    bool IsCancelled,
+    int GoingCount,
+    RsvpAnswer? ConfirmedAnswer,
+    long AnswerVersion);
