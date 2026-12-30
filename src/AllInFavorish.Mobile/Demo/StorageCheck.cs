@@ -1,21 +1,20 @@
 using AllInFavorish.Local;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 
 namespace AllInFavorish.Mobile.Demo;
 
 /// <summary>Proves on a real device that SQLCipher is packaged and that a store survives a restart.</summary>
-/// <remarks>Debug builds only. It uses a separate synthetic account and logs a count, never a key or a path.</remarks>
+/// <remarks>Debug builds only. It uses a separate synthetic account and prints a count, never a key. The
+/// console is used because the debug logger stays silent unless a debugger is attached.</remarks>
 internal static class StorageCheck
 {
     private const string Account = "synthetic-storage-check";
 
-    /// <summary>Adds one row to an encrypted store and logs how many earlier runs it can still read.</summary>
+    /// <summary>Adds one row to an encrypted store and prints how many earlier runs it can still read.</summary>
     /// <param name="services">The application's services.</param>
-    /// <returns>A task that completes after the result is logged. It never throws.</returns>
+    /// <returns>A task that completes after the result is printed. It never throws.</returns>
     public static async Task RunAsync(IServiceProvider services)
     {
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("AifStorageCheck");
         try
         {
             string file;
@@ -31,12 +30,12 @@ internal static class StorageCheck
                 runs = Scalar(connection, "SELECT count(*) FROM run;");
             }
 
-            logger.LogInformation(
-                "PASS cipher={Version} runs={Runs} keyless-read-refused={Refused}", version, runs, IsRefusedWithoutKey(file));
+            Console.WriteLine(
+                $"AifStorageCheck: PASS cipher={version} runs={runs} keyless-read-refused={IsRefusedWithoutKey(file)}");
         }
         catch (Exception error)
         {
-            logger.LogError(error, "FAIL");
+            Console.WriteLine($"AifStorageCheck: FAIL {error}");
         }
     }
 

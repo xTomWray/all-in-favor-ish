@@ -4,6 +4,7 @@ using Android.Security.Keystore;
 using Java.Security;
 using Javax.Crypto;
 using Javax.Crypto.Spec;
+using CipherMode = Javax.Crypto.CipherMode;
 
 namespace AllInFavorish.Mobile;
 
