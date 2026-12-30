@@ -18,7 +18,6 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder.UseMauiApp<App>();
 
-        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
         builder.Services.AddTransient<EventPage>();
@@ -40,8 +39,12 @@ public static class MauiProgram
 
 #if DEBUG
         builder.Logging.AddDebug();
-        builder.Services.AddSingleton<IAccountSession, Demo.DemoSession>();
+        builder.Services.AddSingleton<Demo.Fixtures.DemoClock>();
+        builder.Services.AddSingleton<TimeProvider>(services => services.GetRequiredService<Demo.Fixtures.DemoClock>());
+        builder.Services.AddSingleton<Demo.DemoSession>();
+        builder.Services.AddSingleton<IAccountSession>(services => services.GetRequiredService<Demo.DemoSession>());
 #else
+        builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
 #endif
 

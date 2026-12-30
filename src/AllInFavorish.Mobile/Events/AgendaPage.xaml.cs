@@ -13,6 +13,9 @@ public partial class AgendaPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+#if DEBUG
+        Demo.DemoPage.AddTo(this, IPlatformApplication.Current!.Services);
+#endif
     }
 
     /// <inheritdoc />

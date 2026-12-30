@@ -14,6 +14,12 @@
     <ProjectReference Include="..\..\src\AllInFavorish.Local\AllInFavorish.Local.csproj" />
   </ItemGroup>
 
+  <!-- The demo data code belongs to the app, whose platforms can't run these tests, so its sources are compiled here too. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\AllInFavorish.Mobile\Demo\Fixtures\*.cs" LinkBase="Demo\Fixtures" />
+    <EmbeddedResource Include="..\..\src\AllInFavorish.Mobile\Demo\Fixtures\synthetic-ci.json" LogicalName="synthetic-ci.json" />
+  </ItemGroup>
+
   <!-- Built by native/build-sqlcipher.ps1 or .sh. The tests need the real library and never fall back to plain SQLite. -->
   <ItemGroup>
     <None Include="..\..\native\lib\*" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />

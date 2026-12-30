@@ -74,8 +74,19 @@ dotnet test --project tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj --art
 ## Demo data
 
 Debug builds sign in one synthetic account with one fictional dinner. It has no service to talk to, so every answer stays
-pending. The project file leaves the `Demo` folder out of every other configuration, so a Release build starts with an
-empty agenda. Use only invented people, places and events in this repository.
+pending.
+
+**Demo** on the agenda opens a page that switches to 12 fictional friends, from
+`src/AllInFavorish.Mobile/Demo/Fixtures/synthetic-ci.json`:
+
+- **Load** checks the whole file, then imports it into an encrypted store of its own. Loading again keeps your answers.
+- **Reset** deletes only that store and imports the file again. The dinner keeps its own store.
+- While the friends are shown, the app's clock stands at the time in the file. The choice holds after a restart.
+- The app shows the plans that the walkthrough's person can see and that have a date. The open poll is imported, but not
+  shown yet. The walkthroughs and their expected results are checked, but never imported.
+
+The project file leaves the `Demo` folder out of every other configuration, so a Release build starts with an
+empty agenda. The `android` suite checks this. Use only invented people, places and events in this repository.
 
 ## Encrypted storage tests
 
