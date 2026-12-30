@@ -4,6 +4,7 @@ Runs one named suite of checks, the same way in a terminal and in Jenkins.
 .DESCRIPTION
 fast     Locked restore, format check, build and portable tests, including encrypted storage.
 android  Locked restore and Debug build of the Android app.
+e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
 
 Works in Windows PowerShell 5.1 and PowerShell 7. Exits with 0 only when every step passed. Reports and timings go to
 the ignored folder artifacts\<suite>, which each run replaces.
@@ -12,13 +13,25 @@ The suite to run.
 .PARAMETER BuildRoot
 Where compiled output goes. The default is artifacts\build, or a folder in the local application data when the
 repository is on a network share, because Windows can refuse to run programs from there.
+.PARAMETER Package
+The Android package that the e2e suite tests, for example the one from the android suite. Without it, the suite builds
+one.
+.PARAMETER Avd
+The virtual phone that the e2e suite uses.
+.PARAMETER LockMinutes
+How long the e2e suite waits for another run to finish with the virtual phone.
 .EXAMPLE
 ./build/ci.ps1 -Suite fast
+.EXAMPLE
+./build/ci.ps1 -Suite e2e -Package artifacts/android/com.example.allinfavorish-Signed.apk
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [ValidateSet('fast', 'android')] [string] $Suite,
-    [string] $BuildRoot
+    [Parameter(Mandatory)] [ValidateSet('fast', 'android', 'e2e')] [string] $Suite,
+    [string] $BuildRoot,
+    [string] $Package,
+    [string] $Avd = 'aif-api36',
+    [int] $LockMinutes = 30
 )
 
 $ErrorActionPreference = 'Stop'
@@ -65,20 +78,27 @@ function Install-SqlCipher {
     Copy-Item $cached $library -Force
 }
 
+# A crashed or empty run must not look like a pass, so the report itself is checked as well as the exit code. Returns the
+# names of the tests that ran.
+function Assert-Report([string] $Name, [string] $Path, [int] $TestExit) {
+    if (-not (Test-Path $Path)) { throw "$Name wrote no test report (exit code $TestExit)." }
+    $text = Get-Content $Path -Raw -Encoding UTF8
+    if (-not $text) { throw "$Name wrote an empty test report (exit code $TestExit)." }
+    $cases = @(([xml]$text).SelectNodes('//testcase'))
+    $failed = @($cases | Where-Object { $_.SelectSingleNode('failure|error') } | ForEach-Object { $_.GetAttribute('name') })
+    Write-Host "$Name report: $($cases.Count) tests, $($failed.Count) failed"
+    if ($cases.Count -eq 0) { throw "$Name ran no tests." }
+    if ($failed.Count -gt 0) { throw "$Name has $($failed.Count) failed test(s): $($failed -join ', ')." }
+    $cases | ForEach-Object { $_.GetAttribute('name') }
+}
+
 function Invoke-Tests([string] $Project) {
     $report = "$Project.junit.xml"
     dotnet test --project "tests/$Project/$Project.csproj" --no-build --results-directory $reports `
         --report-xunit-junit --report-xunit-junit-filename $report
     $testExit = $LASTEXITCODE
 
-    # A crashed or empty run must not look like a pass, so the report itself is checked as well as the exit code.
-    $path = Join-Path $reports $report
-    if (-not (Test-Path $path)) { throw "$Project wrote no test report (exit code $testExit)." }
-    $cases = ([xml](Get-Content $path -Raw -Encoding UTF8)).SelectNodes('//testcase')
-    $failed = @($cases | Where-Object { $_.SelectSingleNode('failure|error') }).Count
-    Write-Host "$Project report: $($cases.Count) tests, $failed failed"
-    if ($cases.Count -eq 0) { throw "$Project ran no tests." }
-    if ($failed -gt 0) { throw "$Project has $failed failed test(s)." }
+    Assert-Report $Project (Join-Path $reports $report) $testExit | Out-Null
     $global:LASTEXITCODE = $testExit
 }
 
@@ -104,16 +124,140 @@ function Invoke-AndroidSuite {
         dotnet build $project --no-restore -f net11.0-android -c Debug -p:EmbedAssembliesIntoApk=true
     }
     Invoke-Step 'Collect package' {
-        $package = Join-Path $BuildRoot 'bin\AllInFavorish.Mobile\debug_net11.0-android\*-Signed.apk'
-        if (-not (Test-Path $package)) { throw 'The build produced no signed package.' }
-        Copy-Item $package $reports
+        $built = Join-Path $BuildRoot 'bin\AllInFavorish.Mobile\debug_net11.0-android\*-Signed.apk'
+        if (-not (Test-Path $built)) { throw 'The build produced no signed package.' }
+        Copy-Item $built $reports
     }
+}
+
+function Invoke-EndToEndSuite {
+    # The report must contain exactly these flows, so a flow that is dropped or not run fails the suite.
+    $expectedFlows = 'offline-rsvp', 'open-event'
+    $maestroVersion = '2.14.0'
+    $appId = 'com.example.allinfavorish'
+    $port = 5580
+    $serial = "emulator-$port"
+
+    $sdk = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { $env:ANDROID_HOME }
+    $env:MAESTRO_CLI_NO_ANALYTICS = '1'
+    $env:MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED = 'true'
+    $env:MAESTRO_DISABLE_UPDATE_CHECK = 'true'
+
+    # Maestro keeps its open sessions in the home folder, and for 21 seconds after a crash the next run would try to join
+    # the dead one and fail. A new home for each run avoids that.
+    $maestroHome = Join-Path $BuildRoot 'maestro-home'
+    if (Test-Path $maestroHome) { Remove-Item $maestroHome -Recurse -Force }
+    New-Item -ItemType Directory -Force $maestroHome | Out-Null
+    $env:MAESTRO_OPTS = "`"-Duser.home=$maestroHome`""
+
+    Invoke-Step 'Check tools' {
+        if (-not $sdk) { throw 'Set ANDROID_SDK_ROOT to the Android SDK folder.' }
+        if (-not $env:MAESTRO_HOME) { throw 'Set MAESTRO_HOME to the unpacked Maestro folder, which contains bin.' }
+        $script:adb = Join-Path $sdk 'platform-tools\adb.exe'
+        $script:emulator = Join-Path $sdk 'emulator\emulator.exe'
+        $script:maestro = Join-Path $env:MAESTRO_HOME 'bin\maestro.bat'
+        foreach ($tool in $adb, $emulator, $maestro) { if (-not (Test-Path $tool)) { throw "Not found: $tool" } }
+        $version = "$(& $maestro --version | Select-Object -Last 1)".Trim()
+        if ($version -ne $maestroVersion) { throw "Expected Maestro $maestroVersion but found '$version'." }
+    }
+
+    if ($Package) {
+        Invoke-Step 'Take package' {
+            $found = @(Get-Item $Package -ErrorAction SilentlyContinue)
+            if ($found.Count -ne 1) { throw "Expected one package at '$Package' but found $($found.Count)." }
+            Copy-Item $found[0].FullName $reports
+        }
+    }
+    else { Invoke-AndroidSuite }
+
+    $script:startedPhone = $null
+    try {
+        Invoke-Step 'Start the virtual phone' { Start-Phone $serial $port }
+        Invoke-Step 'Install the app' {
+            # A crashed run can leave the phone offline, so every run starts and ends online.
+            & $adb -s $serial shell cmd connectivity airplane-mode disable
+            if (& $adb -s $serial shell pm list packages $appId) { & $adb -s $serial uninstall $appId }
+            & $adb -s $serial install (Get-Item (Join-Path $reports '*.apk')).FullName
+        }
+        Invoke-Step 'Run the flows' {
+            $report = Join-Path $reports 'e2e.junit.xml'
+            & $maestro --device $serial test --no-ansi --format JUNIT --output $report `
+                --test-output-dir (Join-Path $reports 'maestro') tests/e2e
+            $testExit = $LASTEXITCODE
+            $ran = @(Assert-Report 'Maestro' $report $testExit)
+            if (Compare-Object $expectedFlows $ran) {
+                throw "Expected the flows $($expectedFlows -join ', ') but the report has $($ran -join ', ')."
+            }
+            $global:LASTEXITCODE = $testExit
+        }
+    }
+    finally {
+        if ("$(& $adb devices)" -match "$serial\s+device") {
+            & $adb -s $serial shell cmd connectivity airplane-mode disable
+            Write-Host "Airplane mode after the run: $(& $adb -s $serial shell settings get global airplane_mode_on)"
+        }
+        if ($startedPhone) { Stop-Phone $serial }
+    }
+}
+
+# Windows closes the file when this process ends for any reason, so a crashed run cannot keep the phone reserved. The
+# shared folder makes this work across accounts. Other accounts may only read the file, so it is opened for reading.
+function Lock-Phone {
+    $path = Join-Path $env:ProgramData 'AllInFavorish\virtual-phone.lock'
+    New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+    $deadline = (Get-Date).AddMinutes($LockMinutes)
+    $waiting = $false
+    while ($true) {
+        try { return [IO.File]::Open($path, 'OpenOrCreate', 'Read', 'None') }
+        catch [IO.IOException] {
+            if ((Get-Date) -ge $deadline) { throw "Another run still uses the virtual phone after $LockMinutes minute(s)." }
+            if (-not $waiting) { Write-Host 'Waiting for another run to finish with the virtual phone.' }
+            $waiting = $true
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
+# Sets $startedPhone only when the phone was not running yet, so that a phone someone else started stays on.
+function Start-Phone([string] $Serial, [int] $Port) {
+    if ("$(& $adb devices)" -match $Serial) {
+        $name = "$(& $adb -s $Serial emu avd name | Select-Object -First 1)".Trim()
+        if ($name -ne $Avd) { throw "$Serial is '$name', not '$Avd'." }
+        Write-Host "$Avd is already running and stays on afterwards."
+    }
+    else {
+        $options = "-avd $Avd -port $Port -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect"
+        $script:startedPhone = Start-Process $emulator $options -PassThru -WindowStyle Hidden `
+            -RedirectStandardOutput (Join-Path $reports 'emulator.log') `
+            -RedirectStandardError (Join-Path $reports 'emulator-errors.log')
+    }
+
+    $deadline = (Get-Date).AddMinutes(6)
+    while ("$(& $adb devices)" -notmatch "$Serial\s+device" -or
+        "$(& $adb -s $Serial shell getprop sys.boot_completed)".Trim() -ne '1') {
+        if ($startedPhone -and $startedPhone.HasExited) { throw 'The emulator stopped early. See emulator.log.' }
+        if ((Get-Date) -ge $deadline) { throw "$Avd did not start within 6 minutes." }
+        Start-Sleep -Seconds 2
+    }
+    $global:LASTEXITCODE = 0
+}
+
+function Stop-Phone([string] $Serial) {
+    if (-not $startedPhone.HasExited) { & $adb -s $Serial emu kill | Out-Null }
+    # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
+    if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
+    Write-Host "Stopped $Avd."
 }
 
 $total = [Diagnostics.Stopwatch]::StartNew()
 $exitCode = 1
+$phoneLock = $null
+$ownsReports = $false
 Push-Location $repository
 try {
+    # This comes first because two e2e runs in one checkout also share the report folder.
+    if ($Suite -eq 'e2e') { Invoke-Step 'Reserve the virtual phone' { $script:phoneLock = Lock-Phone } }
+    $ownsReports = $true
     if (Test-Path $reports) { Remove-Item $reports -Recurse -Force }
     New-Item -ItemType Directory -Force $reports | Out-Null
     if (-not $BuildRoot) {
@@ -127,7 +271,11 @@ try {
     $env:DOTNET_NOLOGO = '1'
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 
-    if ($Suite -eq 'fast') { Invoke-FastSuite } else { Invoke-AndroidSuite }
+    switch ($Suite) {
+        'fast' { Invoke-FastSuite }
+        'android' { Invoke-AndroidSuite }
+        'e2e' { Invoke-EndToEndSuite }
+    }
     $exitCode = 0
 }
 catch {
@@ -135,9 +283,12 @@ catch {
 }
 finally {
     Pop-Location
-    [pscustomobject]@{
-        suite = $Suite; passed = ($exitCode -eq 0); seconds = [math]::Round($total.Elapsed.TotalSeconds, 1); steps = $steps
-    } | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $reports 'summary.json') -Encoding UTF8
+    if ($ownsReports) {
+        [pscustomobject]@{
+            suite = $Suite; passed = ($exitCode -eq 0); seconds = [math]::Round($total.Elapsed.TotalSeconds, 1); steps = $steps
+        } | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $reports 'summary.json') -Encoding UTF8
+    }
+    if ($phoneLock) { $phoneLock.Dispose() }
     $steps | Format-Table name, passed, seconds -AutoSize | Out-String | Write-Host
 }
 
