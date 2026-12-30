@@ -126,6 +126,7 @@ public sealed class RsvpViewModelTests
         _screen.RunAll();
 
         Assert.Equal("Your answer wasn't saved. Try again.", view.ErrorText);
+        Assert.True(view.HasError);
         Assert.Equal("You haven't replied yet", view.StatusText);
         Assert.False(view.ChooseCommand.IsRunning);
 
@@ -133,6 +134,7 @@ public sealed class RsvpViewModelTests
         await view.ChooseCommand.ExecuteAsync(RsvpAnswer.Going);
         await SettleAsync(() => view.Current?.State == RsvpSyncState.Pending);
         Assert.Null(view.ErrorText);
+        Assert.False(view.HasError);
     }
 
     [Fact]

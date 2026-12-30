@@ -32,7 +32,11 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
 
     /// <summary>Gets a message the person can act on, or null when nothing went wrong.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? ErrorText { get; private set; }
+
+    /// <summary>Gets a value indicating whether <see cref="ErrorText"/> has a message.</summary>
+    public bool HasError => ErrorText is not null;
 
     /// <summary>Gets a value indicating whether the person has to decide between two answers or times.</summary>
     public bool NeedsReview => Current?.State == RsvpSyncState.NeedsReview;
