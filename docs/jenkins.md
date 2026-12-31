@@ -2,7 +2,7 @@
 
 `build/ci.ps1` holds every check. The `Jenkinsfile` only calls it, so both places give the same result.
 
-> The `Jenkinsfile` has not been run in Jenkins yet. The script has been run in a terminal.
+> The pipeline has passed in Jenkins on a separate Windows agent, for the branch that introduced it.
 
 ## In a terminal
 
