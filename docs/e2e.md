@@ -53,6 +53,11 @@ flows listed in `build/ci.ps1`. Add a new flow to that list.
   reservation when a run crashes. It is a file in the shared `ProgramData` folder, so it also holds between Windows
   accounts.
 - Every run removes the app and its data first, and turns airplane mode off at the start and at the end.
+- The suite creates the emulator's settings folder, `.android` in the account's home folder or `ANDROID_EMULATOR_HOME`,
+  when it is missing. Without it the emulator never starts the phone, and a new build account doesn't have it.
+- The suite hides Android's own crash and "isn't responding" messages on the phone, because one of them can cover the app
+  while a new phone is still busy. The setting stays on that phone.
+- When the phone doesn't start, the console shows the last lines of `emulator.log` and `emulator-errors.log`.
 - After a crash, a phone that the suite had started can stay on. The next run uses it.
 - Maestro gets a new home folder for each run, inside the build folder. With a shared one, a run that starts within 21
   seconds of a crash tries to join the dead session and fails.

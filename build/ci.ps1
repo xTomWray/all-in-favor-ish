@@ -241,6 +241,12 @@ function Start-Phone([string] $Serial, [int] $Port) {
         Write-Host "$Avd is already running and stays on afterwards."
     }
     else {
+        # The emulator doesn't create its settings folder. Without it, as for a new build account, it never starts the phone
+        # and repeats one error in its log.
+        $settings = if ($env:ANDROID_EMULATOR_HOME) { $env:ANDROID_EMULATOR_HOME }
+        else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android' }
+        New-Item -ItemType Directory -Force $settings | Out-Null
+
         $options = "-avd $Avd -port $Port -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect"
         $script:startedPhone = Start-Process $emulator $options -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $reports 'emulator.log') `
@@ -248,13 +254,43 @@ function Start-Phone([string] $Serial, [int] $Port) {
     }
 
     $deadline = (Get-Date).AddMinutes(6)
-    while ("$(& $adb devices)" -notmatch "$Serial\s+device" -or
-        "$(& $adb -s $Serial shell getprop sys.boot_completed)".Trim() -ne '1') {
-        if ($startedPhone -and $startedPhone.HasExited) { throw 'The emulator stopped early. See emulator.log.' }
-        if ((Get-Date) -ge $deadline) { throw "$Avd did not start within 6 minutes." }
-        Start-Sleep -Seconds 2
+    $log = Join-Path $reports 'emulator.log'
+    # A new phone is so busy that Android can say "System UI isn't responding" and cover the app, which fails every flow.
+    # This setting hides such messages. It is tried until the phone accepts it, so that it applies before the start ends.
+    $hideMessages = 'settings put global hide_error_dialogs 1 >/dev/null 2>&1; settings get global hide_error_dialogs 2>/dev/null'
+    $hidden = $false
+    try {
+        while ("$(& $adb devices)" -notmatch "$Serial\s+device" -or
+            "$(& $adb -s $Serial shell getprop sys.boot_completed)".Trim() -ne '1') {
+            if ($startedPhone -and $startedPhone.HasExited) { throw 'The emulator stopped early.' }
+            # A normal start writes less than 1 MB, so this only happens when the emulator repeats an error.
+            if ($startedPhone -and (Get-Item $log).Length -gt 20MB) { throw 'The emulator keeps repeating an error.' }
+            if ((Get-Date) -ge $deadline) { throw "$Avd did not start within 6 minutes." }
+            if (-not $hidden -and "$(& $adb devices)" -match "$Serial\s+device") {
+                $hidden = "$(& $adb -s $Serial shell $hideMessages)".Trim() -eq '1'
+            }
+            Start-Sleep -Seconds 2
+        }
+        if (-not $hidden -and "$(& $adb -s $Serial shell $hideMessages)".Trim() -ne '1') {
+            throw "$Avd did not accept the setting that hides system messages."
+        }
+    }
+    catch {
+        if ($startedPhone) { Show-PhoneLogs }
+        throw
     }
     $global:LASTEXITCODE = 0
+}
+
+# Prints the end of both logs, with a repeated line only once, so that the console alone explains a failed start.
+function Show-PhoneLogs {
+    foreach ($name in 'emulator.log', 'emulator-errors.log') {
+        Write-Host "--- The last lines of $name"
+        Get-Content (Join-Path $reports $name) -Tail 40 | Group-Object | ForEach-Object {
+            $line = $_.Name.Substring(0, [Math]::Min(300, $_.Name.Length))
+            Write-Host $(if ($_.Count -gt 1) { "$line  (repeated $($_.Count) times)" } else { $line })
+        }
+    }
 }
 
 function Stop-Phone([string] $Serial) {
