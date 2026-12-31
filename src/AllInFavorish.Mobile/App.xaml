@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="AllInFavorish.Mobile.App">
+    <Application.Resources>
+
+        <!-- Android reads its own copy from Platforms/Android/Resources/values/colors.xml. -->
+        <Color x:Key="Primary">#1F5C4D</Color>
+        <Color x:Key="PrimaryOnDark">#9FD8C6</Color>
+        <Color x:Key="SurfaceLight">#FFFFFF</Color>
+        <Color x:Key="SurfaceDark">#16201D</Color>
+        <Color x:Key="TextOnLight">#1B2421</Color>
+        <Color x:Key="TextOnDark">#EEF4F2</Color>
+
+        <Style TargetType="Page" ApplyToDerivedTypes="True">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+        </Style>
+
+        <Style TargetType="Shell" ApplyToDerivedTypes="True">
+            <Setter Property="Shell.BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="Shell.ForegroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+            <Setter Property="Shell.TitleColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+        </Style>
+
+        <Style x:Key="BaseLabel" TargetType="Label">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+
+        <Style TargetType="Label" BasedOn="{StaticResource BaseLabel}" />
+
+        <Style x:Key="Headline" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="Margin" Value="16,8" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="MinimumWidthRequest" Value="48" />
+        </Style>
+
+    </Application.Resources>
+</Application>

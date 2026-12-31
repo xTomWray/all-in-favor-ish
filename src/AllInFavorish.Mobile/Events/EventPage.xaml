@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:events="clr-namespace:AllInFavorish.Core.Events;assembly=AllInFavorish.Core"
+             xmlns:local="clr-namespace:AllInFavorish.Mobile.Events"
+             x:Class="AllInFavorish.Mobile.Events.EventPage"
+             x:DataType="events:EventsViewModel"
+             Title="Event">
+
+    <Grid>
+        <local:EventsStateView Screen="event" />
+
+        <ScrollView IsVisible="{Binding IsReady}">
+            <VerticalStackLayout Padding="20"
+                                 Spacing="12">
+                <Label AutomationId="event-title"
+                       Style="{StaticResource Headline}"
+                       Text="{Binding First.Event.Title}"
+                       SemanticProperties.HeadingLevel="Level1" />
+                <Label AutomationId="event-start"
+                       Text="{Binding First.StartsAtText}"
+                       SemanticProperties.Description="{Binding First.StartsAtText, StringFormat='Starts {0}'}" />
+                <Label AutomationId="event-venue"
+                       Text="{Binding First.Event.Venue}"
+                       SemanticProperties.Description="{Binding First.Event.Venue, StringFormat='Venue: {0}'}" />
+                <Label AutomationId="event-host"
+                       Text="{Binding First.HostText}" />
+                <local:RsvpControl Margin="0,12,0,0"
+                                   Screen="event"
+                                   Item="{Binding First}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+
+</ContentPage>

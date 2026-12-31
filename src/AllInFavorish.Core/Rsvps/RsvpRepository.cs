@@ -1,0 +1,57 @@
+namespace AllInFavorish.Core.Rsvps;
+
+/// <summary>The one source of RSVP state for every screen of an account.</summary>
+/// <param name="store">The account's local store.</param>
+/// <param name="synchronizer">Sends waiting choices.</param>
+public sealed class RsvpRepository(IRsvpStore store, RsvpSynchronizer synchronizer)
+{
+    /// <summary>Occurs after saved state may have changed. It can be raised on any thread.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Reads every event on this phone, earliest first.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The events, or an empty list.</returns>
+    public Task<IReadOnlyList<LocalRsvp>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(store.List, cancellationToken);
+
+    /// <summary>Reads one event.</summary>
+    /// <param name="eventId">Identifies the event.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The event, or null when this phone doesn't hold it.</returns>
+    public Task<LocalRsvp?> FindAsync(Guid eventId, CancellationToken cancellationToken = default) =>
+        Task.Run(() => store.Find(eventId), cancellationToken);
+
+    /// <summary>Saves a choice on this phone. It takes no cancellation, so leaving a screen can't undo it.</summary>
+    /// <param name="eventId">Identifies the event.</param>
+    /// <param name="answer">The choice.</param>
+    /// <returns>A task that completes once the choice survives a restart.</returns>
+    public async Task ChooseAsync(Guid eventId, RsvpAnswer answer)
+    {
+        await Task.Run(() => store.Choose(eventId, answer)).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Keeps the confirmed answer and drops the choice that was waiting for review.</summary>
+    /// <param name="eventId">Identifies the event.</param>
+    /// <returns>A task that completes once the decision is saved.</returns>
+    public async Task KeepConfirmedAsync(Guid eventId)
+    {
+        await Task.Run(() => store.KeepConfirmed(eventId)).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Sends waiting choices.</summary>
+    /// <param name="cancellationToken">Stops sending. Saved choices stay queued.</param>
+    /// <returns>True when nothing is left waiting for the network.</returns>
+    public async Task<bool> SyncAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await synchronizer.DrainAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+}

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllInFavorish.Local\AllInFavorish.Local.csproj" />
+  </ItemGroup>
+
+  <!-- Built by native/build-sqlcipher.ps1 or .sh. The tests need the real library and never fall back to plain SQLite. -->
+  <ItemGroup>
+    <None Include="..\..\native\lib\*" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <Target Name="RequireSqlCipher" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('..\..\native\lib\sqlcipher.dll') And !Exists('..\..\native\lib\libsqlcipher.so')"
+           Text="Build SQLCipher first: native/build-sqlcipher.ps1 on Windows or native/build-sqlcipher.sh on Linux." />
+  </Target>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

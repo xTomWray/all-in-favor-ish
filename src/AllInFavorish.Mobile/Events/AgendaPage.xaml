@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:events="clr-namespace:AllInFavorish.Core.Events;assembly=AllInFavorish.Core"
+             xmlns:local="clr-namespace:AllInFavorish.Mobile.Events"
+             x:Class="AllInFavorish.Mobile.Events.AgendaPage"
+             x:DataType="events:EventsViewModel"
+             Title="Agenda">
+
+    <Grid>
+        <local:EventsStateView Screen="agenda" />
+
+        <CollectionView AutomationId="agenda-list"
+                        IsVisible="{Binding IsReady}"
+                        ItemsSource="{Binding Items}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="events:EventItemViewModel">
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="16">
+                            <VerticalStackLayout AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-open'}"
+                                                 Spacing="6"
+                                                 SemanticProperties.Description="{Binding Summary}"
+                                                 SemanticProperties.Hint="Opens the event">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnCardTapped" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-title'}"
+                                       Style="{StaticResource Headline}"
+                                       Text="{Binding Event.Title}" />
+                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-start'}"
+                                       Text="{Binding StartsAtText}" />
+                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-venue'}"
+                                       Text="{Binding Event.Venue}" />
+                            </VerticalStackLayout>
+                            <local:RsvpControl Screen="agenda"
+                                               Item="{Binding .}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

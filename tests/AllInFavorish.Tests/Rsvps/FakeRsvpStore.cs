@@ -1,0 +1,58 @@
+using AllInFavorish.Core.Rsvps;
+
+namespace AllInFavorish.Tests.Rsvps;
+
+/// <summary>A one-event store whose reads and saves can be held back or made to fail.</summary>
+internal sealed class FakeRsvpStore(LocalRsvp item) : IRsvpStore
+{
+    private readonly Lock _gate = new();
+
+    public LocalRsvp Item { get; set; } = item;
+
+    public ManualResetEventSlim ReadsAllowed { get; } = new(true);
+
+    public ManualResetEventSlim SavesAllowed { get; } = new(true);
+
+    public bool FailSaves { get; set; }
+
+    public int Choices { get; private set; }
+
+    public LocalRsvp? Find(Guid eventId)
+    {
+        ReadsAllowed.Wait(TimeSpan.FromSeconds(10));
+        return eventId == Item.Event.EventId ? Item : null;
+    }
+
+    public IReadOnlyList<LocalRsvp> List() => [Item];
+
+    public LocalRsvp Choose(Guid eventId, RsvpAnswer answer)
+    {
+        SavesAllowed.Wait(TimeSpan.FromSeconds(10));
+        if (FailSaves)
+        {
+            throw new IOException("disk full");
+        }
+
+        lock (_gate)
+        {
+            Choices++;
+            return Item = Item with
+            {
+                State = RsvpSyncState.Pending,
+                LocalAnswer = answer,
+                OperationId = Guid.NewGuid(),
+                ChosenForStartsAt = Item.Event.StartsAt,
+            };
+        }
+    }
+
+    public void KeepConfirmed(Guid eventId) => Item = new(Item.Event, RsvpSyncState.Confirmed, null, null, null);
+
+    public void Refresh(EventSnapshot snapshot) => Item = Item with { Event = snapshot };
+
+    public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip) => null;
+
+    public void Complete(RsvpCommand command, RsvpOutcome outcome)
+    {
+    }
+}

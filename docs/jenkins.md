@@ -1,0 +1,78 @@
+# Run the checks locally and in Jenkins
+
+`build/ci.ps1` holds every check. The `Jenkinsfile` only calls it, so both places give the same result.
+
+> The pipeline has passed in Jenkins on a separate Windows agent, for the branch that introduced it.
+
+## In a terminal
+
+```powershell
+./build/ci.ps1 -Suite fast
+./build/ci.ps1 -Suite android
+```
+
+If Windows blocks the script, start it with
+`powershell -NoProfile -ExecutionPolicy Bypass -File build/ci.ps1 -Suite fast`.
+
+| Suite | What it does |
+| --- | --- |
+| `fast` | Locked restore, format check, build, portable tests and encrypted storage tests |
+| `android` | Locked restore, Debug build, and a package that installs on its own |
+
+The exit code is 0 only when every step passed. A run also fails when a test project runs no tests or writes no report.
+Test reports, the Android package and `summary.json` with step timings go to `artifacts/<suite>`.
+
+SQLCipher is built on the first run and then reused until its build script or source list changes. Compiled output goes
+to `artifacts/build`, or to your local application data folder when the repository is on a network share. Choose
+another place with `-BuildRoot <folder>`. Do not run two suites at once with the same build folder.
+
+## Set up Jenkins
+
+You need a running Jenkins LTS with the suggested plugins, which include Pipeline, Git and JUnit. Also install the
+**PowerShell** plugin if the `powershell` step is missing.
+
+### 1. Keep builds off the controller
+
+A build runs code from the repository, so it should not run as the account that holds Jenkins' own secrets.
+
+1. Open **Manage Jenkins > Nodes > Built-In Node > Configure**.
+2. Set **Number of executors** to `0` and save.
+
+### 2. Add a Windows agent
+
+1. Create a standard Windows account for builds, without administrator rights and separate from the Jenkins service
+   account.
+2. Give that account a short local work folder, such as `<drive>:\ci`. Avoid a network share: Windows can refuse to
+   run programs from it.
+3. In **Manage Jenkins > Nodes > New Node**, create a permanent agent:
+   - **Number of executors:** `1`, so two Android builds never compete.
+   - **Remote root directory:** the work folder.
+   - **Labels:** `windows-build`.
+   - **Usage:** only build jobs with matching labels.
+   - **Launch method:** by connecting it to the controller, with **WebSocket** ticked.
+4. Sign in as the build account and run the command that the node page shows. Treat the secret in it like a password,
+   and never commit it.
+
+The build account needs everything in [setup.md](setup.md): the .NET SDK, the .NET 10 runtime, git, the Visual Studio
+C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. To check, run both suites once
+in a terminal as that account.
+
+### 3. Create the job
+
+1. Choose **New Item > Pipeline**.
+2. Under **Pipeline**, choose **Pipeline script from SCM**, then **Git**, and enter the repository's HTTPS address. A
+   public repository needs no credentials.
+3. Set **Branch Specifier** to the branch you trust, such as `*/main`.
+4. Leave **Script Path** as `Jenkinsfile`, save, and choose **Build Now**.
+
+To build new commits automatically, tick **Poll SCM** and enter `H/5 * * * *`. A Jenkins that listens only on this
+computer cannot receive GitHub webhooks.
+
+Build only branches whose authors you trust. Do not build pull requests from forks: their code would run on your
+computer as the build account.
+
+## Not covered yet
+
+- Emulator tests, and a lease that lets only one job use the emulator.
+- Waiting for an idle computer, and checks for low memory or disk space.
+- iOS, which needs a Mac.

@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/docs/">
+    <File Path="docs/jenkins.md" />
+    <File Path="docs/setup.md" />
+    <File Path="docs/standards.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AllInFavorish.Core/AllInFavorish.Core.csproj" />
+    <Project Path="src/AllInFavorish.Local/AllInFavorish.Local.csproj" />
+    <Project Path="src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj">
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AllInFavorish.Local.Tests/AllInFavorish.Local.Tests.csproj" />
+    <Project Path="tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj" />
+  </Folder>
+</Solution>

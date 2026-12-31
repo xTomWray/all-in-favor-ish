@@ -1,0 +1,50 @@
+using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Rsvps;
+using AllInFavorish.Local;
+using AllInFavorish.Mobile.Events;
+#if DEBUG
+using Microsoft.Extensions.Logging;
+#endif
+
+namespace AllInFavorish.Mobile;
+
+/// <summary>Configures the app and its services.</summary>
+public static class MauiProgram
+{
+    /// <summary>Builds the app. Each platform calls this once at startup.</summary>
+    /// <returns>The configured app.</returns>
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder.UseMauiApp<App>();
+
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddTransient<AppShell>();
+        builder.Services.AddTransient<AgendaPage>();
+        builder.Services.AddTransient<EventPage>();
+        builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
+
+        // Both folders stay out of device backups, so a key and its database never travel separately.
+#if ANDROID
+        var privateFiles = Android.App.Application.Context.NoBackupFilesDir!.AbsolutePath;
+        builder.Services.AddSingleton<IDatabaseKeyStore>(new KeystoreDatabaseKeyStore(Path.Combine(privateFiles, "keys")));
+#elif IOS
+        var privateFiles = Path.Combine(FileSystem.AppDataDirectory, "private");
+        Directory.CreateDirectory(privateFiles);
+        Foundation.NSFileManager.SetSkipBackupAttribute(privateFiles, true);
+        builder.Services.AddSingleton<IDatabaseKeyStore, KeychainDatabaseKeyStore>();
+#endif
+        builder.Services.AddSingleton(services => new AccountDatabaseFactory(
+            Path.Combine(privateFiles, "accounts"), services.GetRequiredService<IDatabaseKeyStore>()));
+
+#if DEBUG
+        builder.Logging.AddDebug();
+        builder.Services.AddSingleton<IAccountSession, Demo.DemoSession>();
+#else
+        builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
+#endif
+
+        return builder.Build();
+    }
+}
