@@ -55,7 +55,7 @@ finish its setup, and add an iOS simulator runtime. Then build for the simulator
 dotnet build src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj -f net11.0-ios -c Debug
 ```
 
-> The iOS target has not been built yet. No Mac with Xcode was available, so ticket CI-02 verifies it.
+> The iOS app builds and runs on GitHub's Macs. See [ios.md](ios.md).
 
 The Android build command is the same as on Windows, once a JDK 21 and an Android SDK are installed.
 

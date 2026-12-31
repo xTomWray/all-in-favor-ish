@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
 using Microsoft.Data.Sqlite;
 using SQLitePCL;
 
@@ -48,8 +50,19 @@ internal static class SqlCipherProvider
                 return;
             }
 
+            if (OperatingSystem.IsIOS())
+            {
+                NativeLibrary.SetDllImportResolver(typeof(SQLite3Provider_sqlcipher).Assembly, LoadAppleFramework);
+            }
+
             raw.SetProvider(new SQLite3Provider_sqlcipher());
             _registered = true;
         }
     }
+
+    // The provider asks for "sqlcipher", but Apple's package is a framework with another name inside the app.
+    private static IntPtr LoadAppleFramework(string name, Assembly assembly, DllImportSearchPath? searchPath) =>
+        name == "sqlcipher"
+            ? NativeLibrary.Load(Path.Combine(AppContext.BaseDirectory, "Frameworks", "SQLCipher.framework", "SQLCipher"))
+            : IntPtr.Zero;
 }

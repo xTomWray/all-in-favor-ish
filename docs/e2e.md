@@ -9,7 +9,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | `open-event` | The dinner opens from the agenda, and back returns to the agenda |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted, and survives a restart without duplicating the event |
 
-> The flows pass in a terminal and in Jenkins. They have not been run on iOS yet.
+> The same flows run on an iPhone simulator. See [ios.md](ios.md).
 
 ## Set up
 
@@ -82,6 +82,9 @@ and a flow can't find the element by `id`.
 
 A label's text is its `text`. A `SemanticProperties.Description` is a separate value, `accessibilityText`.
 
+On iOS, an `AutomationId` is the whole resource id, without the application id. A `SemanticProperties.Description` hides
+the label's text, so a flow that both platforms run accepts either, such as `(Venue. )?The Imaginary Bistro`.
+
 To see the current screen's elements, run `maestro --device emulator-5580 hierarchy`.
 
 ## Write a flow
@@ -90,5 +93,6 @@ To see the current screen's elements, run `maestro --device emulator-5580 hierar
   element to appear.
 - Start with `launchApp` and `clearState: true`, so that a flow does not depend on another one.
 - After every `launchApp`, run `shared/wait-for-agenda.yaml`, because a busy computer can start the app slowly.
-- A flow that goes offline also needs `onFlowComplete` with `setAirplaneMode: disabled`.
+- Go back with `shared/back.yaml`, because iOS has no back button. Go offline with `shared/offline.yaml`, and then also use
+  `shared/online.yaml` in `onFlowComplete`.
 - Break the expectation once and watch the flow fail before you trust it.

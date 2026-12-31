@@ -13,7 +13,7 @@
                   DestinationFolder="$(SqlCipherCache)" DestinationFileName="android.zip" SkipUnchangedFiles="true"
                   Condition="!Exists('$(SqlCipherCache)android.zip')" />
     <VerifyFileHash File="$(SqlCipherCache)android.zip" Algorithm="SHA256" Hash="$(SqlCipherAndroidHash)" />
-    <Unzip SourceFiles="$(SqlCipherCache)android.zip" DestinationFolder="$(SqlCipherCache)android" SkipUnchangedFiles="true" />
+    <Microsoft.Build.Tasks.Unzip SourceFiles="$(SqlCipherCache)android.zip" DestinationFolder="$(SqlCipherCache)android" SkipUnchangedFiles="true" />
     <ItemGroup>
       <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/arm64-v8a/libsqlcipher.so" Abi="arm64-v8a" />
       <AndroidNativeLibrary Include="$(SqlCipherCache)android/jni/armeabi-v7a/libsqlcipher.so" Abi="armeabi-v7a" />
@@ -27,11 +27,12 @@
 
   <Target Name="AddSqlCipherApple" BeforeTargets="BeforeBuild"
           Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <!-- The iOS SDK has another task named Unzip, so this file uses the full name. -->
     <DownloadFile SourceUrl="https://github.com/sqlcipher/SQLCipher.swift/releases/download/$(SqlCipherVersion)/SQLCipher.xcframework.zip"
                   DestinationFolder="$(SqlCipherCache)" DestinationFileName="apple.zip" SkipUnchangedFiles="true"
                   Condition="!Exists('$(SqlCipherCache)apple.zip')" />
     <VerifyFileHash File="$(SqlCipherCache)apple.zip" Algorithm="SHA256" Hash="$(SqlCipherAppleHash)" />
-    <Unzip SourceFiles="$(SqlCipherCache)apple.zip" DestinationFolder="$(SqlCipherCache)apple" SkipUnchangedFiles="true" />
+    <Microsoft.Build.Tasks.Unzip SourceFiles="$(SqlCipherCache)apple.zip" DestinationFolder="$(SqlCipherCache)apple" SkipUnchangedFiles="true" />
     <ItemGroup>
       <NativeReference Include="$(SqlCipherCache)apple/SQLCipher.xcframework" Kind="Framework" />
     </ItemGroup>
