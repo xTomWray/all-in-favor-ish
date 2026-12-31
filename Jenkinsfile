@@ -20,8 +20,9 @@ pipeline {
                     }
                     post {
                         always {
-                            junit testResults: 'artifacts/fast/*.junit.xml', allowEmptyResults: false
+                            // First, because junit stops this block when there is no report, and the logs are needed most then.
                             archiveArtifacts artifacts: 'artifacts/fast/**', allowEmptyArchive: true
+                            junit testResults: 'artifacts/fast/*.junit.xml', allowEmptyResults: false
                         }
                     }
                 }
@@ -50,8 +51,9 @@ pipeline {
                             }
                             post {
                                 always {
-                                    junit testResults: 'artifacts/e2e/*.junit.xml', allowEmptyResults: false
+                                    // First, because junit stops this block when there is no report, and the logs are needed most then.
                                     archiveArtifacts artifacts: 'artifacts/e2e/**', excludes: '**/*.apk', allowEmptyArchive: true
+                                    junit testResults: 'artifacts/e2e/*.junit.xml', allowEmptyResults: false
                                 }
                             }
                         }
