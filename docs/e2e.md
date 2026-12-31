@@ -89,5 +89,6 @@ To see the current screen's elements, run `maestro --device emulator-5580 hierar
 - Select by `id`, and assert the visible text with it. Don't use coordinates or fixed waits: Maestro already waits for an
   element to appear.
 - Start with `launchApp` and `clearState: true`, so that a flow does not depend on another one.
+- After every `launchApp`, run `shared/wait-for-agenda.yaml`, because a busy computer can start the app slowly.
 - A flow that goes offline also needs `onFlowComplete` with `setAirplaneMode: disabled`.
 - Break the expectation once and watch the flow fail before you trust it.

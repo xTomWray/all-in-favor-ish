@@ -6,6 +6,7 @@ env:
 ---
 - launchApp:
     clearState: true
+- runFlow: shared/wait-for-agenda.yaml
 - tapOn:
     text: Demo
 - assertVisible:
@@ -38,6 +39,7 @@ env:
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
 - tapOn:
     text: Demo
 - tapOn:

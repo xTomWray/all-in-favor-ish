@@ -8,6 +8,7 @@ onFlowComplete:
 - setAirplaneMode: enabled
 - launchApp:
     clearState: true
+- runFlow: shared/wait-for-agenda.yaml
 
 # Nothing is chosen yet.
 - assertVisible:
@@ -37,6 +38,7 @@ onFlowComplete:
 - stopApp
 - launchApp:
     stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
 - assertVisible:
     id: agenda-${EVENT}-rsvp-status
     text: You.re going .* Pending .*

@@ -5,6 +5,7 @@ env:
 ---
 - launchApp:
     clearState: true
+- runFlow: shared/wait-for-agenda.yaml
 - assertVisible:
     id: agenda-${EVENT}-title
     text: Fictional Friends Dinner
