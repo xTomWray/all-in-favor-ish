@@ -9,7 +9,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | `open-event` | The dinner opens from the agenda, and back returns to the agenda |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted, and survives a restart without duplicating the event |
 
-> The flows have not been run on iOS or in Jenkins yet.
+> The flows pass in a terminal and in Jenkins. They have not been run on iOS yet.
 
 ## Set up
 
