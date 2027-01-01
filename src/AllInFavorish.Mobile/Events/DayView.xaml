@@ -9,7 +9,8 @@
              SemanticProperties.Hint="Shows this day's plans">
 
     <!-- The ring around the picked day keeps its space, so picking a day moves nothing. -->
-    <Border Margin="1"
+    <Border x:Name="Circle"
+            Margin="1"
             Padding="0"
             BackgroundColor="Transparent"
             MinimumHeightRequest="44"
@@ -19,48 +20,68 @@
             Stroke="Transparent"
             StrokeShape="RoundRectangle 22"
             StrokeThickness="2">
-        <Border.Triggers>
-            <DataTrigger TargetType="Border" Binding="{Binding Mark}" Value="{x:Static events:DayMark.Going}">
-                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
-            </DataTrigger>
-            <DataTrigger TargetType="Border" Binding="{Binding Mark}" Value="{x:Static events:DayMark.Maybe}">
-                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TintLight}, Dark={StaticResource TintDark}}" />
-            </DataTrigger>
-            <DataTrigger TargetType="Border" Binding="{Binding Mark}" Value="{x:Static events:DayMark.NeedsAnswer}">
-                <Setter Property="BackgroundColor" Value="{StaticResource Attention}" />
-            </DataTrigger>
-            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
-            </DataTrigger>
-        </Border.Triggers>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="Marks">
+                <VisualState x:Name="None" />
+                <VisualState x:Name="Plan" />
+                <VisualState x:Name="CantGo" />
+                <VisualState x:Name="Maybe">
+                    <VisualState.Setters>
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TintLight}, Dark={StaticResource TintDark}}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Going">
+                    <VisualState.Setters>
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="NeedsAnswer">
+                    <VisualState.Setters>
+                        <Setter Property="BackgroundColor" Value="{StaticResource Attention}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="Selection">
+                <VisualState x:Name="Unselected" />
+                <VisualState x:Name="Selected">
+                    <VisualState.Setters>
+                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
 
         <VerticalStackLayout VerticalOptions="Center">
             <Label x:Name="Number"
                    FontSize="15"
                    HorizontalTextAlignment="Center"
                    Text="{Binding Number}">
-                <Label.Triggers>
-                    <DataTrigger TargetType="Label" Binding="{Binding Mark}" Value="{x:Static events:DayMark.Going}">
-                        <Setter Property="FontFamily" Value="FigtreeBold" />
-                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label" Binding="{Binding Mark}" Value="{x:Static events:DayMark.Maybe}">
-                        <Setter Property="FontFamily" Value="FigtreeBold" />
-                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnTintLight}, Dark={StaticResource TextOnTintDark}}" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label" Binding="{Binding Mark}" Value="{x:Static events:DayMark.NeedsAnswer}">
-                        <Setter Property="FontFamily" Value="FigtreeBold" />
-                        <Setter Property="TextColor" Value="{StaticResource TextOnLight}" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label" Binding="{Binding Mark}" Value="{x:Static events:DayMark.CantGo}">
-                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}" />
-                        <Setter Property="TextDecorations" Value="Strikethrough" />
-                    </DataTrigger>
-                    <DataTrigger TargetType="Label" Binding="{Binding IsToday}" Value="True">
-                        <Setter Property="FontFamily" Value="FigtreeBold" />
-                        <Setter Property="TextDecorations" Value="Underline" />
-                    </DataTrigger>
-                </Label.Triggers>
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="Marks">
+                        <VisualState x:Name="None" />
+                        <VisualState x:Name="Plan" />
+                        <VisualState x:Name="CantGo">
+                            <VisualState.Setters>
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Maybe">
+                            <VisualState.Setters>
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnTintLight}, Dark={StaticResource TextOnTintDark}}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Going">
+                            <VisualState.Setters>
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="NeedsAnswer">
+                            <VisualState.Setters>
+                                <Setter Property="TextColor" Value="{StaticResource TextOnLight}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
             </Label>
             <Label FontFamily="FigtreeBold"
                    FontSize="11"
