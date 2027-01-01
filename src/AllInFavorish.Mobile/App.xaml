@@ -27,6 +27,9 @@
         <Color x:Key="HighlightLight">#D3E7FB</Color>
         <Color x:Key="HighlightDark">#24436B</Color>
 
+        <!-- Dims the page behind a panel. -->
+        <Color x:Key="Scrim">#73081018</Color>
+
         <Style TargetType="Page" ApplyToDerivedTypes="True">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
         </Style>
