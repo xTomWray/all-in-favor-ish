@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <!-- Replaces MAUI's style of the same name, which paints the strip behind the status bar in the main color. -->
+  <!-- Replaces MAUI's style of the same name, which paints the strip behind the status bar in the main color. Here the
+       window shows through instead, and MainActivity colors it. Without an outline the bar casts no shadow, which would
+       show through as a gray frame. -->
   <style name="MauiAppBarLayout" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
-    <item name="android:background">@color/colorTopBar</item>
+    <item name="android:background">@android:color/transparent</item>
+    <item name="android:outlineProvider">none</item>
   </style>
 </resources>

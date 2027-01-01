@@ -4,7 +4,7 @@
              x:Class="AllInFavorish.Mobile.App">
     <Application.Resources>
 
-        <!-- Android reads its own copies from colors.xml in Platforms/Android/Resources/values and values-night. -->
+        <!-- Android reads its own copy from Platforms/Android/Resources/values/colors.xml. -->
         <Color x:Key="Primary">#0B6BCB</Color>
         <Color x:Key="PrimaryOnDark">#7DBBFF</Color>
         <Color x:Key="SurfaceLight">#FFFFFF</Color>

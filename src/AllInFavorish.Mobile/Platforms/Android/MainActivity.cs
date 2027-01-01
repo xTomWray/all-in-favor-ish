@@ -1,10 +1,10 @@
 using Android.App;
 using Android.Content.PM;
 using Android.Content.Res;
+using Android.Graphics.Drawables;
 using Android.OS;
-using Android.Views;
 using AndroidX.Core.View;
-using Google.Android.Material.AppBar;
+using Microsoft.Maui.Platform;
 
 namespace AllInFavorish.Mobile;
 
@@ -26,30 +26,17 @@ public class MainActivity : MauiAppCompatActivity
         MatchStatusBar(newConfig);
     }
 
-    // The activity stays alive when dark mode is switched, so Android does not read the colors again by itself.
+    // The activity stays alive when dark mode is switched, and each page's top bar keeps the color it was created with:
+    // Android ignores a background resource that the view already has, and even new bars got the old color. The bars are
+    // therefore transparent, and the window behind them has the page's color.
     private void MatchStatusBar(Configuration configuration)
     {
         var isDark = (configuration.UiMode & UiMode.NightMask) == UiMode.NightYes;
         if (Window is { } window)
         {
-            PaintTopBars(window.DecorView);
+            var surface = (Color)Microsoft.Maui.Controls.Application.Current!.Resources[isDark ? "SurfaceDark" : "SurfaceLight"];
+            window.SetBackgroundDrawable(new ColorDrawable(surface.ToPlatform()));
             WindowCompat.GetInsetsController(window, window.DecorView)!.AppearanceLightStatusBars = !isDark;
-        }
-    }
-
-    // Each Shell page has its own bar, and the pages below the current one keep theirs.
-    private static void PaintTopBars(Android.Views.View view)
-    {
-        if (view is AppBarLayout bar)
-        {
-            bar.SetBackgroundResource(Resource.Color.colorTopBar);
-        }
-        else if (view is ViewGroup group)
-        {
-            for (var index = 0; index < group.ChildCount; index++)
-            {
-                PaintTopBars(group.GetChildAt(index)!);
-            }
         }
     }
 }
