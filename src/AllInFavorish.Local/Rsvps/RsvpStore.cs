@@ -12,7 +12,6 @@ namespace AllInFavorish.Local.Rsvps;
 /// </remarks>
 public sealed class RsvpStore : IRsvpStore, IDisposable
 {
-    private const int SchemaVersion = 2;
     private const string Sent = "sent";
     private const string Review = "review";
 
@@ -26,7 +25,7 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(connection);
         _connection = connection;
-        Migrate();
+        AccountDatabaseSchema.Update(connection);
     }
 
     /// <inheritdoc/>
@@ -256,60 +255,6 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
 
     private static DateTimeOffset Parse(string value) =>
         DateTimeOffset.ParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.None);
-
-    private void Migrate() => InTransaction(transaction =>
-    {
-        var version = (long)Scalar(transaction, "PRAGMA user_version;")!;
-        if (version > SchemaVersion)
-        {
-            throw new InvalidOperationException("This database was created by a newer version of the app.");
-        }
-
-        if (version == 0)
-        {
-            Execute(
-                transaction,
-                """
-                CREATE TABLE event(
-                    event_id TEXT NOT NULL PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    starts_at TEXT NOT NULL,
-                    venue TEXT NOT NULL,
-                    host_name TEXT NOT NULL,
-                    edit_version INTEGER NOT NULL,
-                    schedule_revision INTEGER NOT NULL,
-                    is_cancelled INTEGER NOT NULL,
-                    going_count INTEGER NOT NULL,
-                    confirmed_answer INTEGER,
-                    answer_version INTEGER NOT NULL) STRICT;
-                CREATE TABLE outbox(
-                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
-                    operation_id TEXT NOT NULL UNIQUE,
-                    event_id TEXT NOT NULL REFERENCES event(event_id),
-                    answer INTEGER NOT NULL,
-                    schedule_revision INTEGER NOT NULL,
-                    base_answer_version INTEGER NOT NULL,
-                    chosen_for TEXT NOT NULL,
-                    state TEXT NOT NULL CHECK(state IN ('queued', 'sent', 'review'))) STRICT;
-                CREATE UNIQUE INDEX outbox_one_sent ON outbox(event_id) WHERE state = 'sent';
-                CREATE UNIQUE INDEX outbox_one_later ON outbox(event_id) WHERE state <> 'sent';
-                """);
-        }
-
-        if (version < 2)
-        {
-            Execute(
-                transaction,
-                """
-                ALTER TABLE event ADD COLUMN notes TEXT NOT NULL DEFAULT '';
-                ALTER TABLE event ADD COLUMN is_only_here INTEGER NOT NULL DEFAULT 0;
-                ALTER TABLE event ADD COLUMN address TEXT NOT NULL DEFAULT '';
-                PRAGMA user_version = 2;
-                """);
-        }
-
-        return 0;
-    });
 
     private void Save(EventSnapshot incoming, SqliteTransaction transaction)
     {
