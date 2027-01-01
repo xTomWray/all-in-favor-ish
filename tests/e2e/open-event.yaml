@@ -1,0 +1,24 @@
+appId: com.example.allinfavorish
+name: open-event
+env:
+  EVENT: 0b9a7c523f0e4d539a516f1f0f5b7d10
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- assertVisible:
+    id: agenda-${EVENT}-title
+    text: Fictional Friends Dinner
+- tapOn:
+    id: agenda-${EVENT}-open
+- assertVisible:
+    id: event-title
+    text: Fictional Friends Dinner
+- assertVisible:
+    id: event-venue
+    text: The Imaginary Bistro
+- back
+- assertVisible:
+    id: agenda-${EVENT}-open
+- assertNotVisible:
+    id: event-title

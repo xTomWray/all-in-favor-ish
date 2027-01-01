@@ -9,6 +9,7 @@
 ```powershell
 ./build/ci.ps1 -Suite fast
 ./build/ci.ps1 -Suite android
+./build/ci.ps1 -Suite e2e
 ```
 
 If Windows blocks the script, start it with
@@ -18,6 +19,7 @@ If Windows blocks the script, start it with
 | --- | --- |
 | `fast` | Locked restore, format check, build, portable tests and encrypted storage tests |
 | `android` | Locked restore, Debug build, and a package that installs on its own |
+| `e2e` | The app flows on a virtual Android phone. [e2e.md](e2e.md) covers its extra tools |
 
 The exit code is 0 only when every step passed. A run also fails when a test project runs no tests or writes no report.
 Test reports, the Android package and `summary.json` with step timings go to `artifacts/<suite>`.
@@ -45,17 +47,18 @@ A build runs code from the repository, so it should not run as the account that 
 2. Give that account a short local work folder, such as `<drive>:\ci`. Avoid a network share: Windows can refuse to
    run programs from it.
 3. In **Manage Jenkins > Nodes > New Node**, create a permanent agent:
-   - **Number of executors:** `1`, so two Android builds never compete.
+   - **Number of executors:** `2`, so the fast checks run beside the Android lane.
    - **Remote root directory:** the work folder.
-   - **Labels:** `windows-build`.
+   - **Labels:** `windows-build android-emulator`.
    - **Usage:** only build jobs with matching labels.
    - **Launch method:** by connecting it to the controller, with **WebSocket** ticked.
 4. Sign in as the build account and run the command that the node page shows. Treat the secret in it like a password,
    and never commit it.
 
 The build account needs everything in [setup.md](setup.md): the .NET SDK, the .NET 10 runtime, git, the Visual Studio
-C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. To check, run both suites once
-in a terminal as that account.
+C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. The end-to-end stage also needs
+the emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`, `ANDROID_SDK_ROOT`, `MAESTRO_HOME`
+and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that account.
 
 ### 3. Create the job
 
@@ -73,6 +76,5 @@ computer as the build account.
 
 ## Not covered yet
 
-- Emulator tests, and a lease that lets only one job use the emulator.
 - Waiting for an idle computer, and checks for low memory or disk space.
 - iOS, which needs a Mac.

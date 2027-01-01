@@ -191,8 +191,14 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
         });
     }
 
-    /// <summary>Closes the database.</summary>
-    public void Dispose() => _connection.Dispose();
+    /// <summary>Closes the database after any call that is still running.</summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            _connection.Dispose();
+        }
+    }
 
     private static string Format(DateTimeOffset value) => value.ToString("O", CultureInfo.InvariantCulture);
 

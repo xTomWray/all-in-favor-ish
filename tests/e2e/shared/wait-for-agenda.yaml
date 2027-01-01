@@ -1,0 +1,7 @@
+# Waits for the first event after a start. A busy computer can need far longer than Maestro's default wait.
+appId: com.example.allinfavorish
+---
+- extendedWaitUntil:
+    visible:
+      id: agenda-[0-9a-f]+-open
+    timeout: 60000

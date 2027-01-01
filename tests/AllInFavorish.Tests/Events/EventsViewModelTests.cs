@@ -65,6 +65,23 @@ public sealed class EventsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task AnotherAccount_ReplacesTheItemOfAnEventThatBothCanSee()
+    {
+        var dinner = Item("Dinner", SevenPm);
+        _store.Items = [dinner];
+        await _viewModel.ActivateAsync();
+        var first = Assert.Single(_viewModel.Items);
+        _viewModel.Deactivate();
+
+        var other = new ListStore { Items = [dinner] };
+        _session.Repository = new RsvpRepository(other, new RsvpSynchronizer(other, new OfflineService()));
+        await _viewModel.ActivateAsync();
+
+        // The old item would send answers to the first account's store.
+        Assert.NotSame(first, Assert.Single(_viewModel.Items));
+    }
+
+    [Fact]
     public async Task LockedStorage_IsShownAndRetryOpensIt()
     {
         _store.Items = [Item("Dinner", SevenPm)];

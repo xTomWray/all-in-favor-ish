@@ -1,0 +1,58 @@
+appId: com.example.allinfavorish
+name: offline-rsvp
+env:
+  EVENT: 0b9a7c523f0e4d539a516f1f0f5b7d10
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: enabled
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+
+# Nothing is chosen yet.
+- assertVisible:
+    id: agenda-${EVENT}-rsvp-status
+    text: You haven.t replied yet
+- tapOn:
+    id: agenda-${EVENT}-open
+- tapOn:
+    id: event-${EVENT}-rsvp-going
+
+# The choice is saved on the phone, and an unconfirmed answer is not counted.
+- assertVisible:
+    id: event-${EVENT}-rsvp-status
+    text: You.re going .* Pending .*
+- assertVisible:
+    id: event-${EVENT}-rsvp-count
+    text: 0 going
+- back
+- assertVisible:
+    id: agenda-${EVENT}-rsvp-status
+    text: You.re going .* Pending .*
+- assertVisible:
+    id: agenda-${EVENT}-rsvp-count
+    text: 0 going
+
+# It survives a restart, and the event is not duplicated.
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
+- assertVisible:
+    id: agenda-${EVENT}-rsvp-status
+    text: You.re going .* Pending .*
+- assertVisible:
+    id: agenda-${EVENT}-rsvp-count
+    text: 0 going
+- assertNotVisible:
+    id: agenda-[0-9a-f]+-open
+    index: 1
+- tapOn:
+    id: agenda-${EVENT}-open
+- assertVisible:
+    id: event-${EVENT}-rsvp-status
+    text: You.re going .* Pending .*
+- assertVisible:
+    id: event-${EVENT}-rsvp-count
+    text: 0 going

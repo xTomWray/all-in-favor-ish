@@ -1,0 +1,400 @@
+{
+  "schemaVersion": "allinfavorish.fixture.v1",
+  "profile": "synthetic-ci",
+  "handling": "Fictional CI profiles and towns. Use only in isolated test stores. No delivery to live systems.",
+  "clock": {
+    "timeZone": "America/New_York",
+    "referenceLocal": "2027-01-04T12:00:00",
+    "mode": "fixed-test-clock"
+  },
+  "safety": {
+    "productionAllowed": false,
+    "liveNotifications": false,
+    "externalCalendarWrites": false,
+    "liveGeocoding": false,
+    "liveAccountCreation": false,
+    "liveMessages": false,
+    "resetOnlyThisFixture": true
+  },
+  "areas": [
+    {
+      "id": "a01",
+      "name": "Cedar Quay",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a02",
+      "name": "Bell Harbor",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a03",
+      "name": "Pine Vale",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a04",
+      "name": "West Ridge",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a05",
+      "name": "New Terrace",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a06",
+      "name": "Ash Island",
+      "fictional": true,
+      "precision": "town"
+    },
+    {
+      "id": "a07",
+      "name": "Bay Orchard",
+      "fictional": true,
+      "precision": "town"
+    }
+  ],
+  "users": [
+    {
+      "id": "u01",
+      "displayName": "Sam Pike",
+      "aliases": [],
+      "areaId": "a01"
+    },
+    {
+      "id": "u02",
+      "displayName": "Rae Fox",
+      "aliases": [],
+      "areaId": "a01"
+    },
+    {
+      "id": "u03",
+      "displayName": "Jamie Lake",
+      "aliases": [],
+      "areaId": "a02"
+    },
+    {
+      "id": "u04",
+      "displayName": "Morgan (Dash)",
+      "aliases": [
+        "Dash"
+      ],
+      "areaId": "a02"
+    },
+    {
+      "id": "u05",
+      "displayName": "Dee Stone",
+      "aliases": [],
+      "areaId": "a03"
+    },
+    {
+      "id": "u06",
+      "displayName": "Blake Elm",
+      "aliases": [],
+      "areaId": "a03"
+    },
+    {
+      "id": "u07",
+      "displayName": "Taylor North",
+      "aliases": [],
+      "areaId": "a04"
+    },
+    {
+      "id": "u08",
+      "displayName": "Sid Vale",
+      "aliases": [],
+      "areaId": "a05"
+    },
+    {
+      "id": "u09",
+      "displayName": "Ari Finch",
+      "aliases": [],
+      "areaId": "a06"
+    },
+    {
+      "id": "u10",
+      "displayName": "Robin Brook",
+      "aliases": [],
+      "areaId": "a06"
+    },
+    {
+      "id": "u11",
+      "displayName": "Jules Park",
+      "aliases": [],
+      "areaId": "a07"
+    },
+    {
+      "id": "u12",
+      "displayName": "Morgan Reed",
+      "aliases": [],
+      "areaId": "a07"
+    }
+  ],
+  "contextOnly": {
+    "couplePairs": [
+      [
+        "u01",
+        "u02"
+      ]
+    ],
+    "grantsAccess": false
+  },
+  "simulatedState": {
+    "defaultUserSettings": {
+      "friendDiscovery": "visible_via_mutual_friend",
+      "shareFreeBusy": false,
+      "shareLocation": false,
+      "externalCalendarSync": false
+    },
+    "friendDiscoveryOptOut": [
+      "u10"
+    ],
+    "undirectedFriendships": [
+      [
+        "u07",
+        "u11"
+      ],
+      [
+        "u11",
+        "u04"
+      ],
+      [
+        "u11",
+        "u05"
+      ],
+      [
+        "u11",
+        "u09"
+      ],
+      [
+        "u11",
+        "u10"
+      ],
+      [
+        "u11",
+        "u12"
+      ],
+      [
+        "u01",
+        "u02"
+      ],
+      [
+        "u07",
+        "u01"
+      ],
+      [
+        "u03",
+        "u04"
+      ],
+      [
+        "u05",
+        "u06"
+      ],
+      [
+        "u09",
+        "u10"
+      ]
+    ],
+    "groups": [
+      {
+        "id": "g01",
+        "name": "Weekend Crew",
+        "ownerId": "u01",
+        "memberIds": [
+          "u01",
+          "u02",
+          "u03",
+          "u04",
+          "u05",
+          "u06",
+          "u07",
+          "u08",
+          "u09",
+          "u11"
+        ],
+        "appInvitePolicy": "all_members"
+      }
+    ],
+    "events": [
+      {
+        "id": "e01",
+        "groupId": "g01",
+        "title": "Comedy night",
+        "visibility": "selected",
+        "hostId": "u01",
+        "memberAudience": [
+          "u01",
+          "u02",
+          "u03",
+          "u04",
+          "u07",
+          "u11"
+        ],
+        "guestGrants": [],
+        "state": "poll_open",
+        "timeZone": "America/New_York",
+        "venue": "The Lantern Room (fictional)",
+        "durationMinutes": 90,
+        "closesLocal": "2027-01-05T12:00:00",
+        "options": [
+          {
+            "id": "o01",
+            "startLocal": "2027-01-08T19:00:00"
+          },
+          {
+            "id": "o02",
+            "startLocal": "2027-01-08T21:30:00"
+          },
+          {
+            "id": "o03",
+            "startLocal": "2027-01-09T19:00:00"
+          },
+          {
+            "id": "o04",
+            "startLocal": "2027-01-09T21:30:00"
+          }
+        ]
+      },
+      {
+        "id": "e02",
+        "groupId": "g01",
+        "title": "Dinner for three",
+        "visibility": "selected",
+        "hostId": "u01",
+        "memberAudience": [
+          "u01",
+          "u02",
+          "u11"
+        ],
+        "guestGrants": [],
+        "state": "final",
+        "timeZone": "America/New_York",
+        "startLocal": "2027-01-16T19:00:00",
+        "durationMinutes": 90
+      },
+      {
+        "id": "e03",
+        "groupId": "g01",
+        "title": "Open concert",
+        "visibility": "group",
+        "hostId": "u01",
+        "memberAudience": "active_group_members",
+        "guestGrants": [],
+        "state": "final",
+        "timeZone": "America/New_York",
+        "startLocal": "2027-01-23T20:00:00",
+        "durationMinutes": 120
+      }
+    ]
+  },
+  "walkthrough": {
+    "scenarioId": "H15",
+    "actorId": "u07",
+    "hostId": "u01",
+    "openFriendsOf": "u11",
+    "targetId": "u12",
+    "eventId": "e01",
+    "searchFirstName": "Morgan",
+    "aliasSearch": "Dash",
+    "expected": {
+      "visibleFriendIdsInOrder": [
+        "u09",
+        "u05",
+        "u04",
+        "u12"
+      ],
+      "firstNameMatches": [
+        "u04",
+        "u12"
+      ],
+      "aliasMatches": [
+        "u04"
+      ],
+      "alreadyInvitedDisabled": [
+        "u04"
+      ],
+      "optedOutAbsent": [
+        "u10"
+      ],
+      "hiddenSelf": [
+        "u07"
+      ],
+      "initialGroupSize": 10,
+      "initialEventAudienceSize": 6,
+      "acceptedEventAudienceSize": 7,
+      "acceptedGroupSize": 10,
+      "acceptedTargetEventIds": [
+        "e01"
+      ],
+      "deniedTargetEventIds": [
+        "e02",
+        "e03"
+      ],
+      "targetIsGroupMember": false,
+      "targetCanInvite": false,
+      "targetCanSeeEventAttendees": true,
+      "targetLabel": null,
+      "automaticFriendshipCreated": false,
+      "revokedEventAudienceSize": 6
+    }
+  },
+  "appInvitationScenarios": {
+    "scenarioId": "H03",
+    "resetBeforeEach": true,
+    "senderId": "u07",
+    "recipientId": "u12",
+    "cases": [
+      {
+        "id": "accept-default",
+        "groupId": "g01",
+        "initialJoinChecked": true,
+        "joinOnAccept": true,
+        "expected": {
+          "friends": true,
+          "groupIds": [
+            "g01"
+          ],
+          "groupSize": 11,
+          "privateEventAccess": false
+        }
+      },
+      {
+        "id": "clear-before-sign-in",
+        "groupId": "g01",
+        "initialJoinChecked": true,
+        "joinOnAccept": false,
+        "expected": {
+          "friends": true,
+          "groupIds": [],
+          "groupSize": 10,
+          "privateEventAccess": false
+        }
+      },
+      {
+        "id": "friends-only",
+        "groupId": null,
+        "initialJoinChecked": null,
+        "joinOnAccept": null,
+        "expected": {
+          "friends": true,
+          "groupIds": [],
+          "groupSize": 10,
+          "privateEventAccess": false
+        }
+      }
+    ],
+    "ownerRestriction": {
+      "policySetBy": "u01",
+      "changeTo": "owner_only",
+      "attemptAttach": "g01",
+      "canAttach": false,
+      "canSendFriendsOnly": true
+    }
+  }
+}

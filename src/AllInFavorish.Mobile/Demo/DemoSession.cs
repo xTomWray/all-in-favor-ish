@@ -2,35 +2,53 @@ using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Local;
 using AllInFavorish.Local.Rsvps;
+using AllInFavorish.Mobile.Demo.Fixtures;
 
 namespace AllInFavorish.Mobile.Demo;
 
-/// <summary>Signs in one synthetic account that has one fictional dinner. Debug builds only.</summary>
-/// <param name="databases">Opens the encrypted store.</param>
-/// <param name="timeProvider">Supplies today's date when the dinner is first created.</param>
-internal sealed class DemoSession(AccountDatabaseFactory databases, TimeProvider timeProvider) : IAccountSession, IDisposable
+/// <summary>Signs in a synthetic account, with either one fictional dinner or a demo file. Debug builds only.</summary>
+/// <param name="databases">Opens the encrypted stores.</param>
+/// <param name="clock">Stands still while a demo file is open.</param>
+internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock) : IAccountSession, IDisposable
 {
-    private const string Account = "synthetic-demo-account";
+    private const string DinnerAccount = "synthetic-demo-account";
+    private const string FixtureResource = "synthetic-ci.json";
+    private const string FixtureIsOpen = "demo.fixture-is-open";
     private static readonly Guid DinnerId = new("0b9a7c52-3f0e-4d53-9a51-6f1f0f5b7d10");
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly FixtureLoader _loader = new(databases);
     private RsvpStore? _store;
     private RsvpRepository? _repository;
 
+    /// <summary>Gets the open demo file, or null while the dinner is shown.</summary>
+    public LoadedFixture? Loaded { get; private set; }
+
     /// <inheritdoc/>
-    public async Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken)
-    {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+    public Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken) => ExclusivelyAsync(
+        async () =>
         {
-            // Opening unlocks a key and reads the disk, so it stays off the main thread.
-            return _repository ??= await Task.Run(() => CreateAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
+            // The last choice also holds after a restart.
+            if (_repository is null)
+            {
+                await SwitchAsync(Preferences.Get(FixtureIsOpen, false), startOver: false).ConfigureAwait(false);
+            }
+
+            return _repository;
+        },
+        cancellationToken);
+
+    /// <summary>Shows the demo file. Answers that were given in it earlier are kept.</summary>
+    /// <returns>A task that completes once it is open.</returns>
+    public Task LoadFixtureAsync() => ChangeAsync(toFixture: true, startOver: false);
+
+    /// <summary>Shows the demo file as it was at first. The dinner is not touched.</summary>
+    /// <returns>A task that completes once it is open.</returns>
+    public Task ResetFixtureAsync() => ChangeAsync(toFixture: true, startOver: true);
+
+    /// <summary>Shows the one dinner again.</summary>
+    /// <returns>A task that completes once it is open.</returns>
+    public Task ShowDinnerAsync() => ChangeAsync(toFixture: false, startOver: false);
 
     /// <summary>Closes the store.</summary>
     public void Dispose()
@@ -39,9 +57,69 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, TimeProvider
         _gate.Dispose();
     }
 
-    private async Task<RsvpRepository> CreateAsync(CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadFixtureAsync()
     {
-        var connection = await databases.OpenAsync(Account, cancellationToken).ConfigureAwait(false);
+        var stream = typeof(DemoSession).Assembly.GetManifestResourceStream(FixtureResource)
+            ?? throw new InvalidOperationException("The demo file is missing from this build.");
+        await using (stream.ConfigureAwait(false))
+        {
+            using var copy = new MemoryStream();
+            await stream.CopyToAsync(copy).ConfigureAwait(false);
+            return copy.ToArray();
+        }
+    }
+
+    private Task<bool> ChangeAsync(bool toFixture, bool startOver) => ExclusivelyAsync(
+        async () =>
+        {
+            await SwitchAsync(toFixture, startOver).ConfigureAwait(false);
+            Preferences.Set(FixtureIsOpen, toFixture);
+            return true;
+        },
+        CancellationToken.None);
+
+    // Opening unlocks a key and reads the disk, so it stays off the main thread.
+    private async Task<T> ExclusivelyAsync<T>(Func<Task<T>> work, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(work, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task SwitchAsync(bool toFixture, bool startOver)
+    {
+        _store?.Dispose();
+        _store = null;
+        _repository = null;
+        Loaded = null;
+        clock.Run();
+
+        if (toFixture)
+        {
+            var json = await ReadFixtureAsync().ConfigureAwait(false);
+            Loaded = startOver
+                ? await _loader.ResetAsync(json).ConfigureAwait(false)
+                : await _loader.LoadAsync(json).ConfigureAwait(false);
+            _store = Loaded.Store;
+            clock.Stop(Loaded.Fixture.Clock);
+        }
+        else
+        {
+            _store = await OpenDinnerAsync().ConfigureAwait(false);
+        }
+
+        _repository = new RsvpRepository(_store, new RsvpSynchronizer(_store, new OfflineRsvpService()));
+    }
+
+    private async Task<RsvpStore> OpenDinnerAsync()
+    {
+        var connection = await databases.OpenAsync(DinnerAccount).ConfigureAwait(false);
         try
         {
             var store = new RsvpStore(connection);
@@ -50,8 +128,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, TimeProvider
                 store.Refresh(CreateDinner());
             }
 
-            _store = store;
-            return new RsvpRepository(store, new RsvpSynchronizer(store, new OfflineRsvpService()));
+            return store;
         }
         catch
         {
@@ -63,11 +140,11 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, TimeProvider
     // Half past six in the evening, one week after the first launch.
     private EventSnapshot CreateDinner()
     {
-        var startsAt = timeProvider.GetLocalNow().Date.AddDays(7).AddHours(18.5);
+        var startsAt = clock.GetLocalNow().Date.AddDays(7).AddHours(18.5);
         return new EventSnapshot(
             DinnerId,
             "Fictional Friends Dinner",
-            new DateTimeOffset(startsAt, timeProvider.LocalTimeZone.GetUtcOffset(startsAt)),
+            new DateTimeOffset(startsAt, clock.LocalTimeZone.GetUtcOffset(startsAt)),
             "The Imaginary Bistro",
             "Alex Example",
             EditVersion: 1,
