@@ -100,7 +100,10 @@ function Invoke-Tests([string] $Project) {
 }
 
 function Invoke-FastSuite {
-    Invoke-Step 'Commit messages' { & (Join-Path $PSScriptRoot 'check-commits.ps1') }
+    Invoke-Step 'Commit messages' {
+        Update-Main $repository
+        & (Join-Path $PSScriptRoot 'check-commits.ps1')
+    }
     Invoke-Step 'SQLCipher' { Install-SqlCipher }
     Invoke-Step 'Locked restore' { dotnet restore AllInFavorish.slnx --locked-mode }
     Invoke-Step 'Format check' { dotnet format AllInFavorish.slnx --no-restore --verify-no-changes }
