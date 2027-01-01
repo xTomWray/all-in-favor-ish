@@ -1297,9 +1297,13 @@
           "Xamarin.Kotlin.StdLib": "2.4.0.1"
         }
       },
+      "allinfavorish.contracts": {
+        "type": "Project"
+      },
       "allinfavorish.core": {
         "type": "Project",
         "dependencies": {
+          "AllInFavorish.Contracts": "[1.0.0, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )"
         }
       },
@@ -1450,9 +1454,13 @@
         "resolved": "3.0.5",
         "contentHash": "k81AYXXRCw3Zj8rOhyBoCsx/U97KYDFI2CSKr/ijl5BwpsW/hX/4kBiDmerFaoust8nxBwa0IHQFw8MmSHRtnQ=="
       },
+      "allinfavorish.contracts": {
+        "type": "Project"
+      },
       "allinfavorish.core": {
         "type": "Project",
         "dependencies": {
+          "AllInFavorish.Contracts": "[1.0.0, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )"
         }
       },

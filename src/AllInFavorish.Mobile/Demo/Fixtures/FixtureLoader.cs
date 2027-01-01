@@ -11,10 +11,11 @@ namespace AllInFavorish.Mobile.Demo.Fixtures;
 internal sealed record FixtureCounts(int People, int Areas, int Memberships, int Plans);
 
 /// <summary>An open demo store.</summary>
+/// <param name="Account">The account whose encrypted database holds the store.</param>
 /// <param name="Fixture">The file it came from.</param>
 /// <param name="Store">The viewer's events and answers. The caller disposes it.</param>
 /// <param name="Counts">What the store holds.</param>
-internal sealed record LoadedFixture(Fixture Fixture, RsvpStore Store, FixtureCounts Counts);
+internal sealed record LoadedFixture(string Account, Fixture Fixture, RsvpStore Store, FixtureCounts Counts);
 
 /// <summary>Keeps each demo file in an encrypted store of its own.</summary>
 /// <param name="databases">Opens encrypted stores.</param>
@@ -110,10 +111,10 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
                 }
 
                 Import(connection, fixture, hash);
-                return new LoadedFixture(fixture, store, Count(connection));
+                return new LoadedFixture(account, fixture, store, Count(connection));
             }
 
-            return new LoadedFixture(fixture, new RsvpStore(connection), Count(connection));
+            return new LoadedFixture(account, fixture, new RsvpStore(connection), Count(connection));
         }
         catch
         {

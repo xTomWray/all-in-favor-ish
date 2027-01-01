@@ -14,13 +14,14 @@ runtime=${RUNTIME:-iOS-27-2}
 reports=$PWD/artifacts/ios
 work=${WORK:-${RUNNER_TEMP:-/tmp}/aif-ios}
 device=
+server=
 
 rm -rf "$reports"
 mkdir -p "$reports" "$work"
 
 step() { printf '\n== %s\n' "$1"; date '+%H:%M:%S'; }
 fail() { echo "FAILED: $1" >&2; exit 1; }
-cleanup() { if [ -n "$device" ]; then xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device" || true; fi; }
+cleanup() { if [ -n "$server" ]; then kill "$server" || true; fi; if [ -n "$device" ]; then xcrun simctl shutdown "$device" || true; xcrun simctl delete "$device" || true; fi; }
 trap cleanup EXIT
 
 step 'Check tools'
@@ -68,6 +69,16 @@ for run in 1 2; do
     grep AifStorageCheck "$log" | cut -c1-300 || fail 'The app printed no storage check.'
     grep -q "AifStorageCheck: PASS .* runs=$run keyless-read-refused=True" "$log" || fail "The storage check of start $run did not pass."
 done
+
+# The simulator shares this computer's network. The server starts with the demo friends and forgets everything afterwards.
+step 'Start the local server'
+dotnet restore src/AllInFavorish.Api --locked-mode
+dotnet build src/AllInFavorish.Api --no-restore -c Debug
+(cd src/AllInFavorish.Api/bin/Debug/net10.0 && ASPNETCORE_ENVIRONMENT=Development exec dotnet AllInFavorish.Api.dll --LocalDatabase:InMemory true) \
+    > "$reports/server.log" 2>&1 &
+server=$!
+for _ in $(seq 120); do curl -fs -o /dev/null http://127.0.0.1:5080/openapi/v1.json && break; sleep 1; done
+curl -fsS -o /dev/null http://127.0.0.1:5080/openapi/v1.json || { tail -40 "$reports/server.log"; fail 'The local server did not start.'; }
 
 step 'Run the flows'
 flows=0
