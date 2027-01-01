@@ -218,7 +218,16 @@ public sealed class GroupsViewModelTests : IDisposable
 
     private sealed class DirectDispatcher : IUiDispatcher
     {
-        public void Post(Action action) => action();
+        private readonly Lock _gate = new();
+
+        // The app's screen thread also runs one update at a time.
+        public void Post(Action action)
+        {
+            lock (_gate)
+            {
+                action();
+            }
+        }
     }
 
     private sealed class StubSession : IGroupSession
