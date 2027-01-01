@@ -1,6 +1,7 @@
 namespace AllInFavorish.Core.Rsvps;
 
-/// <summary>What the shared service last confirmed about one event, including this person's own answer.</summary>
+/// <summary>What is confirmed about one event, including this person's own answer.</summary>
+/// <remarks>The shared service confirms an event, except for a plan that exists only on this phone.</remarks>
 /// <param name="EventId">Identifies the event.</param>
 /// <param name="Title">The event's name.</param>
 /// <param name="StartsAt">When the event starts.</param>
@@ -12,6 +13,8 @@ namespace AllInFavorish.Core.Rsvps;
 /// <param name="GoingCount">How many confirmed answers are Going.</param>
 /// <param name="ConfirmedAnswer">This person's confirmed answer, or null when there is none.</param>
 /// <param name="AnswerVersion">Advances each time this person's confirmed answer changes. Starts at zero.</param>
+/// <param name="Notes">The host's free text, or an empty string.</param>
+/// <param name="IsOnlyHere">Whether this person made the plan on this phone and nobody else has it.</param>
 public sealed record EventSnapshot(
     Guid EventId,
     string Title,
@@ -23,4 +26,6 @@ public sealed record EventSnapshot(
     bool IsCancelled,
     int GoingCount,
     RsvpAnswer? ConfirmedAnswer,
-    long AnswerVersion);
+    long AnswerVersion,
+    string Notes = "",
+    bool IsOnlyHere = false);

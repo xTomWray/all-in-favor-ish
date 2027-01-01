@@ -47,4 +47,7 @@ public partial class EventPage : ContentPage, IQueryAttributable
         _viewModel.Deactivate();
         base.OnDisappearing();
     }
+
+    private async void OnEditClicked(object? sender, EventArgs e) =>
+        await Shell.Current.GoToAsync($"{Plans.PlanPage.Route}?{IdParameter}={_eventId}");
 }

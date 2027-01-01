@@ -24,6 +24,8 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartsAtText))]
     [NotifyPropertyChangedFor(nameof(HostText))]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    [NotifyPropertyChangedFor(nameof(HasVenue))]
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial EventSnapshot Event { get; internal set; }
 
@@ -35,10 +37,16 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
         TimeZoneInfo.ConvertTime(Event.StartsAt, _timeProvider.LocalTimeZone).ToString("f", CultureInfo.CurrentCulture);
 
     /// <summary>Gets who is hosting, as a phrase.</summary>
-    public string HostText => $"Hosted by {Event.HostName}";
+    public string HostText => Event.IsOnlyHere ? "Your plan · Only on this phone" : $"Hosted by {Event.HostName}";
+
+    /// <summary>Gets a value indicating whether the host wrote any notes.</summary>
+    public bool HasNotes => Event.Notes.Length > 0;
+
+    /// <summary>Gets a value indicating whether the event has a place. A person can leave it out of their own plan.</summary>
+    public bool HasVenue => Event.Venue.Length > 0;
 
     /// <summary>Gets the whole event as one sentence for a screen reader.</summary>
-    public string Summary => $"{Event.Title}, {StartsAtText}, {Event.Venue}, {HostText}";
+    public string Summary => string.Join(", ", new[] { Event.Title, StartsAtText, Event.Venue, HostText }.Where(part => part.Length > 0));
 
     /// <summary>Stops the RSVP from following the event.</summary>
     public void Dispose() => Rsvp.Dispose();

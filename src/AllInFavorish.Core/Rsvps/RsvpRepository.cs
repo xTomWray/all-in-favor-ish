@@ -1,3 +1,5 @@
+using AllInFavorish.Core.Plans;
+
 namespace AllInFavorish.Core.Rsvps;
 
 /// <summary>The one source of RSVP state for every screen of an account.</summary>
@@ -37,6 +39,24 @@ public sealed class RsvpRepository(IRsvpStore store, RsvpSynchronizer synchroniz
     public async Task KeepConfirmedAsync(Guid eventId)
     {
         await Task.Run(() => store.KeepConfirmed(eventId)).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Creates or changes a plan that exists only on this phone.</summary>
+    /// <param name="plan">The whole plan.</param>
+    /// <returns>A task that completes once the plan survives a restart.</returns>
+    public async Task SavePlanAsync(PlanDraft plan)
+    {
+        await Task.Run(() => store.SavePlan(plan)).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Deletes a plan that exists only on this phone.</summary>
+    /// <param name="planId">Identifies the plan.</param>
+    /// <returns>A task that completes once the plan is gone.</returns>
+    public async Task DeletePlanAsync(Guid planId)
+    {
+        await Task.Run(() => store.DeletePlan(planId)).ConfigureAwait(false);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 

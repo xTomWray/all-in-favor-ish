@@ -1,0 +1,68 @@
+appId: com.example.allinfavorish
+name: own-plan
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+
+# A plan needs a name.
+- tapOn:
+    text: New plan
+- tapOn:
+    id: plan-save
+- assertVisible:
+    id: plan-error
+    text: Give your plan a name.
+- tapOn:
+    id: plan-title
+- inputText: Movie night
+- hideKeyboard
+- tapOn:
+    id: plan-save
+
+# It is on the agenda after a restart.
+- assertVisible:
+    text: Movie night
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Movie night
+- assertVisible:
+    id: event-title
+    text: Movie night
+- assertVisible:
+    id: event-host
+    text: Your plan .* Only on this phone
+
+# Editing keeps the same plan.
+- tapOn:
+    id: event-edit
+- tapOn:
+    id: plan-title
+- inputText: " in"
+- hideKeyboard
+- tapOn:
+    id: plan-save
+- assertVisible:
+    id: event-title
+    text: Movie night in
+
+# Deleting asks first, and returns to the agenda.
+- tapOn:
+    id: event-edit
+- scrollUntilVisible:
+    element:
+      id: plan-delete
+- tapOn:
+    id: plan-delete
+- tapOn:
+    text: (?i)keep
+- tapOn:
+    id: plan-delete
+- tapOn:
+    text: (?i)delete
+- runFlow: shared/wait-for-agenda.yaml
+- assertNotVisible:
+    text: Movie night in
