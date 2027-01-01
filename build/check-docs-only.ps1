@@ -14,6 +14,8 @@ param([string] $Base = 'origin/main')
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'common.ps1')
+if ($Base -eq 'origin/main') { Update-Main $repository }
 
 # Without rename detection, a source file that moves into docs also shows up as a deleted source file.
 $changed = @(git -C $repository diff --name-only --no-renames "$Base...HEAD")

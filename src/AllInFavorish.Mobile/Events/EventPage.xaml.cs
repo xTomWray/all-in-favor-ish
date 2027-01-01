@@ -12,7 +12,6 @@ public partial class EventPage : ContentPage, IQueryAttributable
     /// <summary>The route parameter that names the event.</summary>
     public const string IdParameter = "id";
 
-    private readonly EventsViewModel _viewModel;
     private Guid _eventId;
 
     /// <summary>Creates the page.</summary>
@@ -20,7 +19,8 @@ public partial class EventPage : ContentPage, IQueryAttributable
     public EventPage(EventsViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = _viewModel = viewModel;
+        BindingContext = viewModel;
+        ForegroundLifetime.Attach(this, () => _ = viewModel.ActivateAsync(_eventId), viewModel.Deactivate);
     }
 
     /// <summary>Receives the event to show, before the page appears.</summary>
@@ -32,20 +32,6 @@ public partial class EventPage : ContentPage, IQueryAttributable
         {
             _eventId = Guid.Parse((string)id, CultureInfo.InvariantCulture);
         }
-    }
-
-    /// <inheritdoc />
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        _ = _viewModel.ActivateAsync(_eventId);
-    }
-
-    /// <inheritdoc />
-    protected override void OnDisappearing()
-    {
-        _viewModel.Deactivate();
-        base.OnDisappearing();
     }
 
     private async void OnEditClicked(object? sender, EventArgs e) =>
