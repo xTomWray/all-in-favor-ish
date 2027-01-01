@@ -8,12 +8,12 @@ env:
 - runFlow: shared/wait-for-agenda.yaml
 - assertVisible:
     id: agenda-${EVENT}-title
-    text: Fictional Friends Dinner
+    text: This title is wrong on purpose
 - tapOn:
     id: agenda-${EVENT}-open
 - assertVisible:
     id: event-title
-    text: Fictional Friends Dinner
+    text: This title is wrong on purpose
 - assertVisible:
     id: event-venue
     text: (Venue. )?The Imaginary Bistro
