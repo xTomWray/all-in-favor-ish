@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:groups="clr-namespace:AllInFavorish.Core.Groups;assembly=AllInFavorish.Core"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Groups;assembly=AllInFavorish.Contracts"
+             x:Class="AllInFavorish.Mobile.Groups.GroupsPage"
+             x:DataType="groups:GroupsViewModel"
+             Title="Groups">
+
+    <!-- A person has a few groups, so a plain list is enough. The name field would lose its focus in a recycled one. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="groups-state"
+                   Margin="20,12"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Label AutomationId="groups-outdated"
+                   Margin="20,4"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsOutdated}"
+                   Style="{StaticResource QuietText}"
+                   Text="You're offline. This is what your phone saved last." />
+            <Button AutomationId="groups-retry"
+                    Margin="0,4,0,8"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="groups:GroupItemViewModel">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="12">
+                                <VerticalStackLayout AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-open'}"
+                                                     MinimumHeightRequest="48"
+                                                     Spacing="4"
+                                                     SemanticProperties.Description="{Binding Summary}"
+                                                     SemanticProperties.Hint="{Binding Hint}">
+                                    <VerticalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnGroupTapped" />
+                                    </VerticalStackLayout.GestureRecognizers>
+                                    <Label AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-name'}"
+                                           Style="{StaticResource Headline}"
+                                           Text="{Binding Group.Name}" />
+                                    <Label AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-role'}"
+                                           Style="{StaticResource QuietText}"
+                                           Text="{Binding RoleText}" />
+                                    <Label AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-current'}"
+                                           FontFamily="FigtreeBold"
+                                           IsVisible="{Binding IsCurrent}"
+                                           Text="✓ Current group"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}"
+                                                     IsVisible="{Binding IsCurrent}"
+                                                     Spacing="6">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Label Text="{Binding .}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Margin="20,16,20,0"
+                                 IsVisible="{Binding CanAdd}"
+                                 Spacing="8">
+                <Label Style="{StaticResource QuietText}"
+                       Text="New group"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Entry AutomationId="groups-new-name"
+                       FontFamily="Figtree"
+                       FontSize="16"
+                       MaxLength="{x:Static contracts:CreateGroupRequest.MaxNameLength}"
+                       MinimumHeightRequest="48"
+                       Placeholder="Weekend hikers"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
+                       ReturnCommand="{Binding CreateCommand}"
+                       ReturnType="Done"
+                       Text="{Binding NewName}"
+                       TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}"
+                       SemanticProperties.Description="Name of the new group" />
+                <Label AutomationId="groups-error"
+                       IsVisible="{Binding HasError}"
+                       Text="{Binding ErrorText}" />
+                <Button AutomationId="groups-create"
+                        Command="{Binding CreateCommand}"
+                        Text="Create group" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

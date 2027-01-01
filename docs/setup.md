@@ -74,8 +74,9 @@ dotnet test --project tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj --art
 
 ## Demo data
 
-Debug builds sign in one synthetic account with one fictional dinner. It has no service to talk to, so every answer stays
-pending.
+Debug builds sign in one synthetic account with one fictional dinner. Answers to events have no service to go to yet, so
+they stay pending. Groups come from the [local server](server.md): start it on the same computer, or the Groups tab works
+offline with what the phone saved last.
 
 **Demo** on the agenda opens a page that switches to 12 fictional friends, from
 `src/AllInFavorish.Mobile/Demo/Fixtures/synthetic-ci.json`:

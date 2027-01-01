@@ -1,0 +1,39 @@
+using AllInFavorish.Core.Groups;
+
+namespace AllInFavorish.Mobile.Groups;
+
+/// <summary>Lists the person's groups, switches between them and creates one.</summary>
+public partial class GroupsPage : ContentPage
+{
+    private readonly GroupsViewModel _viewModel;
+
+    /// <summary>Creates the page.</summary>
+    /// <param name="viewModel">Supplies the groups.</param>
+    public GroupsPage(GroupsViewModel viewModel)
+    {
+        InitializeComponent();
+        BindingContext = _viewModel = viewModel;
+    }
+
+    /// <inheritdoc />
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _ = _viewModel.ActivateAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDisappearing()
+    {
+        _viewModel.Deactivate();
+        base.OnDisappearing();
+    }
+
+    private void OnGroupTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupItemViewModel item })
+        {
+            _viewModel.SwitchCommand.Execute(item);
+        }
+    }
+}

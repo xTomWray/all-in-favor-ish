@@ -134,9 +134,13 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "allinfavorish.contracts": {
+        "type": "Project"
+      },
       "allinfavorish.core": {
         "type": "Project",
         "dependencies": {
+          "AllInFavorish.Contracts": "[1.0.0, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )"
         }
       },

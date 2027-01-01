@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllInFavorish.Api\AllInFavorish.Api.csproj" />
+    <ProjectReference Include="..\..\src\AllInFavorish.Local\AllInFavorish.Local.csproj" />
   </ItemGroup>
 
   <ItemGroup>

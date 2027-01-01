@@ -5,7 +5,7 @@ Runs one named suite of checks, the same way in a terminal and in Jenkins.
 fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage and the
          local server. Also checks that a Release server has no test identities.
 android  Locked restore, a check that a Release build has no demo data, and the Debug build of the Android app.
-e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
+e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone, with a local server. Only one run at a time uses the phone.
 
 Works in Windows PowerShell 5.1 and PowerShell 7. Exits with 0 only when every step passed. Reports and timings go to
 the ignored folder artifacts\<suite>, which each run replaces.
@@ -159,7 +159,7 @@ function Invoke-AndroidSuite {
 
 function Invoke-EndToEndSuite {
     # The report must contain exactly these flows, so a flow that is dropped or not run fails the suite.
-    $expectedFlows = 'demo-profile', 'offline-rsvp', 'open-event', 'own-plan'
+    $expectedFlows = 'demo-profile', 'groups', 'offline-rsvp', 'open-event', 'own-plan'
     $maestroVersion = '2.14.0'
     $appId = 'com.example.allinfavorish'
     $port = 5580
@@ -200,7 +200,9 @@ function Invoke-EndToEndSuite {
     else { Invoke-AndroidSuite }
 
     $script:startedPhone = $null
+    $script:server = $null
     try {
+        Invoke-Step 'Start the local server' { Start-Server }
         Invoke-Step 'Start the virtual phone' { Start-Phone $serial $port }
         Invoke-Step 'Install the app' {
             # A crashed run can leave the phone offline, so every run starts and ends online.
@@ -226,7 +228,39 @@ function Invoke-EndToEndSuite {
             Write-Host "Airplane mode after the run: $(& $adb -s $serial shell settings get global airplane_mode_on)"
         }
         if ($startedPhone) { Stop-Phone $serial }
+        # The database is a child process of the server.
+        if ($server -and -not $server.HasExited) { taskkill /PID $server.Id /T /F | Out-Null }
     }
+}
+
+# The flows use a server of their own, which starts with the demo friends and forgets everything afterwards.
+function Start-Server {
+    $address = 'http://127.0.0.1:5080/openapi/v1.json'
+    if (Test-Server $address) { throw 'Another local server is running on port 5080. Stop it first.' }
+    $project = 'src/AllInFavorish.Api/AllInFavorish.Api.csproj'
+    dotnet restore $project --locked-mode
+    if ($LASTEXITCODE -ne 0) { throw 'The locked restore of the server failed.' }
+    dotnet build $project --no-restore -c Debug
+    if ($LASTEXITCODE -ne 0) { throw 'The server did not build.' }
+
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    $log = Join-Path $reports 'server.log'
+    $script:server = Start-Process dotnet 'AllInFavorish.Api.dll --LocalDatabase:InMemory true' -PassThru -WindowStyle Hidden `
+        -WorkingDirectory (Join-Path $BuildRoot 'bin\AllInFavorish.Api\debug') `
+        -RedirectStandardOutput $log -RedirectStandardError (Join-Path $reports 'server-errors.log')
+    # The first start also downloads the database.
+    $deadline = (Get-Date).AddMinutes(3)
+    while (-not (Test-Server $address)) {
+        if ($server.HasExited -or (Get-Date) -ge $deadline) {
+            Get-Content $log, (Join-Path $reports 'server-errors.log') -Tail 40 | Write-Host
+            throw 'The local server did not start.'
+        }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+function Test-Server([string] $Address) {
+    try { (Invoke-WebRequest $Address -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
 }
 
 # Windows closes the file when this process ends for any reason, so a crashed run cannot keep the phone reserved. The
