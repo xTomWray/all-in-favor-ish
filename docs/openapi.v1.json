@@ -165,10 +165,454 @@
           }
         }
       }
+    },
+    "/v1/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Lists the signed-in person's friends.",
+        "operationId": "ListFriends",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/friends/{friendshipId}": {
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Ends a friendship for both people.",
+        "description": "Shared groups stay as they are. The answer is the same when the friendship had already ended.",
+        "operationId": "RemoveFriend",
+        "parameters": [
+          {
+            "name": "friendshipId",
+            "in": "path",
+            "description": "The friendship.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/friends/{friendshipId}/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Lists or searches the friends of a direct friend.",
+        "description": "The signed-in person, people who opted out and people with a block in either direction are left out before the\nsearch, and nothing in the answer tells that somebody was.",
+        "operationId": "ListFriendsOfFriend",
+        "parameters": [
+          {
+            "name": "friendshipId",
+            "in": "path",
+            "description": "The friendship with the direct friend.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "A part of a display name. Case, accents and punctuation don't matter. Empty for everybody.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsOfFriend"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/friends/{friendshipId}/friends/{personId}": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Checks that a person from a friend's list can still be chosen.",
+        "description": "The answer is 404 for everybody whom the list would leave out now, without a reason.",
+        "operationId": "GetFriendOfFriend",
+        "parameters": [
+          {
+            "name": "friendshipId",
+            "in": "path",
+            "description": "The friendship with the direct friend.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "personId",
+            "in": "path",
+            "description": "The person in that friend's list.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListedPerson"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blocks": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Lists whom the signed-in person blocked.",
+        "operationId": "ListBlocks",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/blocks/{personId}": {
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Blocks a friend, or somebody in a friend's list.",
+        "description": "A friendship between the two ends, and neither finds the other in a friend's list any more. The other person isn't\ntold. Shared groups stay as they are. Sending the request again changes nothing.",
+        "operationId": "BlockPerson",
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "description": "The friendshipId of a friend, or the personId from a friend's list.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Where the person was found.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Lifts a block.",
+        "description": "An earlier friendship doesn't come back. The answer is the same when there was no block.",
+        "operationId": "UnblockPerson",
+        "parameters": [
+          {
+            "name": "personId",
+            "in": "path",
+            "description": "The identifier from the list of blocks.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/settings/friends": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Shows whether friends of friends can see the signed-in person.",
+        "operationId": "GetFriendSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Saves whether friends of friends can see the signed-in person.",
+        "operationId": "SaveFriendSettings",
+        "requestBody": {
+          "description": "The choice.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FriendSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BlockedPerson": {
+        "required": [
+          "personId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "description": "The identifier that the block was made with.",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The person's name at the time of the block."
+          }
+        },
+        "description": "Somebody whom the signed-in person blocked. The other person isn't told."
+      },
+      "BlockList": {
+        "required": [
+          "blocked"
+        ],
+        "type": "object",
+        "properties": {
+          "blocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockedPerson"
+            },
+            "description": "The people by name. Empty when there are none."
+          }
+        },
+        "description": "Everybody whom the signed-in person blocked."
+      },
+      "BlockRequest": {
+        "required": [
+          "throughFriendshipId"
+        ],
+        "type": "object",
+        "properties": {
+          "throughFriendshipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The friend in whose list the person was found, or null to block a direct friend.",
+            "format": "uuid"
+          }
+        },
+        "description": "Says where the signed-in person found the person to block."
+      },
       "CreateGroupRequest": {
         "required": [
           "operationId",
@@ -187,6 +631,70 @@
           }
         },
         "description": "Asks for a new private group that the signed-in person owns."
+      },
+      "FriendList": {
+        "required": [
+          "friends"
+        ],
+        "type": "object",
+        "properties": {
+          "friends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FriendSummary"
+            },
+            "description": "The friends by name. Empty when there are none."
+          }
+        },
+        "description": "Every friend of the signed-in person."
+      },
+      "FriendSettings": {
+        "required": [
+          "showInFriendsLists"
+        ],
+        "type": "object",
+        "properties": {
+          "showInFriendsLists": {
+            "type": "boolean",
+            "description": "Whether friends of this person's friends can see them in those friends' lists. This is on until the person turns it off.\nDirect friends see each other either way."
+          }
+        },
+        "description": "What the signed-in person decided about being found."
+      },
+      "FriendsOfFriend": {
+        "required": [
+          "people"
+        ],
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedPerson"
+            },
+            "description": "The people by name. Nothing tells whether somebody was left out."
+          }
+        },
+        "description": "The people whom a direct friend knows and whom the signed-in person may see."
+      },
+      "FriendSummary": {
+        "required": [
+          "friendshipId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "friendshipId": {
+            "type": "string",
+            "description": "Identifies this friendship. Two people who become friends again get a new one.",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name this person chose to show. Never an email address."
+          }
+        },
+        "description": "Somebody who accepted to be the signed-in person's friend. Being in the same group doesn't make a friend."
       },
       "GroupDetails": {
         "required": [
@@ -343,6 +851,25 @@
           }
         }
       },
+      "ListedPerson": {
+        "required": [
+          "personId",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "description": "Identifies this person within this one friend's list. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name this person chose to show. Never an email address."
+          }
+        },
+        "description": "A friend of a friend, as far as the signed-in person may see them."
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -386,6 +913,9 @@
   "tags": [
     {
       "name": "Groups"
+    },
+    {
+      "name": "Friends"
     }
   ]
 }

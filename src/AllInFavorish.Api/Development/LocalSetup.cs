@@ -7,10 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Development;
 
-/// <summary>Starts the local database before the first request, and adds the table and the demo friends' groups to a new one.</summary>
+/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships to a new one.</summary>
 /// <param name="services">Supplies the database client, which can't be created before the database runs.</param>
 /// <param name="database">The database to start.</param>
-/// <param name="people">Who belongs to the demo groups.</param>
+/// <param name="people">Who belongs to the demo groups, and who is friends with whom.</param>
 /// <param name="table">Names the table.</param>
 internal sealed class LocalSetup(
     IServiceProvider services, LocalDatabase database, TestPeople people, IOptions<TableOptions> table) : IHostedService
@@ -39,6 +39,8 @@ internal sealed class LocalSetup(
         {
             await AddAsync(client, group, cancellationToken);
         }
+
+        await AddFriendshipsAsync(client, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -48,10 +50,34 @@ internal sealed class LocalSetup(
         return Task.CompletedTask;
     }
 
+    // The marker stays when a friendship ends, so that a restart doesn't bring the friendship back.
+    private async Task AddFriendshipsAsync(IAmazonDynamoDB client, CancellationToken cancellationToken)
+    {
+        var items = new List<TransactWriteItem> { Put(new() { [TableKeys.Partition] = new("DEMO"), [TableKeys.Sort] = new("FRIENDSHIPS") }, []) };
+        foreach (var (first, second) in people.Friendships)
+        {
+            var id = TestPeople.StableId($"{first}/{second}").ToString();
+            items.Add(Put(TableKeys.Friend(first, second), Side(id, second)));
+            items.Add(Put(TableKeys.Friend(second, first), Side(id, first)));
+        }
+
+        items.AddRange(people.OptedOut.Select(person =>
+            Put(TableKeys.Settings(person), new() { ["isListed"] = new() { BOOL = false } })));
+        await AddNewAsync(client, items, cancellationToken);
+
+        Dictionary<string, AttributeValue> Side(string id, string other) => new()
+        {
+            ["personId"] = new(id),
+            ["accountId"] = new(other),
+            ["displayName"] = new(people.People[other].DisplayName),
+            ["createdAt"] = LongAgo(),
+        };
+    }
+
     // A group that is already there stays as it is, with any later change to its members.
     private async Task AddAsync(IAmazonDynamoDB client, TestGroup group, CancellationToken cancellationToken)
     {
-        var joined = new AttributeValue(DateTimeOffset.UnixEpoch.ToString("O", CultureInfo.InvariantCulture));
+        var joined = LongAgo();
         var items = new List<TransactWriteItem>
         {
             Put(TableKeys.Group(group.GroupId), new()
@@ -73,31 +99,38 @@ internal sealed class LocalSetup(
             items.Add(Put(TableKeys.AccountGroup(member, group.GroupId), new() { ["groupId"] = new(group.GroupId.ToString()) }));
         }
 
+        await AddNewAsync(client, items, cancellationToken);
+    }
+
+    private static AttributeValue LongAgo() => new(DateTimeOffset.UnixEpoch.ToString("O", CultureInfo.InvariantCulture));
+
+    private static async Task AddNewAsync(IAmazonDynamoDB client, List<TransactWriteItem> items, CancellationToken cancellationToken)
+    {
         try
         {
             await client.TransactWriteItemsAsync(new TransactWriteItemsRequest { TransactItems = items }, cancellationToken);
         }
         catch (TransactionCanceledException error) when (error.CancellationReasons.Any(reason => reason.Code == "ConditionalCheckFailed"))
         {
-            // The group is already there.
+            // An earlier start added them.
         }
+    }
 
-        TransactWriteItem Put(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
+    private TransactWriteItem Put(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
+    {
+        foreach (var (name, value) in key)
         {
-            foreach (var (name, value) in key)
-            {
-                values[name] = value;
-            }
-
-            return new()
-            {
-                Put = new()
-                {
-                    TableName = table.Value.Name,
-                    Item = values,
-                    ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
-                },
-            };
+            values[name] = value;
         }
+
+        return new()
+        {
+            Put = new()
+            {
+                TableName = table.Value.Name,
+                Item = values,
+                ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
+            },
+        };
     }
 }
