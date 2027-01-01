@@ -1,0 +1,19 @@
+{
+  "stage": "D01.SEC-01.locked-storage",
+  "revision": 1,
+  "issue": 9,
+  "expected": "While the phone keeps the key locked, the app says so, offers to try again, and never replaces the data.",
+  "scenarios": [
+    "H17"
+  ],
+  "confirmed": "2027-01-01T08:10:05Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/9",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "AccountDatabaseFactoryTests.Open_WhenTheKeyIsGone_NeverReplacesTheStoreOrTheKey",
+    "EventsViewModelTests.LockedStorage_IsShownAndRetryOpensIt"
+  ],
+  "provenBy": "The factory made a new key for an existing file. Separately, the screen showed an empty agenda instead of the locked message.",
+  "gap": "The locked message and its button on a phone screen.",
+  "blocked": ""
+}
