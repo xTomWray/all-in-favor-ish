@@ -4,7 +4,8 @@ pipeline {
 
     options {
         disableConcurrentBuilds()
-        timeout(time: 120, unit: 'MINUTES')
+        // This counts the time in the queue too, so it only stops a build that hangs. Each stage limits its own work.
+        timeout(time: 12, unit: 'HOURS')
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))
     }
 
@@ -14,9 +15,11 @@ pipeline {
             parallel {
                 stage('Fast checks') {
                     agent { label 'windows-build' }
-                    options { timeout(time: 20, unit: 'MINUTES') }
                     steps {
-                        powershell './build/ci.ps1 -Suite fast; exit $LASTEXITCODE'
+                        // As an option of this stage, the limit would also count the wait for a free executor.
+                        timeout(time: 20, unit: 'MINUTES') {
+                            powershell './build/ci.ps1 -Suite fast; exit $LASTEXITCODE'
+                        }
                     }
                     post {
                         always {
@@ -44,10 +47,10 @@ pipeline {
                         }
 
                         stage('Android end-to-end') {
-                            // The suite may wait 30 minutes for the virtual phone.
-                            options { timeout(time: 60, unit: 'MINUTES') }
+                            // The suite may wait 90 minutes for the virtual phone.
+                            options { timeout(time: 120, unit: 'MINUTES') }
                             steps {
-                                powershell './build/ci.ps1 -Suite e2e -Package artifacts/android/*-Signed.apk; exit $LASTEXITCODE'
+                                powershell './build/ci.ps1 -Suite e2e -LockMinutes 90 -Package artifacts/android/*-Signed.apk; exit $LASTEXITCODE'
                             }
                             post {
                                 always {
