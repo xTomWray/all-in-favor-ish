@@ -1,4 +1,5 @@
 using AllInFavorish.Mobile.Events;
+using AllInFavorish.Mobile.Friends;
 using AllInFavorish.Mobile.Plans;
 
 namespace AllInFavorish.Mobile;
@@ -12,5 +13,6 @@ public partial class AppShell : Shell
         InitializeComponent();
         Routing.RegisterRoute(EventPage.Route, typeof(EventPage));
         Routing.RegisterRoute(PlanPage.Route, typeof(PlanPage));
+        Routing.RegisterRoute(FriendPage.Route, typeof(FriendPage));
     }
 }
