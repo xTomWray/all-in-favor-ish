@@ -23,7 +23,9 @@ internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : ID
     private const string Hash = "7a94eb65f81aee270738751a4e5e3e6a7ad02a5d25194f55b83e08ec2ba6342b";
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(60);
 
+    private readonly Lock _gate = new();
     private Process? _process;
+    private string? _data;
     private Uri? _address;
 
     /// <summary>Gets the address at which this computer reaches the database.</summary>
@@ -61,10 +63,10 @@ internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : ID
         }
         else
         {
-            var data = Path.GetFullPath(options.Value.DataFolder ?? Path.Combine(folder, "data"));
-            Directory.CreateDirectory(data);
+            _data = Path.GetFullPath(options.Value.DataFolder ?? Path.Combine(folder, "data"));
+            Directory.CreateDirectory(_data);
             start.ArgumentList.Add("-dbPath");
-            start.ArgumentList.Add(data);
+            start.ArgumentList.Add(_data);
         }
 
         var output = new List<string>();
@@ -97,21 +99,27 @@ internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : ID
         }
     }
 
-    /// <summary>Stops the database. The host and its services may both call this, even at the same moment.</summary>
+    /// <summary>Stops the database, and returns once its files are closed.</summary>
+    /// <remarks>The host and its services may both call this at the same moment. The second call waits for the first.</remarks>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _process, null) is not { } process)
+        lock (_gate)
         {
-            return;
-        }
+            if (_process is not { } process)
+            {
+                return;
+            }
 
-        if (!process.HasExited)
-        {
-            process.Kill(entireProcessTree: true);
-            process.WaitForExit(TimeSpan.FromSeconds(10));
-        }
+            if (!process.HasExited)
+            {
+                WaitForLastWrite();
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(TimeSpan.FromSeconds(10));
+            }
 
-        process.Dispose();
+            process.Dispose();
+            _process = null;
+        }
     }
 
     private static async Task<string> InstallAsync(string folder, CancellationToken cancellationToken)
@@ -178,6 +186,17 @@ internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : ID
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    // DynamoDB Local answers a write a few milliseconds before its file has it. Until then SQLite keeps a journal, and the
+    // next start would use that to undo a write that was already confirmed.
+    private void WaitForLastWrite()
+    {
+        var watch = Stopwatch.StartNew();
+        while (_data is not null && Directory.EnumerateFiles(_data, "*-journal").Any() && watch.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Thread.Sleep(10);
+        }
     }
 
     private async Task WaitAsync(int port, List<string> output, CancellationToken cancellationToken)
