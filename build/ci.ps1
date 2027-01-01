@@ -20,7 +20,9 @@ one.
 .PARAMETER Avd
 The virtual phone that the e2e suite uses.
 .PARAMETER LockMinutes
-How long the e2e suite waits for another run to finish with the virtual phone.
+How long the e2e suite waits for another run to finish with the virtual phone. When the time is up, the exit code is 75,
+so that Jenkins can tell a busy phone from a failed check. The android suite waits for that run too, but only when you pass
+this parameter.
 .EXAMPLE
 ./build/ci.ps1 -Suite fast
 .EXAMPLE
@@ -38,8 +40,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $reports = Join-Path $repository "artifacts\$Suite"
-$localData = Join-Path $env:LOCALAPPDATA 'AllInFavorish'
 $steps = New-Object System.Collections.Generic.List[object]
+. (Join-Path $PSScriptRoot 'common.ps1')
 
 function Invoke-Step([string] $Name, [scriptblock] $Action) {
     Write-Host "== $Name"
@@ -56,11 +58,6 @@ function Invoke-Step([string] $Name, [scriptblock] $Action) {
                 name = $Name; passed = $passed; seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
             })
     }
-}
-
-function Test-NetworkPath([string] $Path) {
-    if ($Path.StartsWith('\\')) { return $true }
-    (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Path))).DriveType -eq 'Network'
 }
 
 function Install-SqlCipher {
@@ -115,7 +112,10 @@ function Assert-Absent([string] $Assembly, [string] $Expected, [string[]] $Forbi
 }
 
 function Invoke-FastSuite {
-    Invoke-Step 'Commit messages' { & (Join-Path $PSScriptRoot 'check-commits.ps1') }
+    Invoke-Step 'Commit messages' {
+        Update-Main $repository
+        & (Join-Path $PSScriptRoot 'check-commits.ps1')
+    }
     Invoke-Step 'SQLCipher' { Install-SqlCipher }
     Invoke-Step 'Locked restore' { dotnet restore AllInFavorish.slnx --locked-mode }
     Invoke-Step 'Format check' { dotnet format AllInFavorish.slnx --no-restore --verify-no-changes }
@@ -137,6 +137,10 @@ function Invoke-FastSuite {
 function Invoke-AndroidSuite {
     $project = 'src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj'
     Invoke-Step 'Locked restore' { dotnet restore $project --locked-mode }
+
+    # The format check of the fast suite can leave rough resource numbers in this folder. The Android build takes them for
+    # finished while this marker exists, and the app then closes as soon as it opens. Without it, they are written again.
+    Remove-Item (Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\*_net11.0-android\R.cs.flag') -ErrorAction SilentlyContinue
 
     Invoke-Step 'Check Release has no demo data' {
         # Compile alone would leave embedded files out of the assembly, and the check could not see them.
@@ -200,6 +204,7 @@ function Invoke-EndToEndSuite {
     else { Invoke-AndroidSuite }
 
     $script:startedPhone = $null
+    $script:phoneLogs = @()
     $script:server = $null
     try {
         Invoke-Step 'Start the local server' { Start-Server }
@@ -275,7 +280,10 @@ function Lock-Phone {
     while ($true) {
         try { return [IO.File]::Open($path, 'OpenOrCreate', 'Read', 'None') }
         catch [IO.IOException] {
-            if ((Get-Date) -ge $deadline) { throw "Another run still uses the virtual phone after $LockMinutes minute(s)." }
+            if ((Get-Date) -ge $deadline) {
+                $script:phoneBusy = $true
+                throw "Another run still uses the virtual phone after $LockMinutes minute(s)."
+            }
             if (-not $waiting) { Write-Host 'Waiting for another run to finish with the virtual phone.' }
             $waiting = $true
             Start-Sleep -Seconds 2
@@ -291,20 +299,17 @@ function Start-Phone([string] $Serial, [int] $Port) {
         Write-Host "$Avd is already running and stays on afterwards."
     }
     else {
-        # The emulator doesn't create its settings folder. Without it, as for a new build account, it never starts the phone
-        # and repeats one error in its log.
-        $settings = if ($env:ANDROID_EMULATOR_HOME) { $env:ANDROID_EMULATOR_HOME }
-        else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android' }
-        New-Item -ItemType Directory -Force $settings | Out-Null
+        New-EmulatorSettingsFolder
 
         $options = "-avd $Avd -port $Port -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect"
+        # Each run has its own names, because a helper of the last phone can still have the old logs open.
+        $now = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $script:phoneLogs = "emulator-$now.log", "emulator-errors-$now.log" | ForEach-Object { Join-Path $reports $_ }
         $script:startedPhone = Start-Process $emulator $options -PassThru -WindowStyle Hidden `
-            -RedirectStandardOutput (Join-Path $reports 'emulator.log') `
-            -RedirectStandardError (Join-Path $reports 'emulator-errors.log')
+            -RedirectStandardOutput $phoneLogs[0] -RedirectStandardError $phoneLogs[1]
     }
 
     $deadline = (Get-Date).AddMinutes(6)
-    $log = Join-Path $reports 'emulator.log'
     # A new phone is so busy that Android can say "System UI isn't responding" and cover the app, which fails every flow.
     # This setting hides such messages. It is tried until the phone accepts it, so that it applies before the start ends.
     $hideMessages = 'settings put global hide_error_dialogs 1 >/dev/null 2>&1; settings get global hide_error_dialogs 2>/dev/null'
@@ -314,7 +319,7 @@ function Start-Phone([string] $Serial, [int] $Port) {
             "$(& $adb -s $Serial shell getprop sys.boot_completed)".Trim() -ne '1') {
             if ($startedPhone -and $startedPhone.HasExited) { throw 'The emulator stopped early.' }
             # A normal start writes less than 1 MB, so this only happens when the emulator repeats an error.
-            if ($startedPhone -and (Get-Item $log).Length -gt 20MB) { throw 'The emulator keeps repeating an error.' }
+            if ($startedPhone -and (Get-Item $phoneLogs[0]).Length -gt 20MB) { throw 'The emulator keeps repeating an error.' }
             if ((Get-Date) -ge $deadline) { throw "$Avd did not start within 6 minutes." }
             if (-not $hidden -and "$(& $adb devices)" -match "$Serial\s+device") {
                 $hidden = "$(& $adb -s $Serial shell $hideMessages)".Trim() -eq '1'
@@ -334,45 +339,83 @@ function Start-Phone([string] $Serial, [int] $Port) {
 
 # Prints the end of both logs, with a repeated line only once, so that the console alone explains a failed start.
 function Show-PhoneLogs {
-    foreach ($name in 'emulator.log', 'emulator-errors.log') {
-        Write-Host "--- The last lines of $name"
-        Get-Content (Join-Path $reports $name) -Tail 40 | Group-Object | ForEach-Object {
+    foreach ($log in $phoneLogs) {
+        Write-Host "--- The last lines of $(Split-Path $log -Leaf)"
+        Get-Content $log -Tail 40 | Group-Object | ForEach-Object {
             $line = $_.Name.Substring(0, [Math]::Min(300, $_.Name.Length))
             Write-Host $(if ($_.Count -gt 1) { "$line  (repeated $($_.Count) times)" } else { $line })
         }
     }
 }
 
+# Ends with an error only when the phone itself keeps running. Busy logs don't say anything about the app.
 function Stop-Phone([string] $Serial) {
+    # The emulator runs the phone in a child process, which can outlive it. An open handle keeps the process number from
+    # being given to another program.
+    $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($startedPhone.Id) AND Name LIKE 'qemu-system%'"
+    $phone = @($startedPhone) + @($children | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
+    $phone | ForEach-Object { $null = $_.Handle }
     if (-not $startedPhone.HasExited) { & $adb -s $Serial emu kill | Out-Null }
-    # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
-    if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
 
-    # The child can outlive the launcher, by more than a minute when the computer is short of memory. It holds the logs
-    # open, and the next run has to delete them.
-    $deadline = (Get-Date).AddMinutes(4)
-    foreach ($log in 'emulator.log', 'emulator-errors.log') {
-        while ($true) {
-            try { [IO.File]::Open((Join-Path $reports $log), 'Open', 'ReadWrite', 'None').Dispose(); break }
-            catch [IO.IOException] {
-                if ((Get-Date) -ge $deadline) { throw "$Avd did not stop." }
-                Start-Sleep -Milliseconds 500
-            }
-        }
+    # A phone that is short of memory can need more than 4 minutes, or never stop. The flows are over by then and a start
+    # never uses a snapshot, so it is ended instead of failing a run that passed.
+    if (-not (Wait-Until 120 { -not ($phone | Where-Object { -not $_.HasExited }) })) {
+        Write-Host "$Avd did not stop by itself, so this run ends it."
+        $phone | Where-Object { -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue
+        if (-not (Wait-Until 240 { -not ($phone | Where-Object { -not $_.HasExited }) })) { throw "$Avd did not stop." }
     }
     Write-Host "Stopped $Avd."
+
+    # The emulator's own helper watches the stop for 20 seconds, and holds the logs until then.
+    if (Wait-Until 30 { -not (Find-FileHolder $phoneLogs) }) { return }
+    # All of them are looked at before one is ended, because a helper can only be traced back while its parent runs.
+    $holders = @(Find-FileHolder $phoneLogs | ForEach-Object {
+        [pscustomobject]@{ Process = $_; Ours = Test-StartedBy $_.Id $phone.Id }
+    })
+    foreach ($holder in $holders) {
+        $end = if ($holder.Ours) { ', so this run ends it' }
+        Write-Host "$($holder.Process.ProcessName) (process $($holder.Process.Id)) still has the phone's logs open$end."
+        if ($holder.Ours) { $holder.Process | Stop-Process -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+function Wait-Until([int] $Seconds, [scriptblock] $Condition) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while (-not (& $Condition)) {
+        if ((Get-Date) -ge $deadline) { return $false }
+        Start-Sleep -Milliseconds 500
+    }
+    $true
+}
+
+# Says whether one of the $Parents started the process, directly or through others. Helpers that a second phone may use
+# as well don't count.
+function Test-StartedBy([int] $Id, [int[]] $Parents) {
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $Id"
+    if ($process.Name -in 'netsimd.exe', 'adb.exe') { return $false }
+    while ($process) {
+        if ($process.ParentProcessId -in $Parents) { return $true }
+        $parent = Get-CimInstance Win32_Process -Filter "ProcessId = $($process.ParentProcessId)"
+        # A parent that is younger than its child only has the number of the real one.
+        if (-not $parent -or $parent.CreationDate -gt $process.CreationDate) { return $false }
+        $process = $parent
+    }
+    $false
 }
 
 $total = [Diagnostics.Stopwatch]::StartNew()
 $exitCode = 1
 $phoneLock = $null
+$phoneBusy = $false
 $ownsReports = $false
 Push-Location $repository
 try {
     # This comes first because two e2e runs in one checkout also share the report folder.
-    if ($Suite -eq 'e2e') { Invoke-Step 'Reserve the virtual phone' { $script:phoneLock = Lock-Phone } }
+    if ($Suite -eq 'e2e' -or $PSBoundParameters.ContainsKey('LockMinutes')) { Invoke-Step 'Reserve the virtual phone' { $script:phoneLock = Lock-Phone } }
     $ownsReports = $true
-    if (Test-Path $reports) { Remove-Item $reports -Recurse -Force }
+    # A phone log that is still open stays until the next run. Everything else has to go, so that no old report counts.
+    Remove-Item (Join-Path $reports 'emulator-*.log') -Force -ErrorAction SilentlyContinue
+    Get-ChildItem $reports -Exclude 'emulator-*.log' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
     New-Item -ItemType Directory -Force $reports | Out-Null
     if (-not $BuildRoot) {
         $BuildRoot = if (Test-NetworkPath $repository) { Join-Path $localData 'build' } else { Join-Path $repository 'artifacts\build' }
@@ -393,7 +436,7 @@ try {
     $exitCode = 0
 }
 catch {
-    Write-Host "FAILED: $_"
+    Write-Host "$(if ($phoneBusy) { 'NOT STARTED' } else { 'FAILED' }): $_"
 }
 finally {
     Pop-Location
@@ -411,5 +454,6 @@ finally {
     $steps | Format-Table name, passed, seconds -AutoSize | Out-String | Write-Host
 }
 
+if ($phoneBusy) { exit 75 }
 Write-Host "$Suite suite: $(if ($exitCode -eq 0) { 'passed' } else { 'failed' })"
 exit $exitCode
