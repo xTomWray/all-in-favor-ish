@@ -1,5 +1,3 @@
-using AllInFavorish.Core.Events;
-
 namespace AllInFavorish.Mobile.Events;
 
 /// <summary>Shows one plan as a compact row, with a button that opens its answers.</summary>

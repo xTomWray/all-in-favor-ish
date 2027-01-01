@@ -116,7 +116,8 @@
                     BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
                     Padding="16,8,16,24"
                     Stroke="Transparent"
-                    StrokeShape="RoundRectangle 20,20,0,0">
+                    StrokeShape="RoundRectangle 20,20,0,0"
+                    StrokeThickness="0">
                 <Grid RowDefinitions="Auto,*"
                       ColumnDefinitions="*,Auto">
                     <Label x:Name="AnsweringTitle"
