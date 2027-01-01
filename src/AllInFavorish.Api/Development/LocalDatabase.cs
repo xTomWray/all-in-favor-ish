@@ -10,7 +10,10 @@ using Microsoft.Extensions.Options;
 namespace AllInFavorish.Api.Development;
 
 /// <summary>Runs Amazon's DynamoDB Local as a child process. It needs Java 17 or later, and no AWS account.</summary>
-/// <remarks>The program is downloaded once, and used only when its hash matches.</remarks>
+/// <remarks>
+/// The program is downloaded once, and used only when its hash matches. It has no password, and no option to refuse other
+/// computers, so only a firewall keeps them out. It must never hold real people's data.
+/// </remarks>
 /// <param name="options">Says how to run it.</param>
 internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : IDisposable
 {
@@ -23,7 +26,7 @@ internal sealed class LocalDatabase(IOptions<LocalDatabaseOptions> options) : ID
     private Process? _process;
     private Uri? _address;
 
-    /// <summary>Gets where the database listens, which only this computer can reach.</summary>
+    /// <summary>Gets the address at which this computer reaches the database.</summary>
     /// <exception cref="InvalidOperationException">It has not been started.</exception>
     public Uri Address => _address ?? throw new InvalidOperationException("The local database has not been started.");
 

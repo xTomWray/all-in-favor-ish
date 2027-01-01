@@ -21,6 +21,10 @@ The first start downloads [DynamoDB Local](https://docs.aws.amazon.com/amazondyn
 | This computer, or an iPhone simulator on it | `http://127.0.0.1:5080` |
 | An Android virtual phone | `http://10.0.2.2:5080` |
 
+DynamoDB Local itself has no password and no setting that limits it to this computer. It uses a different free port each
+time. If Windows asks whether Java may accept connections, choose **Cancel**: the server does not need it. Never put real
+people's data in it.
+
 What you create is kept in `AllInFavorish/dynamodb/data` in your local application data folder (`%LOCALAPPDATA%` on
 Windows). Stop the server and delete that folder to start over. Add `--LocalDatabase:InMemory true` to forget everything
 when the server stops.
