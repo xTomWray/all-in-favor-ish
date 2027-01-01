@@ -162,7 +162,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
 
         // Groups have a connection of their own, because each store runs its transactions independently.
         _groupStore = await OpenGroupStoreAsync(Loaded?.Account ?? DinnerAccount).ConfigureAwait(false);
-        _http = new HttpClient { BaseAddress = LocalServer, Timeout = TimeSpan.FromSeconds(10) };
+        _http = new HttpClient(new FailureLog(new HttpClientHandler())) { BaseAddress = LocalServer, Timeout = TimeSpan.FromSeconds(10) };
         _http.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", $"test-{Loaded?.Fixture.ViewerId ?? DinnerPerson}");
         _friends = new FriendClient(_http);
