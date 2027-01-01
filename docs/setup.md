@@ -1,10 +1,11 @@
 # Set up a development machine
 
-The repository has two lanes:
+The repository has three lanes:
 
 | Lane | Projects | Needs |
 | --- | --- | --- |
 | Portable | `AllInFavorish.Core`, `AllInFavorish.Tests` | .NET only |
+| Server | `AllInFavorish.Api`, `AllInFavorish.Api.Tests` | .NET and Java 17 or later. See [server.md](server.md) |
 | Mobile | `AllInFavorish.Mobile` | .NET MAUI, plus the Android SDK or Xcode |
 
 Run every command from the repository root.
@@ -73,8 +74,9 @@ dotnet test --project tests/AllInFavorish.Tests/AllInFavorish.Tests.csproj --art
 
 ## Demo data
 
-Debug builds sign in one synthetic account with one fictional dinner. It has no service to talk to, so every answer stays
-pending.
+Debug builds sign in one synthetic account with one fictional dinner. Answers to events have no service to go to yet, so
+they stay pending. Groups come from the [local server](server.md): start it on the same computer, or the Groups tab works
+offline with what the phone saved last.
 
 **Demo** on the agenda opens a page that switches to 12 fictional friends, from
 `src/AllInFavorish.Mobile/Demo/Fixtures/synthetic-ci.json`:
