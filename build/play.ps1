@@ -3,7 +3,8 @@
 Opens the app on a virtual phone that you can click around in. build\play.cmd starts this script.
 .DESCRIPTION
 Builds the Debug app, starts the phone aif-play in a window, installs the app over the old version and opens it. Your
-answers stay. The phone is created when it is missing. The tests use another phone, so they never touch this one.
+answers stay. The phone is created when it is missing. A local server for groups runs until the phone is closed, and it
+keeps them for the next time. The tests use another phone and another server, so they never touch these.
 .PARAMETER BuildRoot
 Where compiled output goes. The default is artifacts\play, or a folder in the local application data when the repository
 is on a network share.
@@ -19,6 +20,8 @@ $phone = 'aif-play'
 # The tests use 5580, and other tools count up from 5554.
 $port = 5570
 $serial = "emulator-$port"
+# The tests use 5080.
+$serverPort = 5081
 $appId = 'com.example.allinfavorish'
 $logs = Join-Path $localData 'play'
 $setup = 'docs\setup.md lists what to install.'
@@ -96,6 +99,42 @@ function Start-Phone([string] $Sdk) {
     & $adb -s $serial shell settings put global hide_error_dialogs 1
 }
 
+function Find-Listener([int] $LocalPort) {
+    Get-NetTCPConnection -LocalPort $LocalPort -State Listen -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty OwningProcess
+}
+
+# A server from an earlier start holds the files that the build replaces.
+function Stop-Server {
+    $id = Find-Listener $serverPort
+    if (-not $id) { return }
+    if ((Get-CimInstance Win32_Process -Filter "ProcessId = $id").CommandLine -notlike "*AllInFavorish.Api.dll*--StopWithProcess*") {
+        throw "Another program uses port $serverPort. Close it."
+    }
+    taskkill /PID $id /T /F | Out-Null
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Find-Listener $serverPort) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+}
+
+# Returns whether the server runs. Without it, everything but the groups still works, so a failure doesn't end the start.
+function Start-Server {
+    $phoneProcess = Find-Listener $port
+    if (-not $phoneProcess) { return $false }
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    # It also stops by itself when the phone's window is closed.
+    $options = "AllInFavorish.Api.dll --urls http://127.0.0.1:$serverPort --StopWithProcess $phoneProcess"
+    $server = Start-Process dotnet $options -PassThru -WindowStyle Hidden `
+        -WorkingDirectory (Join-Path $BuildRoot 'bin\AllInFavorish.Api\debug') `
+        -RedirectStandardOutput (Join-Path $logs 'server.log') -RedirectStandardError (Join-Path $logs 'server-errors.log')
+    # The first start also downloads the database.
+    $deadline = (Get-Date).AddMinutes(3)
+    while (-not $server.HasExited -and (Get-Date) -lt $deadline) {
+        if (Test-Server "http://127.0.0.1:$serverPort/openapi/v1.json") { return $true }
+        Start-Sleep -Milliseconds 500
+    }
+    $false
+}
+
 Push-Location $repository
 try {
     New-Item -ItemType Directory -Force $logs | Out-Null
@@ -120,11 +159,15 @@ try {
     # Build servers would stay in memory beside the phone, and one started by another program can write to other folders.
     # Embedding the assemblies makes a package that installs on its own.
     dotnet build src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj -f net11.0-android -c Debug -v quiet `
-        --disable-build-servers -p:RestoreLockedMode=true -p:EmbedAssembliesIntoApk=true
+        --disable-build-servers -p:RestoreLockedMode=true -p:EmbedAssembliesIntoApk=true -p:LocalServerPort=$serverPort
     if ($LASTEXITCODE -ne 0) { throw 'The app did not build. The first error above says why.' }
+    Stop-Server
+    dotnet build src/AllInFavorish.Api/AllInFavorish.Api.csproj -c Debug -v quiet --disable-build-servers -p:RestoreLockedMode=true
+    if ($LASTEXITCODE -ne 0) { throw 'The server did not build. The first error above says why.' }
 
     Show-Step 'Step 2 of 3: Starting the phone.'
     Start-Phone $phoneSdk
+    $hasServer = Start-Server
 
     Show-Step 'Step 3 of 3: Installing and opening the app.'
     & $adb -s $serial install -r (Join-Path $BuildRoot "bin\AllInFavorish.Mobile\debug_net11.0-android\$appId-Signed.apk")
@@ -135,6 +178,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "The app did not open. Tap its icon in the phone's list of apps." }
 
     Write-Host "`nThe app is open in the phone's window." -ForegroundColor Green
+    if (-not $hasServer) {
+        Write-Host "Groups won't work this time, because their server did not start. docs\server.md says what it needs." `
+            -ForegroundColor Yellow
+        Write-Host "Its log is in $logs."
+        # An exit code other than 0 keeps the window open, so that this can be read.
+        exit 1
+    }
     exit 0
 }
 catch {

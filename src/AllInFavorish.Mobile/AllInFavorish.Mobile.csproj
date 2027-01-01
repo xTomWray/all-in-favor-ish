@@ -32,6 +32,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <EmbeddedResource Include="Demo\Fixtures\synthetic-ci.json" LogicalName="synthetic-ci.json" />
+    <!-- build/play.ps1 chooses another port, so that playing and testing can't meet on one server. -->
+    <AssemblyMetadata Include="LocalServerPort" Value="$([MSBuild]::ValueOrDefault('$(LocalServerPort)', '5080'))" />
   </ItemGroup>
 
   <!-- Lets a Debug build on a simulator use the local server, which has no certificate. Android has local_server.xml. -->

@@ -15,18 +15,20 @@ Double-click `play.cmd` again whenever the code has changed. It updates the app,
 If something goes wrong, the black window stays open and says what to do.
 
 > Your PC needs the tools for Android from [setup.md](setup.md), and the emulator and system image from
-> [e2e.md](e2e.md#set-up).
+> [e2e.md](e2e.md#set-up). Groups also need what [server.md](server.md#start-it) lists. Everything else works without it.
 
 ## What to try
 
 Click where you would tap, and drag to scroll. Your keyboard types on the phone.
 
 - **Answer the dinner.** Choose **Going**, **Maybe** or **Can't go**. The app says that it sends your answer when you're
-  online, and it keeps saying that: there is no server yet, so nothing leaves the phone.
+  online, and it keeps saying that: the server doesn't take answers yet, so they stay on the phone.
 - **Open the dinner.** Click its name. To go back, use the arrow at the top.
 - **Close the app and open it again.** Drag up from the bottom edge, then find the app's icon. Your answer is still there.
 - **Meet the 12 friends.** Choose **Demo** at the top, then **Load the 12 friends**. **Show the one dinner** returns to
   the start.
+- **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
+  see Weekend Crew and its members.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
 - **Turn on dark mode.** It is in the same place, or under **Settings > Display**.
 
@@ -34,18 +36,21 @@ All people, places and plans in the app are made up.
 
 ## Close it
 
-Close the phone's window. The phone remembers where you were.
+Close the phone's window. The phone remembers where you were. The server for the groups stops with it, and keeps them for
+the next time.
 
 ## Start fresh
 
 - **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
 - **The 12 friends:** choose **Demo > Reset the 12 friends**.
+- **The groups:** close the phone, then delete the folder that [server.md](server.md#start-it) names.
 
 ## How this differs from the tests
 
 | | `play.cmd` | The tests |
 | --- | --- | --- |
 | Phone | `aif-play`, in a window | `aif-api36`, hidden |
+| Server | Port 5081, keeps the groups | Port 5080, forgets them |
 | Your answers | Stay | Deleted before every run |
 | Who decides what happens | You | The steps in `tests/e2e` |
 

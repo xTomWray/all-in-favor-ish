@@ -15,3 +15,7 @@ function New-EmulatorSettingsFolder {
     else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android' }
     New-Item -ItemType Directory -Force $settings | Out-Null
 }
+
+function Test-Server([string] $Address) {
+    try { (Invoke-WebRequest $Address -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
+}

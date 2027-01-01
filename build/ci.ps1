@@ -256,10 +256,6 @@ function Start-Server {
     }
 }
 
-function Test-Server([string] $Address) {
-    try { (Invoke-WebRequest $Address -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
-}
-
 # Windows closes the file when this process ends for any reason, so a crashed run cannot keep the phone reserved. The
 # shared folder makes this work across accounts. Other accounts may only read the file, so it is opened for reading.
 function Lock-Phone {
