@@ -18,11 +18,15 @@ name: shortcuts
     visible:
       text: Weekend Crew
     timeout: 30000
+
+# The groups flow uses the same server and can have left another group, which then comes first.
+- tapOn:
+    text: Weekend Crew
 - scrollUntilVisible:
     element:
-      text: Shortcuts.*
+      text: Shortcuts in Weekend Crew
 - tapOn:
-    text: Shortcuts.*
+    text: Shortcuts in Weekend Crew
 
 # A run that stopped halfway can have left a choice behind, so this one starts by taking it back.
 - extendedWaitUntil:
@@ -124,9 +128,9 @@ name: shortcuts
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: Shortcuts.*
+      text: Shortcuts in Weekend Crew
 - tapOn:
-    text: Shortcuts.*
+    text: Shortcuts in Weekend Crew
 - scrollUntilVisible:
     element:
       text: Stand-up night
