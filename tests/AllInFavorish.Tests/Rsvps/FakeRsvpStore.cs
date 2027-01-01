@@ -15,7 +15,11 @@ internal sealed class FakeRsvpStore(LocalRsvp item) : IRsvpStore
 
     public bool FailSaves { get; set; }
 
-    public int Choices { get; private set; }
+    public bool FailNextSave { get; set; }
+
+    public int Choices => Answers.Count;
+
+    public List<RsvpAnswer> Answers { get; } = [];
 
     public LocalRsvp? Find(Guid eventId)
     {
@@ -28,14 +32,15 @@ internal sealed class FakeRsvpStore(LocalRsvp item) : IRsvpStore
     public LocalRsvp Choose(Guid eventId, RsvpAnswer answer)
     {
         SavesAllowed.Wait(TimeSpan.FromSeconds(10));
-        if (FailSaves)
+        if (FailSaves || FailNextSave)
         {
+            FailNextSave = false;
             throw new IOException("disk full");
         }
 
         lock (_gate)
         {
-            Choices++;
+            Answers.Add(answer);
             return Item = Item with
             {
                 State = RsvpSyncState.Pending,

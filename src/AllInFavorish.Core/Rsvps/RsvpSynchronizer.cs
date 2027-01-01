@@ -5,26 +5,32 @@ namespace AllInFavorish.Core.Rsvps;
 /// <param name="service">The shared service.</param>
 public sealed class RsvpSynchronizer(IRsvpStore store, IRsvpService service)
 {
-    private int _running;
+    private Task _lastPass = Task.CompletedTask;
 
     /// <summary>Sends everything that can be sent now.</summary>
+    /// <remarks>
+    /// Only one pass sends at a time. A later call waits for its turn, so nothing is left behind when the earlier pass was
+    /// cancelled, for example because the app was suspended and came straight back.
+    /// </remarks>
     /// <param name="cancellationToken">Stops the pass. Saved choices stay queued.</param>
-    /// <returns>
-    /// True when every waiting choice got a definite outcome. False when the network failed or another pass is running.
-    /// </returns>
+    /// <returns>True when every waiting choice got a definite outcome. False when the network failed.</returns>
     public async Task<bool> DrainAsync(CancellationToken cancellationToken = default)
     {
-        if (Interlocked.Exchange(ref _running, 1) == 1)
-        {
-            return false;
-        }
-
+        // Waiting ignores the cancellation, because a pass that gave up early would let the next one start too soon.
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await Interlocked.Exchange(ref _lastPass, done.Task).ConfigureAwait(false);
         try
         {
             var unreachable = new HashSet<Guid>();
-            while (store.TakeNext(unreachable) is { } command)
+            while (true)
             {
+                // First, because taking a command freezes it. A later tap could then no longer replace it.
                 cancellationToken.ThrowIfCancellationRequested();
+                if (store.TakeNext(unreachable) is not { } command)
+                {
+                    return unreachable.Count == 0;
+                }
+
                 try
                 {
                     var outcome = await service.SendAsync(command, cancellationToken).ConfigureAwait(false);
@@ -37,12 +43,10 @@ public sealed class RsvpSynchronizer(IRsvpStore store, IRsvpService service)
                     unreachable.Add(command.EventId);
                 }
             }
-
-            return unreachable.Count == 0;
         }
         finally
         {
-            Volatile.Write(ref _running, 0);
+            done.SetResult();
         }
     }
 }
