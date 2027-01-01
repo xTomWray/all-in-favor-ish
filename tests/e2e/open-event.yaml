@@ -16,8 +16,8 @@ env:
     text: Fictional Friends Dinner
 - assertVisible:
     id: event-venue
-    text: The Imaginary Bistro
-- back
+    text: (Venue. )?The Imaginary Bistro
+- runFlow: shared/back.yaml
 - assertVisible:
     id: agenda-${EVENT}-open
 - assertNotVisible:

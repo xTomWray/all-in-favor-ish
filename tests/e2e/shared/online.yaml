@@ -1,0 +1,8 @@
+# Turns airplane mode off on Android. An iPhone simulator has none, and the Debug app is always offline there.
+appId: com.example.allinfavorish
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

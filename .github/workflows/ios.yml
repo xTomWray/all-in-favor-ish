@@ -1,0 +1,28 @@
+# Every check lives in build/ci-ios.sh. This job only lends it a Mac, and only when someone starts it.
+name: iPhone simulator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+
+jobs:
+  ios:
+    # A standard runner, which is free for public repositories. The larger ones with a suffix are always paid.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./build/ci-ios.sh
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: ios-reports
+          path: artifacts/ios
+          retention-days: 14

@@ -159,11 +159,13 @@ function Invoke-EndToEndSuite {
     $env:MAESTRO_DISABLE_UPDATE_CHECK = 'true'
 
     # Maestro keeps its open sessions in the home folder, and for 21 seconds after a crash the next run would try to join
-    # the dead one and fail. A new home for each run avoids that.
-    $maestroHome = Join-Path $BuildRoot 'maestro-home'
+    # the dead one and fail. A new home for each run avoids that. Maestro also leaves a copy of the app in its temp folder
+    # each time a flow clears the app, so that folder is in the same place and goes away with it.
+    $script:maestroHome = Join-Path $BuildRoot 'maestro-home'
     if (Test-Path $maestroHome) { Remove-Item $maestroHome -Recurse -Force }
-    New-Item -ItemType Directory -Force $maestroHome | Out-Null
-    $env:MAESTRO_OPTS = "`"-Duser.home=$maestroHome`""
+    $maestroTemp = Join-Path $maestroHome 'temp'
+    New-Item -ItemType Directory -Force $maestroTemp | Out-Null
+    $env:MAESTRO_OPTS = "`"-Duser.home=$maestroHome`" `"-Djava.io.tmpdir=$maestroTemp`""
 
     Invoke-Step 'Check tools' {
         if (-not $sdk) { throw 'Set ANDROID_SDK_ROOT to the Android SDK folder.' }
@@ -350,6 +352,11 @@ finally {
         [pscustomobject]@{
             suite = $Suite; passed = ($exitCode -eq 0); seconds = [math]::Round($total.Elapsed.TotalSeconds, 1); steps = $steps
         } | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $reports 'summary.json') -Encoding UTF8
+    }
+    # Before the phone is released, because the next run in this build folder uses the same path.
+    if ($maestroHome -and (Test-Path $maestroHome)) {
+        try { Remove-Item $maestroHome -Recurse -Force -ErrorAction Stop }
+        catch { Write-Host "WARNING: Could not remove ${maestroHome}: $_" }
     }
     if ($phoneLock) { $phoneLock.Dispose() }
     $steps | Format-Table name, passed, seconds -AutoSize | Out-String | Write-Host
