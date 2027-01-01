@@ -108,13 +108,13 @@ public sealed class OwnPlanTests : IAsyncLifetime
         _store.Refresh(new EventSnapshot(
             Guid.NewGuid(), "Shared dinner", Picnic.StartsAt, "The Imaginary Bistro", "Alex Example", 1, 1, false, 0, RsvpAnswer.Maybe, 1));
         _store.Dispose();
-        await using (var connection = await Factory().OpenAsync("account", Token))
-        {
-            await using var command = connection.CreateCommand();
-            command.CommandText =
-                "ALTER TABLE event DROP COLUMN notes; ALTER TABLE event DROP COLUMN is_only_here; ALTER TABLE event DROP COLUMN address; PRAGMA user_version = 1;";
-            await command.ExecuteNonQueryAsync(Token);
-        }
+        await RunAsync(
+            """
+            ALTER TABLE event DROP COLUMN notes;
+            ALTER TABLE event DROP COLUMN is_only_here;
+            ALTER TABLE event DROP COLUMN address;
+            PRAGMA user_version = 1;
+            """);
 
         _store = await OpenAsync();
         _store.SavePlan(Picnic);
@@ -123,6 +123,28 @@ public sealed class OwnPlanTests : IAsyncLifetime
         var old = Assert.Single(_store.List(), item => !item.Event.IsOnlyHere).Event;
         Assert.Equal(RsvpAnswer.Maybe, old.ConfirmedAnswer);
         Assert.Empty(old.Notes);
+    }
+
+    [Fact]
+    public async Task DatabaseFromANewerApp_IsRefusedAndKept()
+    {
+        _store.SavePlan(Picnic);
+        _store.Dispose();
+        await RunAsync("PRAGMA user_version = 99;");
+        await Assert.ThrowsAsync<InvalidOperationException>(OpenAsync);
+
+        await RunAsync("PRAGMA user_version = 2;");
+        _store = await OpenAsync();
+
+        Assert.Single(_store.List());
+    }
+
+    private async Task RunAsync(string sql)
+    {
+        await using var connection = await Factory().OpenAsync("account", Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(Token);
     }
 
     private AccountDatabaseFactory Factory() => new(_directory, _keys);
