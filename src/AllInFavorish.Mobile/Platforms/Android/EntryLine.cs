@@ -21,6 +21,6 @@ internal static class EntryLine
             [ColorOf(isDark ? "PrimaryOnDark" : "Primary"), ColorOf(isDark ? "QuietTextOnDark" : "QuietTextOnLight")]);
     });
 
-    private static int ColorOf(string resource) => 
+    private static int ColorOf(string resource) =>
         ((Color)Microsoft.Maui.Controls.Application.Current!.Resources[resource]).ToPlatform().ToArgb();
 }
