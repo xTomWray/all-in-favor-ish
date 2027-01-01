@@ -1,6 +1,9 @@
 appId: com.example.allinfavorish
 name: own-plan
+onFlowComplete:
+  - runFlow: shared/online.yaml
 ---
+- runFlow: shared/offline.yaml
 - launchApp:
     clearState: true
 - runFlow: shared/wait-for-agenda.yaml
@@ -20,13 +23,17 @@ name: own-plan
 - tapOn:
     id: plan-save
 
-# It is on the agenda after a restart.
+# It is on the agenda after a restart without a network, and its maker is going. The dinner has no answer, so only the
+# plan can match.
 - assertVisible:
     text: Movie night
 - stopApp
 - launchApp:
     stopApp: false
 - runFlow: shared/wait-for-agenda.yaml
+- assertVisible:
+    id: agenda-[0-9a-f]+-rsvp-status
+    text: You.re going
 - tapOn:
     text: Movie night
 - assertVisible:
