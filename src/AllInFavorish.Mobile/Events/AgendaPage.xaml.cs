@@ -20,6 +20,7 @@ public partial class AgendaPage : ContentPage
         BindingContext = _viewModel = viewModel;
         viewModel.PropertyChanged += OnViewModelChanged;
 #if DEBUG
+        Plans.PlanPage.AddTo(this); // Release has no account yet, so there is nowhere to save a plan.
         Demo.DemoPage.AddTo(this, IPlatformApplication.Current!.Services);
 #endif
     }
