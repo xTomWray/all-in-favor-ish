@@ -13,6 +13,7 @@ public partial class AgendaPage : ContentPage
         BindingContext = viewModel;
         ForegroundLifetime.Attach(this, () => _ = viewModel.ActivateAsync(), viewModel.Deactivate);
 #if DEBUG
+        Plans.PlanPage.AddTo(this); // Release has no account yet, so there is nowhere to save a plan.
         Demo.DemoPage.AddTo(this, IPlatformApplication.Current!.Services);
 #endif
     }

@@ -1,7 +1,9 @@
 using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Local;
 using AllInFavorish.Mobile.Events;
+using AllInFavorish.Mobile.Plans;
 #if DEBUG
 using Microsoft.Extensions.Logging;
 #endif
@@ -23,7 +25,9 @@ public static class MauiProgram
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
         builder.Services.AddTransient<EventPage>();
+        builder.Services.AddTransient<PlanPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<PlanViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
         // Both folders stay out of device backups, so a key and its database never travel separately.
