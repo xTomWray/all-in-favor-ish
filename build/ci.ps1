@@ -302,8 +302,9 @@ function Stop-Phone([string] $Serial) {
     # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
     if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
 
-    # The child can outlive the launcher by a moment. It holds the logs open, and the next run has to delete them.
-    $deadline = (Get-Date).AddSeconds(60)
+    # The child can outlive the launcher, by more than a minute when the computer is short of memory. It holds the logs
+    # open, and the next run has to delete them.
+    $deadline = (Get-Date).AddMinutes(4)
     foreach ($log in 'emulator.log', 'emulator-errors.log') {
         while ($true) {
             try { [IO.File]::Open((Join-Path $reports $log), 'Open', 'ReadWrite', 'None').Dispose(); break }

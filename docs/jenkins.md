@@ -74,6 +74,13 @@ computer cannot receive GitHub webhooks.
 Build only branches whose authors you trust. Do not build pull requests from forks: their code would run on your
 computer as the build account.
 
+## When several branches wait
+
+- The fast checks get 20 minutes, counted from when they start. Time in the queue doesn't count.
+- Only one build uses the virtual phone. Another waits for it for up to 90 minutes, and keeps its executor meanwhile. With
+  two such builds on a two-executor agent, the next fast checks wait as well.
+- A red build that never ran a stage says nothing about the code. Look for **Timeout has been exceeded** in its log.
+
 ## Not covered yet
 
 - Waiting for an idle computer, and checks for low memory or disk space.
