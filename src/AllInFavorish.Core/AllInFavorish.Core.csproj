@@ -8,4 +8,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\AllInFavorish.Contracts\AllInFavorish.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>

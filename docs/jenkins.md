@@ -17,7 +17,7 @@ If Windows blocks the script, start it with
 
 | Suite | What it does |
 | --- | --- |
-| `fast` | Commit messages, locked restore, format check, build, portable tests and encrypted storage tests |
+| `fast` | Commit messages, locked restore, format check, build, portable tests, encrypted storage tests and tests of the [local server](server.md) |
 | `android` | Locked restore, Debug build, and a package that installs on its own |
 | `e2e` | The app flows on a virtual Android phone. [e2e.md](e2e.md) covers its extra tools |
 
@@ -56,9 +56,11 @@ A build runs code from the repository, so it should not run as the account that 
    and never commit it.
 
 The build account needs everything in [setup.md](setup.md): the .NET SDK, the .NET 10 runtime, git, the Visual Studio
-C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. The end-to-end stage also needs
-the emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`, `ANDROID_SDK_ROOT`, `MAESTRO_HOME`
-and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that account.
+C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. The fast checks need
+`JAVA_HOME` too, for the local server's database, which the first run downloads. The end-to-end stage also needs the
+emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`, `ANDROID_SDK_ROOT`, `MAESTRO_HOME`
+and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that
+account.
 
 ### 3. Create the job
 
@@ -73,6 +75,18 @@ computer cannot receive GitHub webhooks.
 
 Build only branches whose authors you trust. Do not build pull requests from forks: their code would run on your
 computer as the build account.
+
+## When several branches wait
+
+- The fast checks get 20 minutes, counted from when they start. Time in the queue doesn't count.
+- Only one build at a time does Android work, which means building the app or using the virtual phone. The others try
+  again every minute and give their executor back in between. So on a two-executor agent, one executor stays free for
+  fast checks, apart from those short tries.
+- A run in a terminal that uses the virtual phone makes the Android work in Jenkins wait too.
+- A new push to a branch cancels the build that is still running for that branch. Builds of `main` are never cancelled.
+- A branch that changes only `docs` or the Markdown files next to the solution skips the Android build and the end-to-end
+  tests. The fast checks always run, and `main` always runs everything.
+- A red build that never ran a stage says nothing about the code. Look for **Timeout has been exceeded** in its log.
 
 ## Not covered yet
 

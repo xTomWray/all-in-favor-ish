@@ -22,14 +22,21 @@
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B6BCB" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B6BCB" BaseSize="128,128" />
     <MauiFont Include="Resources\Fonts\*.ttf" />
+    <MauiImage Include="Resources\Images\*.svg" />
   </ItemGroup>
 
   <!-- Fictional people and events exist only in Debug builds, so no release package can show them. -->
   <ItemGroup Condition="'$(Configuration)' != 'Debug'">
     <Compile Remove="Demo\**" />
+    <AndroidResource Remove="Platforms\Android\Resources\xml\local_server.xml" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <EmbeddedResource Include="Demo\Fixtures\synthetic-ci.json" LogicalName="synthetic-ci.json" />
+  </ItemGroup>
+
+  <!-- Lets a Debug build on a simulator use the local server, which has no certificate. Android has local_server.xml. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <PartialAppManifest Include="Platforms\iOS\LocalServer.plist" />
   </ItemGroup>
 
   <ItemGroup>
