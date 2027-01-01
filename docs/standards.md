@@ -20,6 +20,40 @@ There are three exceptions:
 Fix a finding instead of suppressing it. If a rule really does not fit, suppress it for the smallest scope and say why
 next to it.
 
+## Commit messages
+
+Write the first line as [Conventional Commits](https://www.conventionalcommits.org/) describes: a type, a colon, and a
+short command.
+
+```text
+fix: center the answer buttons
+```
+
+| Type | Use it for |
+| --- | --- |
+| `feat` | Something new that a user can do or see |
+| `fix` | A bug fix |
+| `docs` | Documentation only |
+| `test` | Tests only |
+| `refactor` | A code change that neither adds a feature nor fixes a bug |
+| `perf` | A speed or memory improvement |
+| `style` | Formatting only |
+| `build` | Packages, project files and build scripts |
+| `ci` | Jenkins and the checks it runs |
+| `chore` | Upkeep that fits no other type |
+| `revert` | Undoing an earlier commit |
+
+- Choose the type by what the change does for the user. A feature that comes with tests and documentation is a `feat`.
+- You can name the area in parentheses, such as `fix(rsvp): keep the answer after a restart`.
+- Put `!` before the colon when the change breaks something that others rely on, and explain it in the message.
+- To link and close an issue, add GitHub's number on a line at the end, such as `Closes #99`. Our own ticket IDs, such
+  as `UI-02`, do not link.
+- Name a pull request the same way, because GitHub uses its title as the message when you squash.
+
+`build/check-commits.ps1` checks the first line as part of the fast suite. It skips merge commits and every commit made
+before this rule. To correct your last message, run `git commit --amend`. Do not rewrite commits that are already on
+`main`.
+
 ## Before you push
 
 ```powershell
