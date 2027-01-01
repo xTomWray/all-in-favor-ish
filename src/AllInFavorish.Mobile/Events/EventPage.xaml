@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:AllInFavorish.Mobile.Events"
              x:Class="AllInFavorish.Mobile.Events.EventPage"
              x:DataType="events:EventsViewModel"
+             Appearing="OnPageAppearing"
              Title="Event">
 
     <ContentPage.ToolbarItems>

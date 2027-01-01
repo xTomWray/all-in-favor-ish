@@ -83,11 +83,13 @@ public partial class EventPage : ContentPage, IQueryAttributable
             return;
         }
 
+        // This stays until the page is opened again, so nobody has to read it in time.
         Copy.Text = "Copied";
         SemanticScreenReader.Announce("Address copied");
-        await Task.Delay(TimeSpan.FromSeconds(3));
-        Copy.Text = "Copy address";
     }
+
+    // The address may have changed while the edit page was open.
+    private void OnPageAppearing(object? sender, EventArgs e) => Copy.Text = "Copy address";
 
     private async void OnDirectionsClicked(object? sender, EventArgs e)
     {
