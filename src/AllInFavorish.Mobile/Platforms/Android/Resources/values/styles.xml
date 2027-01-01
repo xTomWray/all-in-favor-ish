@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Replaces MAUI's style of the same name, which paints the strip behind the status bar in the main color. -->
+  <style name="MauiAppBarLayout" parent="ThemeOverlay.AppCompat.Dark.ActionBar">
+    <item name="android:background">@color/colorTopBar</item>
+  </style>
+</resources>
