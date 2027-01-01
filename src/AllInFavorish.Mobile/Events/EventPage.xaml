@@ -21,9 +21,11 @@
                        Text="{Binding First.StartsAtText}"
                        SemanticProperties.Description="{Binding First.StartsAtText, StringFormat='Starts {0}'}" />
                 <Label AutomationId="event-venue"
+                       Style="{StaticResource QuietText}"
                        Text="{Binding First.Event.Venue}"
                        SemanticProperties.Description="{Binding First.Event.Venue, StringFormat='Venue: {0}'}" />
                 <Label AutomationId="event-host"
+                       Style="{StaticResource QuietText}"
                        Text="{Binding First.HostText}" />
                 <local:RsvpControl Margin="0,12,0,0"
                                    Screen="event"

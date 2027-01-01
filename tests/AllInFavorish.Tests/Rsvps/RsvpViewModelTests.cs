@@ -29,9 +29,10 @@ public sealed class RsvpViewModelTests
         await SettleAsync(() => agenda.Current?.State == RsvpSyncState.Pending && detail.Current?.State == RsvpSyncState.Pending);
 
         Assert.Equal(1, _store.Choices);
-        Assert.Equal("You're going · Pending · Saved on this phone", agenda.StatusText);
+        Assert.Equal("You're going · Sends when you're online", agenda.StatusText);
         Assert.Equal(agenda.StatusText, detail.StatusText);
         Assert.Equal("0 going", detail.GoingCountText);
+        Assert.Equal((true, false, false), (detail.IsGoing, detail.IsMaybe, detail.IsCantGo));
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public sealed class RsvpViewModelTests
 
         await open.ChooseCommand.ExecuteAsync(RsvpAnswer.Maybe);
         await SettleAsync(() => open.Current?.LocalAnswer == RsvpAnswer.Maybe);
+        Assert.True(open.IsMaybe);
         await _repository.SyncAsync(TestContext.Current.CancellationToken); // Announces a change with the same content.
         await SettleAsync(() => true);
 
@@ -146,6 +148,7 @@ public sealed class RsvpViewModelTests
         var view = await OpenAsync();
 
         Assert.True(view.NeedsReview);
+        Assert.False(view.IsGoing); // Nothing is highlighted until the person decides.
         Assert.Contains("moved from", view.StatusText, StringComparison.Ordinal);
 
         await view.KeepConfirmedCommand.ExecuteAsync(null);

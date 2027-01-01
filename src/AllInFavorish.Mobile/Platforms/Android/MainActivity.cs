@@ -1,7 +1,10 @@
 using Android.App;
 using Android.Content.PM;
+using Android.Content.Res;
+using Android.Graphics.Drawables;
 using Android.OS;
 using AndroidX.Core.View;
+using Microsoft.Maui.Platform;
 
 namespace AllInFavorish.Mobile;
 
@@ -13,11 +16,27 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        MatchStatusBar(Resources!.Configuration!);
+    }
 
-        // The status bar is dark green in both themes, so its icons have to be light.
+    /// <inheritdoc />
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        MatchStatusBar(newConfig);
+    }
+
+    // The activity stays alive when dark mode is switched, and each page's top bar keeps the color it was created with:
+    // Android ignores a background resource that the view already has, and even new bars got the old color. The bars are
+    // therefore transparent, and the window behind them has the page's color.
+    private void MatchStatusBar(Configuration configuration)
+    {
+        var isDark = (configuration.UiMode & UiMode.NightMask) == UiMode.NightYes;
         if (Window is { } window)
         {
-            WindowCompat.GetInsetsController(window, window.DecorView)!.AppearanceLightStatusBars = false;
+            var surface = (Color)Microsoft.Maui.Controls.Application.Current!.Resources[isDark ? "SurfaceDark" : "SurfaceLight"];
+            window.SetBackgroundDrawable(new ColorDrawable(surface.ToPlatform()));
+            WindowCompat.GetInsetsController(window, window.DecorView)!.AppearanceLightStatusBars = !isDark;
         }
     }
 }

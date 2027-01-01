@@ -16,7 +16,9 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
-        builder.UseMauiApp<App>();
+        builder.UseMauiApp<App>().ConfigureFonts(fonts => fonts
+            .AddFont("Figtree-Regular.ttf", "Figtree")
+            .AddFont("Figtree-Bold.ttf", "FigtreeBold"));
 
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();

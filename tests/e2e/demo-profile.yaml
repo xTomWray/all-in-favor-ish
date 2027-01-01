@@ -33,7 +33,7 @@ env:
     id: agenda-${CONCERT}-rsvp-going
 - assertVisible:
     id: agenda-${CONCERT}-rsvp-status
-    text: You.re going .* Pending .*
+    text: You.re going .* Sends when you.re online
 
 # The profile and the answer survive a restart and a second load.
 - stopApp
@@ -50,7 +50,7 @@ env:
 - runFlow: shared/back.yaml
 - assertVisible:
     id: agenda-${CONCERT}-rsvp-status
-    text: You.re going .* Pending .*
+    text: You.re going .* Sends when you.re online
 
 # A reset clears the answer.
 - tapOn:
