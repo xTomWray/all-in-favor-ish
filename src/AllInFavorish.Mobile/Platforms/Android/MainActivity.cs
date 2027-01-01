@@ -4,6 +4,7 @@ using Android.Content.Res;
 using Android.Graphics.Drawables;
 using Android.OS;
 using AndroidX.Core.View;
+using Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific;
 using Microsoft.Maui.Platform;
 
 namespace AllInFavorish.Mobile;
@@ -16,6 +17,10 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+
+        // By default the keyboard covers the page, and the page never learns its height. SafeAreaEdges then can't make room.
+        Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.Application.SetWindowSoftInputModeAdjust(
+            Microsoft.Maui.Controls.Application.Current!, WindowSoftInputModeAdjust.Resize);
         MatchStatusBar(Resources!.Configuration!);
     }
 

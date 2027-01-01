@@ -4,6 +4,7 @@
              xmlns:plans="clr-namespace:AllInFavorish.Core.Plans;assembly=AllInFavorish.Core"
              x:Class="AllInFavorish.Mobile.Plans.PlanPage"
              x:DataType="plans:PlanViewModel"
+             SafeAreaEdges="All"
              Title="{Binding Heading}">
 
     <ContentPage.Resources>
@@ -35,6 +36,7 @@
         </Style>
     </ContentPage.Resources>
 
+    <!-- The page's SafeAreaEdges make room for the keyboard, so that Save can be scrolled into view. -->
     <ScrollView>
         <VerticalStackLayout Padding="20"
                              Spacing="8">
