@@ -246,7 +246,10 @@ function Start-Server {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $log = Join-Path $reports 'server.log'
     # An aborted build never reaches the cleanup below, so the server also stops by itself when this process is gone.
-    $script:server = Start-Process dotnet "AllInFavorish.Api.dll --LocalDatabase:InMemory true --StopWithProcess $PID" `
+    # The log has every request with its time, so that a slow or missing answer in a flow can be explained.
+    $options = '--LocalDatabase:InMemory true --Logging:LogLevel:Microsoft.AspNetCore.Hosting.Diagnostics Information ' +
+        "--Logging:Console:FormatterName simple --Logging:Console:FormatterOptions:TimestampFormat HH:mm:ss.fff_ --StopWithProcess $PID"
+    $script:server = Start-Process dotnet "AllInFavorish.Api.dll $options" `
         -PassThru -WindowStyle Hidden `
         -WorkingDirectory (Join-Path $BuildRoot 'bin\AllInFavorish.Api\debug') `
         -RedirectStandardOutput $log -RedirectStandardError (Join-Path $reports 'server-errors.log')
