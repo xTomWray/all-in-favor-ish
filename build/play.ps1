@@ -109,7 +109,8 @@ function Stop-Server {
     $id = Find-Listener $serverPort
     if (-not $id) { return }
     if ((Get-CimInstance Win32_Process -Filter "ProcessId = $id").CommandLine -notlike "*AllInFavorish.Api.dll*--StopWithProcess*") {
-        throw "Another program uses port $serverPort. Close it."
+        $name = (Get-Process -Id $id -ErrorAction SilentlyContinue).ProcessName
+        throw "Another program, $name (process $id), uses port $serverPort. Close it."
     }
     taskkill /PID $id /T /F | Out-Null
     $deadline = (Get-Date).AddSeconds(30)
