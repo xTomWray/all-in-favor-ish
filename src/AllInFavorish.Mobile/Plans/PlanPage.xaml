@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:plans="clr-namespace:AllInFavorish.Core.Plans;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Plans.PlanPage"
+             x:DataType="plans:PlanViewModel"
+             SafeAreaEdges="All"
+             Title="{Binding Heading}">
+
+    <ContentPage.Resources>
+        <Style TargetType="Entry">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+            <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}" />
+            <Setter Property="FontFamily" Value="Figtree" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+        <Style TargetType="Editor">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+            <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}" />
+            <Setter Property="FontFamily" Value="Figtree" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+        <Style TargetType="DatePicker">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+            <Setter Property="FontFamily" Value="Figtree" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+        <Style TargetType="TimePicker">
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+            <Setter Property="FontFamily" Value="Figtree" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+        </Style>
+    </ContentPage.Resources>
+
+    <!-- The page's SafeAreaEdges make room for the keyboard, so that Save can be scrolled into view. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="20"
+                             Spacing="8">
+            <Label Style="{StaticResource QuietText}"
+                   Text="Name"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <Entry AutomationId="plan-title"
+                   MaxLength="100"
+                   Placeholder="Movie night"
+                   Text="{Binding Title}"
+                   SemanticProperties.Description="Name" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="Date"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <DatePicker AutomationId="plan-date"
+                   Date="{Binding Date}"
+                   SemanticProperties.Description="Date" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="Time"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <TimePicker AutomationId="plan-time"
+                   Time="{Binding Time}"
+                   SemanticProperties.Description="Time" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="Place (optional)"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <Entry AutomationId="plan-venue"
+                   MaxLength="200"
+                   Text="{Binding Venue}"
+                   SemanticProperties.Description="Place (optional)" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="Address (optional)"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <Entry AutomationId="plan-address"
+                   MaxLength="200"
+                   Text="{Binding Address}"
+                   SemanticProperties.Description="Address (optional)" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="Notes (optional)"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <Editor AutomationId="plan-notes"
+                   AutoSize="TextChanges"
+                   MaxLength="2000"
+                   Text="{Binding Notes}"
+                   SemanticProperties.Description="Notes (optional)" />
+            <Label AutomationId="plan-error"
+                   IsVisible="{Binding HasError}"
+                   Text="{Binding ErrorText}" />
+            <Button AutomationId="plan-save"
+                    Margin="0,12,0,0"
+                    Command="{Binding SaveCommand}"
+                    Text="Save plan" />
+            <Button AutomationId="plan-delete"
+                    Clicked="OnDeleteClicked"
+                    IsVisible="{Binding IsExisting}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Delete plan" />
+            <Label HorizontalTextAlignment="Center"
+                   Style="{StaticResource QuietText}"
+                   Text="Your plan stays on this phone. Nobody else can see it yet." />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

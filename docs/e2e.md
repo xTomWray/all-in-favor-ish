@@ -7,6 +7,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | --- | --- |
 | `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The dinner stays separate |
 | `open-event` | The dinner opens from the agenda, and back returns to the agenda |
+| `own-plan` | A new plan needs a name, survives a restart, can be changed, and is deleted only after a confirmation |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted, and survives a restart without duplicating the event |
 
 > The same flows run on an iPhone simulator. See [ios.md](ios.md).

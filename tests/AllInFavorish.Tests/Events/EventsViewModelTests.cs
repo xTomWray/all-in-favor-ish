@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
 
 namespace AllInFavorish.Tests.Events;
@@ -232,6 +233,10 @@ public sealed class EventsViewModelTests : IDisposable
         public void KeepConfirmed(Guid eventId) => throw new NotSupportedException();
 
         public void Refresh(EventSnapshot snapshot) => throw new NotSupportedException();
+
+        public void SavePlan(PlanDraft plan) => throw new NotSupportedException();
+
+        public void DeletePlan(Guid planId) => throw new NotSupportedException();
 
         public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip) => null;
 

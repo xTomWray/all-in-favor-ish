@@ -1,3 +1,4 @@
+using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
 
 namespace AllInFavorish.Tests.Rsvps;
@@ -49,6 +50,22 @@ internal sealed class FakeRsvpStore(LocalRsvp item) : IRsvpStore
     public void KeepConfirmed(Guid eventId) => Item = new(Item.Event, RsvpSyncState.Confirmed, null, null, null);
 
     public void Refresh(EventSnapshot snapshot) => Item = Item with { Event = snapshot };
+
+    public List<PlanDraft> SavedPlans { get; } = [];
+
+    public List<Guid> DeletedPlans { get; } = [];
+
+    public void SavePlan(PlanDraft plan)
+    {
+        if (FailSaves)
+        {
+            throw new IOException("disk full");
+        }
+
+        SavedPlans.Add(plan);
+    }
+
+    public void DeletePlan(Guid planId) => DeletedPlans.Add(planId);
 
     public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip) => null;
 
