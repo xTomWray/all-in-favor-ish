@@ -213,6 +213,7 @@ function Invoke-EndToEndSuite {
         Invoke-Step 'Install the app' {
             # A crashed run can leave the phone offline, so every run starts and ends online.
             & $adb -s $serial shell cmd connectivity airplane-mode disable
+            Disable-PhoneWifi $serial
             if (& $adb -s $serial shell pm list packages $appId) { & $adb -s $serial uninstall $appId }
             & $adb -s $serial install (Get-Item (Join-Path $reports '*.apk')).FullName
         }
@@ -335,6 +336,19 @@ function Start-Phone([string] $Serial, [int] $Port) {
         if ($startedPhone) { Show-PhoneLogs }
         throw
     }
+    $global:LASTEXITCODE = 0
+}
+
+# All virtual phones share one helper process for Wi-Fi, and it sometimes loses a connection without telling the app. Mobile
+# data goes through the phone's own process.
+function Disable-PhoneWifi([string] $Serial) {
+    & $adb -s $Serial shell svc wifi disable
+    $reachServer = 'nc -w 2 10.0.2.2 5080 </dev/null >/dev/null 2>&1 && echo reached'
+    $onMobileData = {
+        "$(& $adb -s $Serial shell settings get global wifi_on)".Trim() -eq '0' -and
+        "$(& $adb -s $Serial shell $reachServer)".Trim() -eq 'reached'
+    }
+    if (-not (Wait-Until 60 $onMobileData)) { throw "$Avd can't reach the local server without Wi-Fi." }
     $global:LASTEXITCODE = 0
 }
 
