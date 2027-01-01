@@ -81,23 +81,28 @@ Results stop appearing on GitHub when the token expires. Create a new one and re
 1. Choose **New Item > Multibranch Pipeline**.
 2. Under **Branch Sources**, choose **Add source > GitHub**. This needs the **GitHub Branch Source** plugin. Pick the
    credential, enter the repository's HTTPS address and choose **Validate**.
-3. Under **Behaviours**, set **Discover branches** to **All branches**, and delete both **Discover pull requests** entries.
-   Otherwise a pull request builds twice, and code from forks could run on your computer as the build account.
+3. Under **Behaviours**, set these three:
+   - **Discover branches:** **Exclude branches that are also filed as PRs**. Otherwise a pull request builds twice.
+   - **Discover pull requests from origin:** **The current pull request revision**.
+   - **Discover pull requests from forks:** delete this entry. Code from forks would run on your computer as the build
+     account.
 4. Leave **Script Path** as `Jenkinsfile`.
 5. Under **Scan Multibranch Pipeline Triggers**, tick **Periodically if not otherwise run** and choose 5 minutes. A
    Jenkins that listens only on this computer cannot receive GitHub webhooks.
-6. Save. Jenkins finds the branches and builds each one.
+6. Save. Jenkins finds the branches and pull requests, and builds each one.
 
-Build only branches whose authors you trust.
+Jenkins lists a pull request by its title and number, such as "feat: show a month calendar (#113)". `main` and branches
+without an open pull request keep their branch name. Build only branches whose authors you trust.
 
-If the job already has a **Git** source, delete it after you add the GitHub one. Changing the source starts every branch
-again and cancels the builds that are running, except those of `main`.
+If the job already has a **Git** source, delete it after you add the GitHub one. Changing the source or the discovery
+settings builds every affected branch again. Jenkins may also remove the old entries together with their build history.
 
 ### Read the result on GitHub
 
-The result is called `continuous-integration/jenkins/branch`. Its **Details** link opens only on the computer that runs
-Jenkins. The message "Something is wrong with the build of this commit" often means that the build was cancelled, for
-example by a newer push. It says nothing about the code until you have looked at the log.
+A pull request shows the result as `continuous-integration/jenkins/pr-head`, and a branch without one shows it as
+`continuous-integration/jenkins/branch`. The **Details** link opens only on the computer that runs Jenkins. The message
+"Something is wrong with the build of this commit" often means that the build was cancelled, for example by a newer push.
+It says nothing about the code until you have looked at the log.
 
 ## When several branches wait
 
