@@ -5,9 +5,11 @@
              xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Groups;assembly=AllInFavorish.Contracts"
              x:Class="AllInFavorish.Mobile.Groups.GroupsPage"
              x:DataType="groups:GroupsViewModel"
+             SafeAreaEdges="All"
              Title="Groups">
 
     <!-- A person has a few groups, so a plain list is enough. The name field would lose its focus in a recycled one. -->
+    <!-- The page's SafeAreaEdges make room for the keyboard, so that Create group can be scrolled into view. -->
     <ScrollView>
         <VerticalStackLayout Padding="0,8,0,24">
             <ActivityIndicator IsRunning="{Binding IsLoading}"
