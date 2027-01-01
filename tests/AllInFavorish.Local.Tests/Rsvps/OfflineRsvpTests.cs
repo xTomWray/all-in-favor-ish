@@ -103,6 +103,69 @@ public sealed class OfflineRsvpTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChangedPayload_UnderAUsedIdentifier_FailsAndCommitsNothing()
+    {
+        _store.Choose(Dinner, RsvpAnswer.Going);
+        await DrainAsync();
+        var sent = Assert.Single(_service.Received);
+
+        RsvpCommand[] changed =
+        [
+            sent with { Answer = RsvpAnswer.CantGo },
+            sent with { ScheduleRevision = sent.ScheduleRevision + 1 },
+            sent with { BaseAnswerVersion = sent.BaseAnswerVersion + 1 },
+        ];
+        foreach (var command in changed)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SendAsync(command, Token));
+        }
+
+        Assert.Equal(1, _service.Commits);
+        AssertConfirmed(RsvpAnswer.Going, version: 5, going: 1);
+    }
+
+    [Fact]
+    public async Task Suspend_AfterTheCommit_StopsSendingAndResumeCountsOnce()
+    {
+        using var visible = new CancellationTokenSource();
+        var synchronizer = new RsvpSynchronizer(_store, _service);
+        _store.Choose(Dinner, RsvpAnswer.Going);
+        _service.HoldReplies = true;
+        var interrupted = synchronizer.DrainAsync(visible.Token);
+        Assert.Equal(1, _service.Commits);
+
+        // The app comes back before the interrupted pass has ended.
+        var resumed = synchronizer.DrainAsync(Token);
+        Assert.Single(_service.Received); // Two passes never send at the same time.
+        _service.HoldReplies = false;
+        await visible.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => interrupted);
+        Assert.True(await resumed);
+        Assert.Equal(2, _service.Received.Count);
+        Assert.Equal(_service.Received[0], _service.Received[1]);
+        Assert.Equal(1, _service.Commits);
+        AssertConfirmed(RsvpAnswer.Going, version: 5, going: 1);
+    }
+
+    [Fact]
+    public async Task Suspended_SendsNothingAndKeepsTheChoice()
+    {
+        var saved = _store.Choose(Dinner, RsvpAnswer.Going);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new RsvpSynchronizer(_store, _service).DrainAsync(new CancellationToken(canceled: true)));
+
+        Assert.Empty(_service.Received);
+        Assert.Equal(saved, Shown);
+
+        // The choice was not frozen, so a later tap still replaces it.
+        _store.Choose(Dinner, RsvpAnswer.Maybe);
+        await DrainAsync();
+        Assert.Equal(RsvpAnswer.Maybe, Assert.Single(_service.Received).Answer);
+    }
+
+    [Fact]
     public async Task ChangeOfMind_AfterALostReply_SendsBothInOrder()
     {
         _store.Choose(Dinner, RsvpAnswer.Going);
