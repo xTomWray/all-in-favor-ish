@@ -120,6 +120,39 @@ public sealed class RsvpViewModelTests
     }
 
     [Fact]
+    public async Task SecondTap_DuringASave_IsKeptAndSavedLast()
+    {
+        var view = await OpenAsync();
+        _store.SavesAllowed.Reset();
+        var first = view.ChooseCommand.ExecuteAsync(RsvpAnswer.Going);
+        Assert.True(view.ChooseCommand.CanExecute(RsvpAnswer.Maybe)); // A disabled button would ignore the tap.
+        var second = view.ChooseCommand.ExecuteAsync(RsvpAnswer.Maybe);
+        var third = view.ChooseCommand.ExecuteAsync(RsvpAnswer.CantGo);
+
+        _store.SavesAllowed.Set();
+        await Task.WhenAll(first, second, third);
+
+        Assert.Equal([RsvpAnswer.Going, RsvpAnswer.Maybe, RsvpAnswer.CantGo], _store.Answers);
+        await SettleAsync(() => view.IsCantGo);
+    }
+
+    [Fact]
+    public async Task FailedSave_OvertakenByANewerTap_ShowsNoError()
+    {
+        var view = await OpenAsync();
+        _store.FailNextSave = true;
+        _store.SavesAllowed.Reset();
+        var first = view.ChooseCommand.ExecuteAsync(RsvpAnswer.Going);
+        var second = view.ChooseCommand.ExecuteAsync(RsvpAnswer.Maybe);
+
+        _store.SavesAllowed.Set();
+        await Task.WhenAll(first, second);
+
+        await SettleAsync(() => view.IsMaybe);
+        Assert.Null(view.ErrorText);
+    }
+
+    [Fact]
     public async Task FailedSave_SaysSoAndCanBeRetried()
     {
         var view = await OpenAsync();
