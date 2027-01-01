@@ -67,7 +67,9 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     {
         ConditionCheck = new ConditionCheck
         {
-            TableName = _table, Key = key, ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
+            TableName = _table,
+            Key = key,
+            ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
         },
     };
 
