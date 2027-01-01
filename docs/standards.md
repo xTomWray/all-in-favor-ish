@@ -46,13 +46,21 @@ fix: center the answer buttons
 - Choose the type by what the change does for the user. A feature that comes with tests and documentation is a `feat`.
 - You can name the area in parentheses, such as `fix(rsvp): keep the answer after a restart`.
 - Put `!` before the colon when the change breaks something that others rely on, and explain it in the message.
-- To link and close an issue, add GitHub's number on a line at the end, such as `Closes #99`. Our own ticket IDs, such
-  as `UI-02`, do not link.
 - Name a pull request the same way, because GitHub uses its title as the message when you squash.
 
 `build/check-commits.ps1` checks the first line as part of the fast suite. It skips merge commits and every commit made
 before this rule. To correct your last message, run `git commit --amend`. Do not rewrite commits that are already on
 `main`.
+
+## Linking issues
+
+Name the issue in the pull request's description, by its GitHub number:
+
+- `Closes #14` when the pull request meets every acceptance criterion. GitHub closes the issue when it merges into `main`.
+- `Part of #14` when it does not. Say what is still missing, and the issue stays open.
+
+Write the keyword again for each issue, as in `Closes #14, closes #15`. Our own ticket IDs, such as `MOB-03`, do not
+link. A small change that has no issue can say so.
 
 ## Before you push
 
