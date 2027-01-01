@@ -2,7 +2,9 @@ using Android.App;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
+using Android.Views;
 using AndroidX.Core.View;
+using Google.Android.Material.AppBar;
 
 namespace AllInFavorish.Mobile;
 
@@ -28,10 +30,26 @@ public class MainActivity : MauiAppCompatActivity
     private void MatchStatusBar(Configuration configuration)
     {
         var isDark = (configuration.UiMode & UiMode.NightMask) == UiMode.NightYes;
-        FindViewById(Resource.Id.navigationlayout_appbar)?.SetBackgroundResource(Resource.Color.colorTopBar);
         if (Window is { } window)
         {
+            PaintTopBars(window.DecorView);
             WindowCompat.GetInsetsController(window, window.DecorView)!.AppearanceLightStatusBars = !isDark;
+        }
+    }
+
+    // Each Shell page has its own bar, and the pages below the current one keep theirs.
+    private static void PaintTopBars(Android.Views.View view)
+    {
+        if (view is AppBarLayout bar)
+        {
+            bar.SetBackgroundResource(Resource.Color.colorTopBar);
+        }
+        else if (view is ViewGroup group)
+        {
+            for (var index = 0; index < group.ChildCount; index++)
+            {
+                PaintTopBars(group.GetChildAt(index)!);
+            }
         }
     }
 }
