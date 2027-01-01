@@ -25,7 +25,16 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(connection);
         _connection = connection;
-        AccountDatabaseSchema.Update(connection);
+        try
+        {
+            AccountDatabaseSchema.Update(connection);
+        }
+        catch
+        {
+            // The caller gets no store to dispose, so nobody else would close the file.
+            connection.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
