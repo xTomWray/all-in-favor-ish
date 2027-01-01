@@ -83,12 +83,23 @@ public partial class AgendaPage : ContentPage
         }
     }
 
+    private void FocusAnsweringTitle()
+    {
+#if ANDROID
+        // TalkBack ignores SetSemanticFocus on a label, because Android can't focus one.
+        (AnsweringTitle.Handler?.PlatformView as Android.Views.View)?.PerformAccessibilityAction(
+            Android.Views.Accessibility.Action.AccessibilityFocus, null);
+#else
+        AnsweringTitle.SetSemanticFocus();
+#endif
+    }
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(AgendaViewModel.IsAnswering) && _viewModel.IsAnswering)
         {
             // The panel is on screen only after this update.
-            Dispatcher.Dispatch(AnsweringTitle.SetSemanticFocus);
+            Dispatcher.Dispatch(FocusAnsweringTitle);
         }
     }
 }
