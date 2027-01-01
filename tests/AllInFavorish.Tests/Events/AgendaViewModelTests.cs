@@ -9,13 +9,14 @@ public sealed class AgendaViewModelTests : IDisposable
 {
     private readonly MemoryStore _store = new();
     private readonly SettableTime _time = new();
+    private readonly ScreenQueue _screen = new();
     private readonly AgendaViewModel _agenda;
 
     public AgendaViewModelTests()
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
         var repository = new RsvpRepository(_store, new RsvpSynchronizer(_store, new OfflineService()));
-        _agenda = new AgendaViewModel(new EventsViewModel(new OpenSession(repository), new DirectDispatcher(), _time), _time);
+        _agenda = new AgendaViewModel(new EventsViewModel(new OpenSession(repository), _screen, _time), _time);
     }
 
     public void Dispose() => _agenda.Dispose();
@@ -30,7 +31,7 @@ public sealed class AgendaViewModelTests : IDisposable
         Add("Next month", 33, RsvpAnswer.Maybe);
         Add("Later", 60, RsvpAnswer.Going);
 
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal(["Picnic", "Far away"], Titles(_agenda.Unanswered));
         Assert.Equal(["Lunch", "Next month"], Titles(_agenda.ComingUp));
@@ -43,7 +44,7 @@ public sealed class AgendaViewModelTests : IDisposable
     {
         Add("Breakfast", 4, RsvpAnswer.Going, hour: 8);
 
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal(["Breakfast"], Titles(_agenda.ComingUp));
     }
@@ -51,7 +52,7 @@ public sealed class AgendaViewModelTests : IDisposable
     [Fact]
     public async Task Calendar_StartsOnTheCulturesFirstWeekday()
     {
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         // January 1, 2027 is a Friday.
         Assert.Equal(AgendaViewModel.CellCount, _agenda.Days.Count);
@@ -72,7 +73,7 @@ public sealed class AgendaViewModelTests : IDisposable
         Add("Dinner", 10, null);
         Add("Concert", 11, RsvpAnswer.CantGo);
 
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal(DayMark.NeedsAnswer, Day(10).Mark);
         Assert.Equal("!", Day(10).Sign);
@@ -86,7 +87,7 @@ public sealed class AgendaViewModelTests : IDisposable
     {
         Add("Lunch", 10, RsvpAnswer.Going);
         Add("Soup swap", 37, RsvpAnswer.Going);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         _agenda.NextMonthCommand.Execute(null);
         Assert.Equal("February 2027", _agenda.MonthText);
@@ -102,7 +103,7 @@ public sealed class AgendaViewModelTests : IDisposable
     {
         Add("Lunch", 10, RsvpAnswer.Going);
         Add("Dinner", 11, RsvpAnswer.Going);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 10));
 
@@ -121,7 +122,7 @@ public sealed class AgendaViewModelTests : IDisposable
         Add("Lunch", 10, RsvpAnswer.Going);
         Add("Dinner", 10, null);
         Add("Concert", 11, null);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 10));
         _time.Advance(TimeSpan.FromMilliseconds(milliseconds));
@@ -135,7 +136,7 @@ public sealed class AgendaViewModelTests : IDisposable
     public async Task ADoubleTapOnADayWithoutPlans_OpensNothing()
     {
         Add("Lunch", 10, RsvpAnswer.Going);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 12));
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 12));
@@ -147,7 +148,7 @@ public sealed class AgendaViewModelTests : IDisposable
     public async Task ANewAnswer_ClosesThePanelAndMovesThePlan()
     {
         Add("Dinner", 10, null);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
         _agenda.OpenAnswerCommand.Execute(_agenda.Unanswered[0]);
 
         await AnswerAsync(_agenda.Answering[0], RsvpAnswer.Maybe);
@@ -164,7 +165,7 @@ public sealed class AgendaViewModelTests : IDisposable
     {
         Add("Lunch", 10, null);
         Add("Dinner", 10, null);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 10));
         _agenda.TapDayCommand.Execute(new DateOnly(2027, 1, 10));
 
@@ -178,9 +179,10 @@ public sealed class AgendaViewModelTests : IDisposable
     public async Task ClosingThePanel_LeavesTheListsOwnAnswerWorking()
     {
         Add("Dinner", 10, null);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
         var card = _agenda.Unanswered[0];
         await card.Rsvp.ActivateAsync(card.Event.EventId);
+        _screen.Run();
 
         _agenda.OpenAnswerCommand.Execute(card);
         _agenda.CloseAnswersCommand.Execute(null);
@@ -192,7 +194,7 @@ public sealed class AgendaViewModelTests : IDisposable
     public async Task ACancelledPlan_AsksForNothing()
     {
         Add("Dinner", 10, null, isCancelled: true);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         Assert.Empty(_agenda.Unanswered);
         Assert.Equal("Cancelled", _agenda.ComingUp[0].AnswerText);
@@ -203,28 +205,36 @@ public sealed class AgendaViewModelTests : IDisposable
     [Fact]
     public async Task ANewDay_ReturnsToTheCurrentMonth()
     {
-        await _agenda.ActivateAsync();
+        await ShowAsync();
         _agenda.NextMonthCommand.Execute(null);
 
         _time.Now = _time.Now.AddDays(60);
-        await _agenda.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal("March 2027", _agenda.MonthText);
     }
 
     private static IEnumerable<string> Titles(IEnumerable<EventItemViewModel> items) => items.Select(item => item.Event.Title);
 
-    private static async Task AnswerAsync(EventItemViewModel item, RsvpAnswer answer)
+    private async Task ShowAsync()
+    {
+        await _agenda.ActivateAsync();
+        _screen.Run();
+    }
+
+    private async Task AnswerAsync(EventItemViewModel item, RsvpAnswer answer)
     {
         await item.Rsvp.ActivateAsync(item.Event.EventId);
+        _screen.Run();
         await item.Rsvp.ChooseCommand.ExecuteAsync(answer);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> done)
+    private async Task WaitUntilAsync(Func<bool> done)
     {
         for (var attempt = 0; attempt < 200 && !done(); attempt++)
         {
             await Task.Delay(10, TestContext.Current.CancellationToken);
+            _screen.Run();
         }
 
         Assert.True(done(), "The change was not shown in time.");
@@ -293,20 +303,6 @@ public sealed class AgendaViewModelTests : IDisposable
         public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip) => null;
 
         public void Complete(RsvpCommand command, RsvpOutcome outcome) => throw new NotSupportedException();
-    }
-
-    // The same thread can post again while an update runs, as on a screen's thread.
-    private sealed class DirectDispatcher : IUiDispatcher
-    {
-        private readonly Lock _gate = new();
-
-        public void Post(Action action)
-        {
-            lock (_gate)
-            {
-                action();
-            }
-        }
     }
 
     private sealed class OfflineService : IRsvpService
