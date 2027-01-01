@@ -37,8 +37,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $reports = Join-Path $repository "artifacts\$Suite"
-$localData = Join-Path $env:LOCALAPPDATA 'AllInFavorish'
 $steps = New-Object System.Collections.Generic.List[object]
+. (Join-Path $PSScriptRoot 'common.ps1')
 
 function Invoke-Step([string] $Name, [scriptblock] $Action) {
     Write-Host "== $Name"
@@ -55,11 +55,6 @@ function Invoke-Step([string] $Name, [scriptblock] $Action) {
                 name = $Name; passed = $passed; seconds = [math]::Round($watch.Elapsed.TotalSeconds, 1)
             })
     }
-}
-
-function Test-NetworkPath([string] $Path) {
-    if ($Path.StartsWith('\\')) { return $true }
-    (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Path))).DriveType -eq 'Network'
 }
 
 function Install-SqlCipher {
@@ -244,11 +239,7 @@ function Start-Phone([string] $Serial, [int] $Port) {
         Write-Host "$Avd is already running and stays on afterwards."
     }
     else {
-        # The emulator doesn't create its settings folder. Without it, as for a new build account, it never starts the phone
-        # and repeats one error in its log.
-        $settings = if ($env:ANDROID_EMULATOR_HOME) { $env:ANDROID_EMULATOR_HOME }
-        else { Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android' }
-        New-Item -ItemType Directory -Force $settings | Out-Null
+        New-EmulatorSettingsFolder
 
         $options = "-avd $Avd -port $Port -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect"
         $script:startedPhone = Start-Process $emulator $options -PassThru -WindowStyle Hidden `
@@ -301,8 +292,9 @@ function Stop-Phone([string] $Serial) {
     # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
     if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
 
-    # The child can outlive the launcher by a moment. It holds the logs open, and the next run has to delete them.
-    $deadline = (Get-Date).AddSeconds(60)
+    # The child can outlive the launcher, by more than a minute when the computer is short of memory. It holds the logs
+    # open, and the next run has to delete them.
+    $deadline = (Get-Date).AddMinutes(4)
     foreach ($log in 'emulator.log', 'emulator-errors.log') {
         while ($true) {
             try { [IO.File]::Open((Join-Path $reports $log), 'Open', 'ReadWrite', 'None').Dispose(); break }
