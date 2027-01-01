@@ -1,0 +1,19 @@
+# A keyboard that has just opened can be slow, and Android then types a letter twice. So this checks what the field
+# holds, and types once more if it is wrong. Set FIELD to the field's id and TEXT to the text.
+appId: com.example.allinfavorish
+---
+- tapOn:
+    id: ${FIELD}
+- waitForAnimationToEnd
+- inputText: ${TEXT}
+- runFlow:
+    when:
+      notVisible:
+        id: ${FIELD}
+        text: ${TEXT}
+    commands:
+      - eraseText
+      - inputText: ${TEXT}
+- assertVisible:
+    id: ${FIELD}
+    text: ${TEXT}
