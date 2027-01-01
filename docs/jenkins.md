@@ -77,4 +77,4 @@ computer as the build account.
 ## Not covered yet
 
 - Waiting for an idle computer, and checks for low memory or disk space.
-- iOS, which needs a Mac.
+- iOS, which needs a Mac. GitHub lends one, as [ios.md](ios.md) explains.

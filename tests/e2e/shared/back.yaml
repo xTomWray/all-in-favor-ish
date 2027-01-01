@@ -1,0 +1,14 @@
+# Returns to the previous screen: Android's system button, or the button in the title bar on iOS.
+appId: com.example.allinfavorish
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Agenda|Back

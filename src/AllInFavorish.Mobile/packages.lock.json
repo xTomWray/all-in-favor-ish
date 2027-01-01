@@ -1338,7 +1338,7 @@
     },
     "net11.0-android37.0/android-arm64": {},
     "net11.0-android37.0/android-x64": {},
-    "net11.0-android37.0/iossimulator-x64": {},
+    "net11.0-android37.0/iossimulator-arm64": {},
     "net11.0-ios27.2": {
       "Microsoft.Extensions.Logging.Debug": {
         "type": "Direct",
@@ -1491,6 +1491,6 @@
     },
     "net11.0-ios27.2/android-arm64": {},
     "net11.0-ios27.2/android-x64": {},
-    "net11.0-ios27.2/iossimulator-x64": {}
+    "net11.0-ios27.2/iossimulator-arm64": {}
   }
 }

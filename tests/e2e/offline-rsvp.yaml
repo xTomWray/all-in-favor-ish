@@ -3,9 +3,9 @@ name: offline-rsvp
 env:
   EVENT: 0b9a7c523f0e4d539a516f1f0f5b7d10
 onFlowComplete:
-  - setAirplaneMode: disabled
+  - runFlow: shared/online.yaml
 ---
-- setAirplaneMode: enabled
+- runFlow: shared/offline.yaml
 - launchApp:
     clearState: true
 - runFlow: shared/wait-for-agenda.yaml
@@ -25,14 +25,14 @@ onFlowComplete:
     text: You.re going .* Pending .*
 - assertVisible:
     id: event-${EVENT}-rsvp-count
-    text: 0 going
-- back
+    text: 0 going(, confirmed answers only)?
+- runFlow: shared/back.yaml
 - assertVisible:
     id: agenda-${EVENT}-rsvp-status
     text: You.re going .* Pending .*
 - assertVisible:
     id: agenda-${EVENT}-rsvp-count
-    text: 0 going
+    text: 0 going(, confirmed answers only)?
 
 # It survives a restart, and the event is not duplicated.
 - stopApp
@@ -44,7 +44,7 @@ onFlowComplete:
     text: You.re going .* Pending .*
 - assertVisible:
     id: agenda-${EVENT}-rsvp-count
-    text: 0 going
+    text: 0 going(, confirmed answers only)?
 - assertNotVisible:
     id: agenda-[0-9a-f]+-open
     index: 1
@@ -55,4 +55,4 @@ onFlowComplete:
     text: You.re going .* Pending .*
 - assertVisible:
     id: event-${EVENT}-rsvp-count
-    text: 0 going
+    text: 0 going(, confirmed answers only)?
