@@ -223,13 +223,13 @@ function Invoke-EndToEndSuite {
         }
     }
     finally {
+        # First, because a phone that doesn't stop ends this block. The database is a child process of the server.
+        if ($server -and -not $server.HasExited) { taskkill /PID $server.Id /T /F | Out-Null }
         if ("$(& $adb devices)" -match "$serial\s+device") {
             & $adb -s $serial shell cmd connectivity airplane-mode disable
             Write-Host "Airplane mode after the run: $(& $adb -s $serial shell settings get global airplane_mode_on)"
         }
         if ($startedPhone) { Stop-Phone $serial }
-        # The database is a child process of the server.
-        if ($server -and -not $server.HasExited) { taskkill /PID $server.Id /T /F | Out-Null }
     }
 }
 
