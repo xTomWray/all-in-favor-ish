@@ -23,6 +23,9 @@ public static class MauiProgram
         builder.UseMauiApp<App>().ConfigureFonts(fonts => fonts
             .AddFont("Figtree-Regular.ttf", "Figtree")
             .AddFont("Figtree-Bold.ttf", "FigtreeBold"));
+#if ANDROID
+        EntryLine.FollowTheme();
+#endif
 
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
