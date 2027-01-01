@@ -1,0 +1,53 @@
+# Play with the app
+
+You can use the app on a virtual phone: a window on your PC that behaves like a real Android phone.
+
+## Open it
+
+Open the `build` folder and double-click **`play.cmd`**. On a network folder, Windows may show
+"Open File - Security Warning" first. Choose **Run**.
+
+A black window shows three steps, and then the phone opens with the app. The first time takes about five minutes, because
+it builds the app and creates the phone. Later it usually takes a minute or two.
+
+Double-click `play.cmd` again whenever the code has changed. It updates the app, and your answers stay.
+
+If something goes wrong, the black window stays open and says what to do.
+
+> Your PC needs the tools for Android from [setup.md](setup.md), and the emulator and system image from
+> [e2e.md](e2e.md#set-up).
+
+## What to try
+
+Click where you would tap, and drag to scroll. Your keyboard types on the phone.
+
+- **Answer the dinner.** Choose **Going**, **Maybe** or **Can't go**. The app says that it sends your answer when you're
+  online, and it keeps saying that: there is no server yet, so nothing leaves the phone.
+- **Open the dinner.** Click its name. To go back, use the arrow at the top.
+- **Close the app and open it again.** Drag up from the bottom edge, then find the app's icon. Your answer is still there.
+- **Meet the 12 friends.** Choose **Demo** at the top, then **Load the 12 friends**. **Show the one dinner** returns to
+  the start.
+- **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
+- **Turn on dark mode.** It is in the same place, or under **Settings > Display**.
+
+All people, places and plans in the app are made up.
+
+## Close it
+
+Close the phone's window. The phone remembers where you were.
+
+## Start fresh
+
+- **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
+- **The 12 friends:** choose **Demo > Reset the 12 friends**.
+
+## How this differs from the tests
+
+| | `play.cmd` | The tests |
+| --- | --- | --- |
+| Phone | `aif-play`, in a window | `aif-api36`, hidden |
+| Your answers | Stay | Deleted before every run |
+| Who decides what happens | You | The steps in `tests/e2e` |
+
+They don't touch each other, so you can play while the tests run. Each phone needs about 3 GB of memory, so both together
+can be slow.
