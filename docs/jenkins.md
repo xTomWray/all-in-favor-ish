@@ -81,6 +81,9 @@ computer as the build account.
   again every minute and give their executor back in between. So on a two-executor agent, one executor stays free for
   fast checks, apart from those short tries.
 - A run in a terminal that uses the virtual phone makes the Android work in Jenkins wait too.
+- A new push to a branch cancels the build that is still running for that branch. Builds of `main` are never cancelled.
+- A branch that changes only `docs` or the Markdown files next to the solution skips the Android build and the end-to-end
+  tests. The fast checks always run, and `main` always runs everything.
 - A red build that never ran a stage says nothing about the code. Look for **Timeout has been exceeded** in its log.
 
 ## Not covered yet

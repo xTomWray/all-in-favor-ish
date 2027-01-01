@@ -3,7 +3,8 @@ pipeline {
     agent none
 
     options {
-        disableConcurrentBuilds()
+        // A new push makes the running build of its branch pointless. Every build of main finishes.
+        disableConcurrentBuilds(abortPrevious: env.BRANCH_NAME != 'main')
         // This counts the time in the queue too, so it only stops a build that hangs. Each stage limits its own work.
         timeout(time: 12, unit: 'HOURS')
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '5'))
@@ -34,7 +35,19 @@ pipeline {
                 // other branch waiting too. Only one build does Android work at a time, which leaves the other executor free.
                 stage('Android') {
                     stages {
+                        stage('Look for app changes') {
+                            agent { label 'windows-build' }
+                            steps {
+                                script {
+                                    // Any error counts as a change, so the Android work is only skipped when that is certain.
+                                    androidNeeded = env.BRANCH_NAME == 'main' ||
+                                        powershell(returnStatus: true, script: './build/check-docs-only.ps1; exit $LASTEXITCODE') != 0
+                                }
+                            }
+                        }
+
                         stage('Android build') {
+                            when { expression { androidNeeded } }
                             steps {
                                 script {
                                     runInTurn('-Suite android', 45, {}) {
@@ -46,6 +59,7 @@ pipeline {
                         }
 
                         stage('Android end-to-end') {
+                            when { expression { androidNeeded } }
                             steps {
                                 script {
                                     def unpack = { unstash 'android-package' }
