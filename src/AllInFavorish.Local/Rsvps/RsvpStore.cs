@@ -134,7 +134,8 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                     ConfirmedAnswer: known is null ? RsvpAnswer.Going : known.ConfirmedAnswer,
                     AnswerVersion: known?.AnswerVersion ?? 1,
                     plan.Notes,
-                    IsOnlyHere: true),
+                    IsOnlyHere: true,
+                    plan.Address),
                 transaction);
             return 0;
         });
@@ -302,6 +303,7 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                 """
                 ALTER TABLE event ADD COLUMN notes TEXT NOT NULL DEFAULT '';
                 ALTER TABLE event ADD COLUMN is_only_here INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE event ADD COLUMN address TEXT NOT NULL DEFAULT '';
                 PRAGMA user_version = 2;
                 """);
         }
@@ -321,13 +323,14 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             transaction,
             """
             INSERT INTO event VALUES($event, $title, $startsAt, $venue, $host, $edit, $schedule, $cancelled, $going, $answer, $version,
-                $notes, $onlyHere)
+                $notes, $onlyHere, $address)
             ON CONFLICT(event_id) DO UPDATE SET
                 title = excluded.title, starts_at = excluded.starts_at, venue = excluded.venue,
                 host_name = excluded.host_name, edit_version = excluded.edit_version,
                 schedule_revision = excluded.schedule_revision, is_cancelled = excluded.is_cancelled,
                 going_count = excluded.going_count, confirmed_answer = excluded.confirmed_answer,
-                answer_version = excluded.answer_version, notes = excluded.notes, is_only_here = excluded.is_only_here;
+                answer_version = excluded.answer_version, notes = excluded.notes, is_only_here = excluded.is_only_here,
+                address = excluded.address;
             """,
             ("$event", incoming.EventId),
             ("$title", incoming.Title),
@@ -341,7 +344,8 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             ("$answer", (object?)(int?)incoming.ConfirmedAnswer ?? DBNull.Value),
             ("$version", incoming.AnswerVersion),
             ("$notes", incoming.Notes),
-            ("$onlyHere", incoming.IsOnlyHere));
+            ("$onlyHere", incoming.IsOnlyHere),
+            ("$address", incoming.Address));
 
         if (incoming.IsCancelled)
         {
@@ -404,7 +408,8 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                 reader.IsDBNull(9) ? null : (RsvpAnswer)reader.GetInt32(9),
                 reader.GetInt64(10),
                 reader.GetString(11),
-                reader.GetBoolean(12))
+                reader.GetBoolean(12),
+                reader.GetString(13))
             : null;
     }
 

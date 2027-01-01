@@ -21,7 +21,8 @@ public sealed class PlanViewModelTests
             RsvpAnswer.Going,
             1,
             "Bring a blanket",
-            IsOnlyHere: true),
+            IsOnlyHere: true,
+            "1 Example Street"),
         RsvpSyncState.Confirmed,
         null,
         null,
@@ -69,7 +70,7 @@ public sealed class PlanViewModelTests
         await _viewModel.SaveCommand.ExecuteAsync(null);
 
         Assert.Equal(
-            new PlanDraft(Picnic.Event.EventId, "Picnic", Picnic.Event.StartsAt, string.Empty, "Bring a blanket"),
+            new PlanDraft(Picnic.Event.EventId, "Picnic", Picnic.Event.StartsAt, string.Empty, "Bring a blanket", "1 Example Street"),
             Assert.Single(_store.SavedPlans));
     }
 

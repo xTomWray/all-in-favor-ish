@@ -26,6 +26,7 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HostText))]
     [NotifyPropertyChangedFor(nameof(HasNotes))]
     [NotifyPropertyChangedFor(nameof(HasVenue))]
+    [NotifyPropertyChangedFor(nameof(HasAddress))]
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial EventSnapshot Event { get; internal set; }
 
@@ -44,6 +45,9 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
 
     /// <summary>Gets a value indicating whether the event has a place. A person can leave it out of their own plan.</summary>
     public bool HasVenue => Event.Venue.Length > 0;
+
+    /// <summary>Gets a value indicating whether the event has a street address.</summary>
+    public bool HasAddress => Event.Address.Length > 0;
 
     /// <summary>Gets the whole event as one sentence for a screen reader.</summary>
     public string Summary => string.Join(", ", new[] { Event.Title, StartsAtText, Event.Venue, HostText }.Where(part => part.Length > 0));

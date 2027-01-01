@@ -15,6 +15,7 @@ namespace AllInFavorish.Core.Rsvps;
 /// <param name="AnswerVersion">Advances each time this person's confirmed answer changes. Starts at zero.</param>
 /// <param name="Notes">The host's free text, or an empty string.</param>
 /// <param name="IsOnlyHere">Whether this person made the plan on this phone and nobody else has it.</param>
+/// <param name="Address">The venue's street address, or an empty string.</param>
 public sealed record EventSnapshot(
     Guid EventId,
     string Title,
@@ -28,4 +29,5 @@ public sealed record EventSnapshot(
     RsvpAnswer? ConfirmedAnswer,
     long AnswerVersion,
     string Notes = "",
-    bool IsOnlyHere = false);
+    bool IsOnlyHere = false,
+    string Address = "");

@@ -12,7 +12,8 @@ public sealed class OwnPlanTests : IAsyncLifetime
         "Picnic",
         new DateTimeOffset(2027, 6, 5, 12, 0, 0, TimeSpan.FromHours(-4)),
         "The Imaginary Park",
-        "Bring a blanket");
+        "Bring a blanket",
+        "1 Example Street");
 
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "aif-tests", Guid.NewGuid().ToString("N"));
     private readonly FakeKeyStore _keys = new();
@@ -38,7 +39,7 @@ public sealed class OwnPlanTests : IAsyncLifetime
         var saved = Assert.Single(_store.List());
         Assert.Equal(RsvpSyncState.Confirmed, saved.State);
         Assert.True(saved.Event.IsOnlyHere);
-        Assert.Equal(Picnic, new PlanDraft(saved.Event.EventId, saved.Event.Title, saved.Event.StartsAt, saved.Event.Venue, saved.Event.Notes));
+        Assert.Equal(Picnic, new PlanDraft(saved.Event.EventId, saved.Event.Title, saved.Event.StartsAt, saved.Event.Venue, saved.Event.Notes, saved.Event.Address));
         Assert.Equal(RsvpAnswer.Going, saved.Event.ConfirmedAnswer);
         Assert.Equal(1, saved.Event.GoingCount);
     }
@@ -111,7 +112,7 @@ public sealed class OwnPlanTests : IAsyncLifetime
         {
             await using var command = connection.CreateCommand();
             command.CommandText =
-                "ALTER TABLE event DROP COLUMN notes; ALTER TABLE event DROP COLUMN is_only_here; PRAGMA user_version = 1;";
+                "ALTER TABLE event DROP COLUMN notes; ALTER TABLE event DROP COLUMN is_only_here; ALTER TABLE event DROP COLUMN address; PRAGMA user_version = 1;";
             await command.ExecuteNonQueryAsync(Token);
         }
 

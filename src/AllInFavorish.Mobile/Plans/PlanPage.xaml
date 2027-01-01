@@ -66,6 +66,13 @@
                    Text="{Binding Venue}"
                    SemanticProperties.Description="Place (optional)" />
             <Label Style="{StaticResource QuietText}"
+                   Text="Address (optional)"
+                   AutomationProperties.IsInAccessibleTree="False" />
+            <Entry AutomationId="plan-address"
+                   MaxLength="200"
+                   Text="{Binding Address}"
+                   SemanticProperties.Description="Address (optional)" />
+            <Label Style="{StaticResource QuietText}"
                    Text="Notes (optional)"
                    AutomationProperties.IsInAccessibleTree="False" />
             <Editor AutomationId="plan-notes"

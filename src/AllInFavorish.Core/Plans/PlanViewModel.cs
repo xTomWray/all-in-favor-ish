@@ -30,6 +30,10 @@ public sealed partial class PlanViewModel(IAccountSession session, TimeProvider 
     [ObservableProperty]
     public partial string Venue { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the place's street address. It may stay empty.</summary>
+    [ObservableProperty]
+    public partial string Address { get; set; } = string.Empty;
+
     /// <summary>Gets or sets free text. It may stay empty.</summary>
     [ObservableProperty]
     public partial string Notes { get; set; } = string.Empty;
@@ -84,6 +88,7 @@ public sealed partial class PlanViewModel(IAccountSession session, TimeProvider 
             Date = local.Date;
             Time = local.TimeOfDay;
             Venue = saved.Venue;
+            Address = saved.Address;
             Notes = saved.Notes;
             IsExisting = true;
         }
@@ -108,7 +113,7 @@ public sealed partial class PlanViewModel(IAccountSession session, TimeProvider 
 
         var offset = timeProvider.LocalTimeZone.GetUtcOffset(startsAt);
         var plan = new PlanDraft(
-            _planId, Title.Trim(), new DateTimeOffset(DateTime.SpecifyKind(startsAt, DateTimeKind.Unspecified), offset), Venue.Trim(), Notes.Trim());
+            _planId, Title.Trim(), new DateTimeOffset(DateTime.SpecifyKind(startsAt, DateTimeKind.Unspecified), offset), Venue.Trim(), Notes.Trim(), Address.Trim());
         await ChangeAsync(repository => repository.SavePlanAsync(plan), PlanResult.Saved, NotSaved);
     }
 

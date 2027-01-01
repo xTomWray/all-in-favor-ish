@@ -6,4 +6,5 @@ namespace AllInFavorish.Core.Plans;
 /// <param name="StartsAt">When the plan starts.</param>
 /// <param name="Venue">Where it takes place, or an empty string.</param>
 /// <param name="Notes">Free text, or an empty string.</param>
-public sealed record PlanDraft(Guid PlanId, string Title, DateTimeOffset StartsAt, string Venue, string Notes);
+/// <param name="Address">The venue's street address, or an empty string.</param>
+public sealed record PlanDraft(Guid PlanId, string Title, DateTimeOffset StartsAt, string Venue, string Notes, string Address = "");

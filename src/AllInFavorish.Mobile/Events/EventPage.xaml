@@ -25,6 +25,11 @@
                        Text="{Binding First.Event.Venue}"
                        IsVisible="{Binding First.HasVenue, FallbackValue=False}"
                        SemanticProperties.Description="{Binding First.Event.Venue, StringFormat='Venue: {0}'}" />
+                <Label AutomationId="event-address"
+                       Style="{StaticResource QuietText}"
+                       Text="{Binding First.Event.Address}"
+                       IsVisible="{Binding First.HasAddress, FallbackValue=False}"
+                       SemanticProperties.Description="{Binding First.Event.Address, StringFormat='Address: {0}'}" />
                 <Label AutomationId="event-host"
                        Style="{StaticResource QuietText}"
                        Text="{Binding First.HostText}" />
