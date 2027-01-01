@@ -53,7 +53,7 @@ public partial class EventPage : ContentPage, IQueryAttributable
 
     private async void OnShareClicked(object? sender, EventArgs e)
     {
-        if (_viewModel.First is { } item)
+        if (BindingContext is EventsViewModel { First: { } item })
         {
             await Share.Default.RequestAsync(new ShareTextRequest(item.ShareText, item.Event.Title)
             {
@@ -65,7 +65,7 @@ public partial class EventPage : ContentPage, IQueryAttributable
 
     private async void OnCopyClicked(object? sender, EventArgs e)
     {
-        if (_viewModel.First is not { } item)
+        if (BindingContext is not EventsViewModel { First: { } item })
         {
             return;
         }
@@ -91,7 +91,7 @@ public partial class EventPage : ContentPage, IQueryAttributable
 
     private async void OnDirectionsClicked(object? sender, EventArgs e)
     {
-        if (_viewModel.First is not { } item)
+        if (BindingContext is not EventsViewModel { First: { } item })
         {
             return;
         }
