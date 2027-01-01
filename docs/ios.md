@@ -31,13 +31,13 @@ another simulator, for example `RUNTIME=iOS-27-0`.
 | --- | --- |
 | Build | The Debug app does not build, or a package differs from the lock file |
 | Encrypted storage | SQLCipher or the Keychain does not work, a restart loses data, or the file opens without its key |
-| Flows | A flow in `tests/e2e` fails, is missing from the report, or the report is empty |
+| Flows | The [local server](server.md) does not start, or a flow in `tests/e2e` fails, is missing from the report, or the report is empty |
 
 The flows are the same ones that [Android runs](e2e.md).
 
 ## What it does not prove
 
 - A simulator is not an iPhone. Signing, speed, and the Keychain on a locked phone still need a real one.
-- A simulator has no airplane mode. The Debug app's service is always offline, so the offline flow still tests saving and
-  restarting, but not losing a connection.
+- A simulator has no airplane mode. Answers to events have no service yet, so the offline flow still tests saving and
+  restarting, but not losing a connection. The groups flow skips its offline notice.
 - The Release app is not built or started here.

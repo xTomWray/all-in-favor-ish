@@ -2,9 +2,10 @@
 .SYNOPSIS
 Runs one named suite of checks, the same way in a terminal and in Jenkins.
 .DESCRIPTION
-fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage.
+fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage and the
+         local server. Also checks that a Release server has no test identities.
 android  Locked restore, a check that a Release build has no demo data, and the Debug build of the Android app.
-e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
+e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone, with a local server. Only one run at a time uses the phone.
 
 Works in Windows PowerShell 5.1 and PowerShell 7. Exits with 0 only when every step passed. Reports and timings go to
 the ignored folder artifacts\<suite>, which each run replaces.
@@ -99,17 +100,34 @@ function Invoke-Tests([string] $Project) {
     $global:LASTEXITCODE = $testExit
 }
 
+# Fails when a compiled assembly contains one of the texts. It must contain $Expected, which proves that it was readable.
+function Assert-Absent([string] $Assembly, [string] $Expected, [string[]] $Forbidden) {
+    $bytes = [IO.File]::ReadAllBytes($Assembly)
+    # Names are stored as UTF-8 and text as UTF-16, which can start at an odd position.
+    $content = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) +
+    [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
+    if (-not $content.Contains($Expected)) { throw 'The check cannot read the Release assembly.' }
+    $found = $Forbidden | Where-Object { $content.Contains($_) }
+    if ($found) { throw "The Release build contains demo data: $($found -join ', ')." }
+}
+
 function Invoke-FastSuite {
     Invoke-Step 'Commit messages' { & (Join-Path $PSScriptRoot 'check-commits.ps1') }
     Invoke-Step 'SQLCipher' { Install-SqlCipher }
     Invoke-Step 'Locked restore' { dotnet restore AllInFavorish.slnx --locked-mode }
     Invoke-Step 'Format check' { dotnet format AllInFavorish.slnx --no-restore --verify-no-changes }
-    $projects = 'AllInFavorish.Tests', 'AllInFavorish.Local.Tests'
+    $projects = 'AllInFavorish.Tests', 'AllInFavorish.Local.Tests', 'AllInFavorish.Api.Tests'
     foreach ($project in $projects) {
         Invoke-Step "Build $project" { dotnet build "tests/$project/$project.csproj" --no-restore }
     }
     foreach ($project in $projects) {
         Invoke-Step "Test $project" { Invoke-Tests $project }
+    }
+    Invoke-Step 'Check the Release server has no test identities' {
+        dotnet build src/AllInFavorish.Api/AllInFavorish.Api.csproj --no-restore -c Release
+        if ($LASTEXITCODE -ne 0) { throw 'The Release build failed.' }
+        Assert-Absent (Join-Path $BuildRoot 'bin\AllInFavorish.Api\release\AllInFavorish.Api.dll') 'NoSignInHandler' `
+            ('Api.Development', 'TestSignIn', 'synthetic-', 'Weekend Crew', 'Taylor North')
     }
 }
 
@@ -121,15 +139,8 @@ function Invoke-AndroidSuite {
         # Compile alone would leave embedded files out of the assembly, and the check could not see them.
         dotnet build $project --no-restore -f net11.0-android -c Release '-t:PrepareResources;Compile'
         if ($LASTEXITCODE -ne 0) { throw 'The Release compile failed.' }
-        $assembly = Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll'
-        $bytes = [IO.File]::ReadAllBytes($assembly)
-        # Names are stored as UTF-8 and text as UTF-16, which can start at an odd position.
-        $content = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) +
-        [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
-        if (-not $content.Contains('SignedOutSession')) { throw 'The check cannot read the Release assembly.' }
-        $found = 'Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North' |
-            Where-Object { $content.Contains($_) }
-        if ($found) { throw "The Release build contains demo data: $($found -join ', ')." }
+        Assert-Absent (Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll') `
+            'SignedOutSession' ('Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North')
     }
 
     # Embedding the assemblies makes a package that installs on its own. A normal Debug build leaves them out.
@@ -145,7 +156,7 @@ function Invoke-AndroidSuite {
 
 function Invoke-EndToEndSuite {
     # The report must contain exactly these flows, so a flow that is dropped or not run fails the suite.
-    $expectedFlows = 'demo-profile', 'offline-rsvp', 'open-event', 'own-plan'
+    $expectedFlows = 'demo-profile', 'groups', 'offline-rsvp', 'open-event', 'own-plan'
     $maestroVersion = '2.14.0'
     $appId = 'com.example.allinfavorish'
     $port = 5580
@@ -186,7 +197,9 @@ function Invoke-EndToEndSuite {
     else { Invoke-AndroidSuite }
 
     $script:startedPhone = $null
+    $script:server = $null
     try {
+        Invoke-Step 'Start the local server' { Start-Server }
         Invoke-Step 'Start the virtual phone' { Start-Phone $serial $port }
         Invoke-Step 'Install the app' {
             # A crashed run can leave the phone offline, so every run starts and ends online.
@@ -207,12 +220,46 @@ function Invoke-EndToEndSuite {
         }
     }
     finally {
+        # First, because a phone that doesn't stop ends this block. The database is a child process of the server.
+        if ($server -and -not $server.HasExited) { taskkill /PID $server.Id /T /F | Out-Null }
         if ("$(& $adb devices)" -match "$serial\s+device") {
             & $adb -s $serial shell cmd connectivity airplane-mode disable
             Write-Host "Airplane mode after the run: $(& $adb -s $serial shell settings get global airplane_mode_on)"
         }
         if ($startedPhone) { Stop-Phone $serial }
     }
+}
+
+# The flows use a server of their own, which starts with the demo friends and forgets everything afterwards.
+function Start-Server {
+    $address = 'http://127.0.0.1:5080/openapi/v1.json'
+    if (Test-Server $address) { throw 'Another local server is running on port 5080. Stop it first.' }
+    $project = 'src/AllInFavorish.Api/AllInFavorish.Api.csproj'
+    dotnet restore $project --locked-mode
+    if ($LASTEXITCODE -ne 0) { throw 'The locked restore of the server failed.' }
+    dotnet build $project --no-restore -c Debug
+    if ($LASTEXITCODE -ne 0) { throw 'The server did not build.' }
+
+    $env:ASPNETCORE_ENVIRONMENT = 'Development'
+    $log = Join-Path $reports 'server.log'
+    # An aborted build never reaches the cleanup below, so the server also stops by itself when this process is gone.
+    $script:server = Start-Process dotnet "AllInFavorish.Api.dll --LocalDatabase:InMemory true --StopWithProcess $PID" `
+        -PassThru -WindowStyle Hidden `
+        -WorkingDirectory (Join-Path $BuildRoot 'bin\AllInFavorish.Api\debug') `
+        -RedirectStandardOutput $log -RedirectStandardError (Join-Path $reports 'server-errors.log')
+    # The first start also downloads the database.
+    $deadline = (Get-Date).AddMinutes(3)
+    while (-not (Test-Server $address)) {
+        if ($server.HasExited -or (Get-Date) -ge $deadline) {
+            Get-Content $log, (Join-Path $reports 'server-errors.log') -Tail 40 | Write-Host
+            throw 'The local server did not start.'
+        }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+function Test-Server([string] $Address) {
+    try { (Invoke-WebRequest $Address -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
 }
 
 # Windows closes the file when this process ends for any reason, so a crashed run cannot keep the phone reserved. The

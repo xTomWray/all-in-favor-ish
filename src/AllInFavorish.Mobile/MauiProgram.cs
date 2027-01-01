@@ -1,8 +1,10 @@
 using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Groups;
 using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Local;
 using AllInFavorish.Mobile.Events;
+using AllInFavorish.Mobile.Groups;
 using AllInFavorish.Mobile.Plans;
 #if DEBUG
 using Microsoft.Extensions.Logging;
@@ -21,13 +23,18 @@ public static class MauiProgram
         builder.UseMauiApp<App>().ConfigureFonts(fonts => fonts
             .AddFont("Figtree-Regular.ttf", "Figtree")
             .AddFont("Figtree-Bold.ttf", "FigtreeBold"));
+#if ANDROID
+        EntryLine.FollowTheme();
+#endif
 
         builder.Services.AddTransient<AppShell>();
         builder.Services.AddTransient<AgendaPage>();
         builder.Services.AddTransient<EventPage>();
         builder.Services.AddTransient<PlanPage>();
+        builder.Services.AddTransient<GroupsPage>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<PlanViewModel>();
+        builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
         // Both folders stay out of device backups, so a key and its database never travel separately.
@@ -49,9 +56,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<TimeProvider>(services => services.GetRequiredService<Demo.Fixtures.DemoClock>());
         builder.Services.AddSingleton<Demo.DemoSession>();
         builder.Services.AddSingleton<IAccountSession>(services => services.GetRequiredService<Demo.DemoSession>());
+        builder.Services.AddSingleton<IGroupSession>(services => services.GetRequiredService<Demo.DemoSession>());
 #else
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
+        builder.Services.AddSingleton<IGroupSession, SignedOutSession>();
 #endif
 
         return builder.Build();
