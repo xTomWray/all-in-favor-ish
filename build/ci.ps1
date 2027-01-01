@@ -19,7 +19,9 @@ one.
 .PARAMETER Avd
 The virtual phone that the e2e suite uses.
 .PARAMETER LockMinutes
-How long the e2e suite waits for another run to finish with the virtual phone.
+How long the e2e suite waits for another run to finish with the virtual phone. When the time is up, the exit code is 75,
+so that Jenkins can tell a busy phone from a failed check. The android suite waits for that run too, but only when you pass
+this parameter.
 .EXAMPLE
 ./build/ci.ps1 -Suite fast
 .EXAMPLE
@@ -223,7 +225,10 @@ function Lock-Phone {
     while ($true) {
         try { return [IO.File]::Open($path, 'OpenOrCreate', 'Read', 'None') }
         catch [IO.IOException] {
-            if ((Get-Date) -ge $deadline) { throw "Another run still uses the virtual phone after $LockMinutes minute(s)." }
+            if ((Get-Date) -ge $deadline) {
+                $script:phoneBusy = $true
+                throw "Another run still uses the virtual phone after $LockMinutes minute(s)."
+            }
             if (-not $waiting) { Write-Host 'Waiting for another run to finish with the virtual phone.' }
             $waiting = $true
             Start-Sleep -Seconds 2
@@ -321,11 +326,12 @@ function Stop-Phone([string] $Serial) {
 $total = [Diagnostics.Stopwatch]::StartNew()
 $exitCode = 1
 $phoneLock = $null
+$phoneBusy = $false
 $ownsReports = $false
 Push-Location $repository
 try {
     # This comes first because two e2e runs in one checkout also share the report folder.
-    if ($Suite -eq 'e2e') { Invoke-Step 'Reserve the virtual phone' { $script:phoneLock = Lock-Phone } }
+    if ($Suite -eq 'e2e' -or $PSBoundParameters.ContainsKey('LockMinutes')) { Invoke-Step 'Reserve the virtual phone' { $script:phoneLock = Lock-Phone } }
     $ownsReports = $true
     if (Test-Path $reports) { Remove-Item $reports -Recurse -Force }
     New-Item -ItemType Directory -Force $reports | Out-Null
@@ -348,7 +354,7 @@ try {
     $exitCode = 0
 }
 catch {
-    Write-Host "FAILED: $_"
+    Write-Host "$(if ($phoneBusy) { 'NOT STARTED' } else { 'FAILED' }): $_"
 }
 finally {
     Pop-Location
@@ -366,5 +372,6 @@ finally {
     $steps | Format-Table name, passed, seconds -AutoSize | Out-String | Write-Host
 }
 
+if ($phoneBusy) { exit 75 }
 Write-Host "$Suite suite: $(if ($exitCode -eq 0) { 'passed' } else { 'failed' })"
 exit $exitCode
