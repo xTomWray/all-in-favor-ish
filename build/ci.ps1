@@ -288,18 +288,29 @@ function Show-PhoneLogs {
 }
 
 function Stop-Phone([string] $Serial) {
+    # The emulator runs the phone in a child process, which can outlive it. Opening the handle now keeps the process number
+    # from being given to another program. Other children stay, because a second phone may use them.
+    $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($startedPhone.Id) AND Name LIKE 'qemu-system%'"
+    $phone = @($children | ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
+    $phone | ForEach-Object { $null = $_.Handle }
     if (-not $startedPhone.HasExited) { & $adb -s $Serial emu kill | Out-Null }
-    # The emulator runs the phone in a child process, so the whole tree goes when it does not stop by itself.
-    if (-not $startedPhone.WaitForExit(60000)) { taskkill /PID $startedPhone.Id /T /F | Out-Null }
 
-    # The child can outlive the launcher, by more than a minute when the computer is short of memory. It holds the logs
-    # open, and the next run has to delete them.
-    $deadline = (Get-Date).AddMinutes(4)
+    # A phone that is short of memory can need more than 4 minutes, or never stop. The flows are over by then and a start
+    # never uses a snapshot, so it is ended instead of failing a run that passed.
+    $deadline = (Get-Date).AddMinutes(2)
+    $ended = $false
+    # The next run has to delete the logs, which the phone holds open until it is gone.
     foreach ($log in 'emulator.log', 'emulator-errors.log') {
         while ($true) {
             try { [IO.File]::Open((Join-Path $reports $log), 'Open', 'ReadWrite', 'None').Dispose(); break }
             catch [IO.IOException] {
-                if ((Get-Date) -ge $deadline) { throw "$Avd did not stop." }
+                if ((Get-Date) -ge $deadline) {
+                    if ($ended) { throw "$Avd did not stop." }
+                    Write-Host "$Avd did not stop by itself, so this run ends it."
+                    @($startedPhone) + $phone | Where-Object { -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue
+                    $ended = $true
+                    $deadline = (Get-Date).AddMinutes(4)
+                }
                 Start-Sleep -Milliseconds 500
             }
         }
