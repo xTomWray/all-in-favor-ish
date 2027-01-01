@@ -20,7 +20,8 @@ public sealed class OpenApiTests(LocalServer server)
         Assert.Equal(Normalize(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)), actual);
     }
 
-    private static string Normalize(string text) => text.ReplaceLineEndings("\n").TrimEnd() + "\n";
+    // Git on Windows can check out the source with other line endings, which the descriptions then contain as text.
+    private static string Normalize(string text) => text.Replace(@"\r\n", @"\n", StringComparison.Ordinal).ReplaceLineEndings("\n").TrimEnd() + "\n";
 
     private static string ThisFile([CallerFilePath] string path = "") => path;
 }
