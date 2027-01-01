@@ -19,7 +19,7 @@
         "description": "The group and the owner's membership are saved together. Sending the same operationId and name again returns the same\ngroup. The same operationId with another name is refused with 409. When the person has left the group since, the\nanswer is 404.",
         "operationId": "CreateGroup",
         "requestBody": {
-          "description": "The name, for example \"Weekend Crew\", and an identifier for retries.",
+          "description": "The name, for example \"Weekend hikers\", and an identifier for retries.",
           "content": {
             "application/json": {
               "schema": {

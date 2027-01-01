@@ -29,7 +29,7 @@ internal static class GroupEndpoints
     /// <param name="user">The signed-in person.</param>
     /// <param name="store">Keeps the groups.</param>
     /// <param name="cancellationToken">Stops waiting for the answer.</param>
-    /// <param name="request">The name, for example "Weekend Crew", and an identifier for retries.</param>
+    /// <param name="request">The name, for example "Weekend hikers", and an identifier for retries.</param>
     /// <returns>The group with its first member.</returns>
     // OpenAPI describes the request body with the last parameter above that isn't in the address, so that is "request".
     public static async Task<Results<Created<GroupDetails>, ValidationProblem, ProblemHttpResult>> CreateAsync(
