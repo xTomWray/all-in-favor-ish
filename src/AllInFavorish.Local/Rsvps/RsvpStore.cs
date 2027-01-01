@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
 using Microsoft.Data.Sqlite;
 
@@ -11,7 +12,6 @@ namespace AllInFavorish.Local.Rsvps;
 /// </remarks>
 public sealed class RsvpStore : IRsvpStore, IDisposable
 {
-    private const int SchemaVersion = 1;
     private const string Sent = "sent";
     private const string Review = "review";
 
@@ -25,7 +25,16 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(connection);
         _connection = connection;
-        Migrate();
+        try
+        {
+            AccountDatabaseSchema.Update(connection);
+        }
+        catch
+        {
+            // The caller gets no store to dispose, so nobody else would close the file.
+            connection.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc/>
@@ -62,6 +71,18 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             throw new InvalidOperationException("The event is cancelled.");
         }
 
+        if (current.IsOnlyHere)
+        {
+            var answered = current with
+            {
+                ConfirmedAnswer = answer,
+                GoingCount = answer == RsvpAnswer.Going ? 1 : 0,
+                AnswerVersion = current.AnswerVersion + 1,
+            };
+            Save(answered, transaction);
+            return Read(eventId, transaction)!;
+        }
+
         Execute(transaction, "DELETE FROM outbox WHERE event_id = $event AND state <> 'sent';", ("$event", eventId));
         Execute(
             transaction,
@@ -92,6 +113,45 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             return 0;
         });
     }
+
+    /// <inheritdoc/>
+    public void SavePlan(PlanDraft plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentException.ThrowIfNullOrWhiteSpace(plan.Title, nameof(plan));
+        InTransaction(transaction =>
+        {
+            var known = ReadEvent(plan.PlanId, transaction);
+            if (known is { IsOnlyHere: false })
+            {
+                throw new InvalidOperationException("Others also have this event.");
+            }
+
+            var moved = known is not null && (known.StartsAt != plan.StartsAt || known.Venue != plan.Venue);
+            Save(
+                new EventSnapshot(
+                    plan.PlanId,
+                    plan.Title,
+                    plan.StartsAt,
+                    plan.Venue,
+                    HostName: "You",
+                    EditVersion: (known?.EditVersion ?? 0) + 1,
+                    ScheduleRevision: (known?.ScheduleRevision ?? 1) + (moved ? 1 : 0),
+                    IsCancelled: false,
+                    GoingCount: known?.GoingCount ?? 1,
+                    ConfirmedAnswer: known is null ? RsvpAnswer.Going : known.ConfirmedAnswer,
+                    AnswerVersion: known?.AnswerVersion ?? 1,
+                    plan.Notes,
+                    IsOnlyHere: true,
+                    plan.Address),
+                transaction);
+            return 0;
+        });
+    }
+
+    /// <inheritdoc/>
+    public void DeletePlan(Guid planId) => InTransaction(transaction =>
+        Execute(transaction, "DELETE FROM event WHERE event_id = $event AND is_only_here = 1;", ("$event", planId)));
 
     /// <inheritdoc/>
     public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip)
@@ -205,49 +265,6 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
     private static DateTimeOffset Parse(string value) =>
         DateTimeOffset.ParseExact(value, "O", CultureInfo.InvariantCulture, DateTimeStyles.None);
 
-    private void Migrate() => InTransaction(transaction =>
-    {
-        var version = (long)Scalar(transaction, "PRAGMA user_version;")!;
-        if (version > SchemaVersion)
-        {
-            throw new InvalidOperationException("This database was created by a newer version of the app.");
-        }
-
-        if (version == 0)
-        {
-            Execute(
-                transaction,
-                """
-                CREATE TABLE event(
-                    event_id TEXT NOT NULL PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    starts_at TEXT NOT NULL,
-                    venue TEXT NOT NULL,
-                    host_name TEXT NOT NULL,
-                    edit_version INTEGER NOT NULL,
-                    schedule_revision INTEGER NOT NULL,
-                    is_cancelled INTEGER NOT NULL,
-                    going_count INTEGER NOT NULL,
-                    confirmed_answer INTEGER,
-                    answer_version INTEGER NOT NULL) STRICT;
-                CREATE TABLE outbox(
-                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
-                    operation_id TEXT NOT NULL UNIQUE,
-                    event_id TEXT NOT NULL REFERENCES event(event_id),
-                    answer INTEGER NOT NULL,
-                    schedule_revision INTEGER NOT NULL,
-                    base_answer_version INTEGER NOT NULL,
-                    chosen_for TEXT NOT NULL,
-                    state TEXT NOT NULL CHECK(state IN ('queued', 'sent', 'review'))) STRICT;
-                CREATE UNIQUE INDEX outbox_one_sent ON outbox(event_id) WHERE state = 'sent';
-                CREATE UNIQUE INDEX outbox_one_later ON outbox(event_id) WHERE state <> 'sent';
-                PRAGMA user_version = 1;
-                """);
-        }
-
-        return 0;
-    });
-
     private void Save(EventSnapshot incoming, SqliteTransaction transaction)
     {
         var known = ReadEvent(incoming.EventId, transaction);
@@ -259,13 +276,15 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
         Execute(
             transaction,
             """
-            INSERT INTO event VALUES($event, $title, $startsAt, $venue, $host, $edit, $schedule, $cancelled, $going, $answer, $version)
+            INSERT INTO event VALUES($event, $title, $startsAt, $venue, $host, $edit, $schedule, $cancelled, $going, $answer, $version,
+                $notes, $onlyHere, $address)
             ON CONFLICT(event_id) DO UPDATE SET
                 title = excluded.title, starts_at = excluded.starts_at, venue = excluded.venue,
                 host_name = excluded.host_name, edit_version = excluded.edit_version,
                 schedule_revision = excluded.schedule_revision, is_cancelled = excluded.is_cancelled,
                 going_count = excluded.going_count, confirmed_answer = excluded.confirmed_answer,
-                answer_version = excluded.answer_version;
+                answer_version = excluded.answer_version, notes = excluded.notes, is_only_here = excluded.is_only_here,
+                address = excluded.address;
             """,
             ("$event", incoming.EventId),
             ("$title", incoming.Title),
@@ -277,7 +296,10 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
             ("$cancelled", incoming.IsCancelled),
             ("$going", incoming.GoingCount),
             ("$answer", (object?)(int?)incoming.ConfirmedAnswer ?? DBNull.Value),
-            ("$version", incoming.AnswerVersion));
+            ("$version", incoming.AnswerVersion),
+            ("$notes", incoming.Notes),
+            ("$onlyHere", incoming.IsOnlyHere),
+            ("$address", incoming.Address));
 
         if (incoming.IsCancelled)
         {
@@ -338,7 +360,10 @@ public sealed class RsvpStore : IRsvpStore, IDisposable
                 reader.GetBoolean(7),
                 reader.GetInt32(8),
                 reader.IsDBNull(9) ? null : (RsvpAnswer)reader.GetInt32(9),
-                reader.GetInt64(10))
+                reader.GetInt64(10),
+                reader.GetString(11),
+                reader.GetBoolean(12),
+                reader.GetString(13))
             : null;
     }
 
