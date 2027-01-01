@@ -1,3 +1,4 @@
+using System.Data;
 using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Local.Groups;
 using AllInFavorish.Local.Rsvps;
@@ -138,6 +139,24 @@ public sealed class GroupStoreTests : IAsyncLifetime
             Task.Run(() => Repeat(() => events.DeletePlan(Guid.NewGuid())), Token));
 
         Assert.Equal(2, _store.Read().Groups.Count);
+    }
+
+    [Fact]
+    public async Task DatabaseFromANewerApp_IsClosedWhenAStoreRefusesIt()
+    {
+        var forGroups = await Factory().OpenAsync("newer", Token);
+        var forEvents = await Factory().OpenAsync("newer", Token);
+        await using (var command = forGroups.CreateCommand())
+        {
+            command.CommandText = "PRAGMA user_version = 99;";
+            await command.ExecuteNonQueryAsync(Token);
+        }
+
+        Assert.Throws<InvalidOperationException>(() => new GroupStore(forGroups));
+        Assert.Throws<InvalidOperationException>(() => new RsvpStore(forEvents));
+
+        Assert.Equal(ConnectionState.Closed, forGroups.State);
+        Assert.Equal(ConnectionState.Closed, forEvents.State);
     }
 
     private static void Repeat(Action action)
