@@ -61,6 +61,9 @@ flows listed in `build/ci.ps1`. Add a new flow to that list.
 - After a crash, a phone that the suite had started can stay on. The next run uses it.
 - Maestro gets a new home folder for each run, inside the build folder. With a shared one, a run that starts within 21
   seconds of a crash tries to join the dead session and fails.
+- Maestro's temp folder is inside that home folder, and the suite removes both after each run. Each time a flow clears the
+  app, Maestro 2.14.0 leaves a full copy of it, about 136 MB, in its temp folder. If you run `maestro` yourself, delete the
+  `tmp*.apk` files it leaves in your own temp folder.
 
 ## How MAUI identifiers appear
 
