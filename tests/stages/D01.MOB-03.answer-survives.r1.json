@@ -13,7 +13,7 @@
     "OfflineRsvpTests.OfflineChoice_AfterRestart_KeepsItsIdentityAndAddsNothingToTheCount",
     "offline-rsvp"
   ],
-  "provenBy": "An unsent answer was added to the count. The xUnit test caught it. The flow was not run against this defect.",
+  "provenBy": "An unsent answer was added to the count. The xUnit test caught it. The flow caught the same mistake made in the text on the screen.",
   "gap": "A real phone.",
   "blocked": ""
 }

@@ -9,8 +9,10 @@
   "confirmed": "2027-01-01T08:10:04Z",
   "source": "https://github.com/xTomWray/all-in-favor-ish/issues/6",
   "commit": "02971514cdda68cdda142bd2363606a7abef402d",
-  "tests": [],
-  "provenBy": "",
-  "gap": "",
+  "tests": [
+    "open-event"
+  ],
+  "provenBy": "Tapping a card did nothing. The flow caught it, because the event never opened.",
+  "gap": "A real phone.",
   "blocked": ""
 }
