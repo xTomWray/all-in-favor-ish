@@ -11,9 +11,11 @@
         <local:EventsStateView Screen="agenda"
                                BindingContext="{Binding Events}" />
 
-        <!-- A screen reader must not reach the agenda behind the answer panel. -->
+        <!-- A screen reader must not reach the agenda behind the answer panel. Without IsInAccessibleTree, MAUI leaves
+             the agenda hidden on Android after the panel closes. -->
         <ScrollView x:Name="Scroller"
                     IsVisible="{Binding Events.IsReady}"
+                    AutomationProperties.IsInAccessibleTree="True"
                     AutomationProperties.ExcludedWithChildren="{Binding IsAnswering}">
             <VerticalStackLayout Padding="0,0,0,24">
                 <local:MonthView Days="{Binding Days}"
