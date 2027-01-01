@@ -30,6 +30,7 @@
                                 <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-start'}"
                                        Text="{Binding StartsAtText}" />
                                 <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-venue'}"
+                                       Style="{StaticResource QuietText}"
                                        Text="{Binding Event.Venue}" />
                             </VerticalStackLayout>
                             <local:RsvpControl Screen="agenda"

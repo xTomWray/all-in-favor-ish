@@ -10,6 +10,7 @@
         <Label x:Name="Status"
                Text="{Binding StatusText}" />
         <Label x:Name="Count"
+               Style="{StaticResource QuietText}"
                Text="{Binding GoingCountText}"
                SemanticProperties.Description="{Binding GoingCountText, StringFormat='{0}, confirmed answers only'}" />
 
@@ -19,20 +20,44 @@
                      HorizontalOptions="Center"
                      Spacing="8">
             <Button x:Name="Going"
+                    Style="{StaticResource AnswerButton}"
                     Text="Going"
                     Command="{Binding ChooseCommand}"
                     CommandParameter="{x:Static rsvps:RsvpAnswer.Going}"
-                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Going to {0}'}" />
+                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Going to {0}'}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsGoing}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
             <Button x:Name="Maybe"
+                    Style="{StaticResource AnswerButton}"
                     Text="Maybe"
                     Command="{Binding ChooseCommand}"
                     CommandParameter="{x:Static rsvps:RsvpAnswer.Maybe}"
-                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Maybe going to {0}'}" />
+                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Maybe going to {0}'}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsMaybe}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
             <Button x:Name="CantGo"
+                    Style="{StaticResource AnswerButton}"
                     Text="Can't go"
                     Command="{Binding ChooseCommand}"
                     CommandParameter="{x:Static rsvps:RsvpAnswer.CantGo}"
-                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Can&#x2019;t go to {0}'}" />
+                    SemanticProperties.Description="{Binding Current.Event.Title, StringFormat='Can&#x2019;t go to {0}'}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsCantGo}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
         </StackLayout>
 
         <Button x:Name="Keep"

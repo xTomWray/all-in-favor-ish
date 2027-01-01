@@ -26,6 +26,9 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     [NotifyPropertyChangedFor(nameof(GoingCountText))]
     [NotifyPropertyChangedFor(nameof(NeedsReview))]
     [NotifyPropertyChangedFor(nameof(CanAnswer))]
+    [NotifyPropertyChangedFor(nameof(IsGoing))]
+    [NotifyPropertyChangedFor(nameof(IsMaybe))]
+    [NotifyPropertyChangedFor(nameof(IsCantGo))]
     [NotifyCanExecuteChangedFor(nameof(ChooseCommand))]
     [NotifyCanExecuteChangedFor(nameof(KeepConfirmedCommand))]
     public partial LocalRsvp? Current { get; private set; }
@@ -44,6 +47,15 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     /// <summary>Gets a value indicating whether the event accepts answers.</summary>
     public bool CanAnswer => Current is { Event.IsCancelled: false };
 
+    /// <summary>Gets a value indicating whether this person's latest answer is Going, confirmed or not.</summary>
+    public bool IsGoing => LatestAnswer == RsvpAnswer.Going;
+
+    /// <summary>Gets a value indicating whether this person's latest answer is Maybe, confirmed or not.</summary>
+    public bool IsMaybe => LatestAnswer == RsvpAnswer.Maybe;
+
+    /// <summary>Gets a value indicating whether this person's latest answer is Can't go, confirmed or not.</summary>
+    public bool IsCantGo => LatestAnswer == RsvpAnswer.CantGo;
+
     /// <summary>Gets the confirmed number of people going. An unconfirmed choice is never included.</summary>
     public string GoingCountText => Current is null
         ? string.Empty
@@ -54,7 +66,7 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     {
         null => string.Empty,
         { Event.IsCancelled: true } => "This event is cancelled",
-        { State: RsvpSyncState.Pending } => $"{Describe(Current.LocalAnswer)} · Pending · Saved on this phone",
+        { State: RsvpSyncState.Pending } => $"{Describe(Current.LocalAnswer)} · Sends when you're online",
         { State: RsvpSyncState.NeedsReview } => ReviewText(Current),
         _ => Describe(Current.Event.ConfirmedAnswer),
     };
@@ -84,6 +96,9 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
 
     /// <summary>Stops following the event.</summary>
     public void Dispose() => Deactivate();
+
+    // While two answers wait for a decision, neither is highlighted.
+    private RsvpAnswer? LatestAnswer => NeedsReview ? null : Current?.LocalAnswer ?? Current?.Event.ConfirmedAnswer;
 
     private static string Describe(RsvpAnswer? answer) => answer switch
     {

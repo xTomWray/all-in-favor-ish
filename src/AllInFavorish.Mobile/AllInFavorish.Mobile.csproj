@@ -19,8 +19,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1F5C4D" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#1F5C4D" BaseSize="128,128" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0B6BCB" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B6BCB" BaseSize="128,128" />
+    <MauiFont Include="Resources\Fonts\*.ttf" />
   </ItemGroup>
 
   <!-- Fictional people and events exist only in Debug builds, so no release package can show them. -->
