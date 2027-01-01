@@ -7,6 +7,7 @@ namespace AllInFavorish.Api.Storage;
 /// <list type="table">
 /// <item><term><c>GROUP#id</c> / <c>META</c></term><description>The group.</description></item>
 /// <item><term><c>GROUP#id</c> / <c>MEMBER#account</c></term><description>A membership. Access is checked here.</description></item>
+/// <item><term><c>GROUP#id</c> / <c>SHORTCUT#membership#id</c></term><description>A member's own shortcut. It belongs to one stay in the group.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>GROUP#id</c></term><description>Finds a person's groups. Never proves access.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>OPERATION#id</c></term><description>The result of one request, for its retries.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>FRIEND#other</c></term><description>One side of a friendship. Both sides are written together.</description></item>
@@ -59,6 +60,13 @@ internal static class TableKeys
 
     /// <summary>Gets the key of a person's settings.</summary>
     public static Dictionary<string, AttributeValue> Settings(string accountId) => Key(AccountPartition(accountId), "SETTINGS");
+
+    /// <summary>Gets the key of a shortcut.</summary>
+    public static Dictionary<string, AttributeValue> Shortcut(Guid groupId, Guid membershipId, Guid shortcutId) =>
+        Key(GroupPartition(groupId), $"{ShortcutPrefix(membershipId)}{shortcutId:N}");
+
+    /// <summary>Gets the start of the sort key of every shortcut that a member saved.</summary>
+    public static string ShortcutPrefix(Guid membershipId) => $"SHORTCUT#{membershipId:N}#";
 
     /// <summary>Gets the partition of a group.</summary>
     public static string GroupPartition(Guid groupId) => $"{GroupPrefix}{groupId:N}";

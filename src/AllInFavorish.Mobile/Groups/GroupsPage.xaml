@@ -68,6 +68,13 @@
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </VerticalStackLayout>
+                                <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-shortcuts'}"
+                                        Clicked="OnShortcutsClicked"
+                                        HorizontalOptions="Start"
+                                        IsVisible="{Binding IsCurrent}"
+                                        SemanticProperties.Description="{Binding Group.Name, StringFormat='Shortcuts in {0}'}"
+                                        Style="{StaticResource AnswerButton}"
+                                        Text="Shortcuts" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

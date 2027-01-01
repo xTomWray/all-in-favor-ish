@@ -1,6 +1,6 @@
 # Run the local server
 
-The server keeps what friends share. So far that is private groups and friendships. It runs on your own computer only: it needs no AWS
+The server keeps what friends share. So far that is private groups, friendships and shortcuts. It runs on your own computer only: it needs no AWS
 account, and the sign-in for real people does not exist yet.
 
 ## Start it
@@ -64,6 +64,8 @@ compares the two. After a deliberate change, run the tests once with the environ
 | Only an accepted app invitation makes a friend | No route does it. GRP-02 will call the store's one method for it |
 | Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
 | A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
+| Nobody is guessed into Guys or Girls | Only the person's own choice puts them there. Without one, they are in neither, and nothing tells that they didn't answer |
+| A shortcut stays private | It is stored under the stay in the group of whoever saved it, and only that person can read it |
 | Only current members see a group | Every request reads the membership itself, not the list that points to it |
 
 The table's layout is described in `src/AllInFavorish.Api/Storage/TableKeys.cs`.

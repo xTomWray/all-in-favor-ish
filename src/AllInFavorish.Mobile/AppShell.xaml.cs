@@ -1,6 +1,7 @@
 using AllInFavorish.Mobile.Events;
 using AllInFavorish.Mobile.Friends;
 using AllInFavorish.Mobile.Plans;
+using AllInFavorish.Mobile.Shortcuts;
 
 namespace AllInFavorish.Mobile;
 
@@ -14,5 +15,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(EventPage.Route, typeof(EventPage));
         Routing.RegisterRoute(PlanPage.Route, typeof(PlanPage));
         Routing.RegisterRoute(FriendPage.Route, typeof(FriendPage));
+        Routing.RegisterRoute(ShortcutsPage.Route, typeof(ShortcutsPage));
+        Routing.RegisterRoute(ShortcutPage.Route, typeof(ShortcutPage));
     }
 }

@@ -1,4 +1,5 @@
 using AllInFavorish.Core.Groups;
+using AllInFavorish.Mobile.Shortcuts;
 
 namespace AllInFavorish.Mobile.Groups;
 
@@ -34,6 +35,14 @@ public partial class GroupsPage : ContentPage
         if (sender is BindableObject { BindingContext: GroupItemViewModel item })
         {
             _viewModel.SwitchCommand.Execute(item);
+        }
+    }
+
+    private async void OnShortcutsClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupItemViewModel item })
+        {
+            await ShortcutsPage.OpenAsync(item.Group);
         }
     }
 }
