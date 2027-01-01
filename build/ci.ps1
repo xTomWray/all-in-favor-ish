@@ -117,6 +117,10 @@ function Invoke-AndroidSuite {
     $project = 'src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj'
     Invoke-Step 'Locked restore' { dotnet restore $project --locked-mode }
 
+    # The format check of the fast suite can leave rough resource numbers in this folder. The Android build takes them for
+    # finished while this marker exists, and the app then closes as soon as it opens. Without it, they are written again.
+    Remove-Item (Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\*_net11.0-android\R.cs.flag') -ErrorAction SilentlyContinue
+
     Invoke-Step 'Check Release has no demo data' {
         # Compile alone would leave embedded files out of the assembly, and the check could not see them.
         dotnet build $project --no-restore -f net11.0-android -c Release '-t:PrepareResources;Compile'
