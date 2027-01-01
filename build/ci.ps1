@@ -2,7 +2,7 @@
 .SYNOPSIS
 Runs one named suite of checks, the same way in a terminal and in Jenkins.
 .DESCRIPTION
-fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage.
+fast     Commit messages, confirmed stages, locked restore, format check, build and portable tests, including encrypted storage.
 android  Locked restore, a check that a Release build has no demo data, and the Debug build of the Android app.
 e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
 
@@ -104,6 +104,7 @@ function Invoke-Tests([string] $Project) {
 
 function Invoke-FastSuite {
     Invoke-Step 'Commit messages' { & (Join-Path $PSScriptRoot 'check-commits.ps1') }
+    Invoke-Step 'Confirmed stages' { & (Join-Path $PSScriptRoot 'stages.ps1') check }
     Invoke-Step 'SQLCipher' { Install-SqlCipher }
     Invoke-Step 'Locked restore' { dotnet restore AllInFavorish.slnx --locked-mode }
     Invoke-Step 'Format check' { dotnet format AllInFavorish.slnx --no-restore --verify-no-changes }
