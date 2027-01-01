@@ -1,10 +1,11 @@
 # Set up a development machine
 
-The repository has two lanes:
+The repository has three lanes:
 
 | Lane | Projects | Needs |
 | --- | --- | --- |
 | Portable | `AllInFavorish.Core`, `AllInFavorish.Tests` | .NET only |
+| Server | `AllInFavorish.Api`, `AllInFavorish.Api.Tests` | .NET and Java 17 or later. See [server.md](server.md) |
 | Mobile | `AllInFavorish.Mobile` | .NET MAUI, plus the Android SDK or Xcode |
 
 Run every command from the repository root.

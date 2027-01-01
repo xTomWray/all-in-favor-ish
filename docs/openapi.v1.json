@@ -1,0 +1,391 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "All in Favor-ish",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost/"
+    }
+  ],
+  "paths": {
+    "/v1/groups": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Creates a private group that the signed-in person owns.",
+        "description": "The group and the owner's membership are saved together. Sending the same operationId and name again returns the same\ngroup. The same operationId with another name is refused with 409. When the person has left the group since, the\nanswer is 404.",
+        "operationId": "CreateGroup",
+        "requestBody": {
+          "description": "The name, for example \"Weekend Crew\", and an identifier for retries.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Lists the groups that the signed-in person belongs to now.",
+        "operationId": "ListGroups",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{groupId}": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Shows one group and its current members.",
+        "description": "The answer is 404 both for a group that doesn't exist and for one that the person doesn't belong to.",
+        "operationId": "GetGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateGroupRequest": {
+        "required": [
+          "operationId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "Chosen by the phone once per intended group, and sent again with every retry. A retry returns the group that the first\nattempt made.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name, up to 50 characters. Spaces around it are removed."
+          }
+        },
+        "description": "Asks for a new private group that the signed-in person owns."
+      },
+      "GroupDetails": {
+        "required": [
+          "groupId",
+          "name",
+          "role",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "description": "Identifies the group. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The group's name."
+          },
+          "role": {
+            "description": "The signed-in person's own role.",
+            "$ref": "#/components/schemas/GroupRole"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "description": "The current members by name, including the signed-in person."
+          }
+        },
+        "description": "A group with the people who belong to it now."
+      },
+      "GroupList": {
+        "required": [
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSummary"
+            },
+            "description": "The groups by name. Empty when there are none."
+          }
+        },
+        "description": "Every group that the signed-in person belongs to now."
+      },
+      "GroupMember": {
+        "required": [
+          "membershipId",
+          "displayName",
+          "role",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "description": "Identifies this stay in the group. A person who leaves and returns gets a new one.",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name this person chose to show. Never an email address."
+          },
+          "role": {
+            "description": "This member's role.",
+            "$ref": "#/components/schemas/GroupRole"
+          },
+          "isYou": {
+            "type": "boolean",
+            "description": "Whether this is the signed-in person."
+          }
+        },
+        "description": "A current member, as the other members see them."
+      },
+      "GroupRole": {
+        "enum": [
+          "member",
+          "owner"
+        ],
+        "description": "What a person may do in a group."
+      },
+      "GroupSummary": {
+        "required": [
+          "groupId",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "description": "Identifies the group. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The group's name."
+          },
+          "role": {
+            "description": "The signed-in person's own role.",
+            "$ref": "#/components/schemas/GroupRole"
+          }
+        },
+        "description": "A group that the signed-in person belongs to now."
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Groups"
+    }
+  ]
+}

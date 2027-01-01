@@ -17,7 +17,7 @@ If Windows blocks the script, start it with
 
 | Suite | What it does |
 | --- | --- |
-| `fast` | Commit messages, locked restore, format check, build, portable tests and encrypted storage tests |
+| `fast` | Commit messages, locked restore, format check, build, portable tests, encrypted storage tests and tests of the [local server](server.md) |
 | `android` | Locked restore, Debug build, and a package that installs on its own |
 | `e2e` | The app flows on a virtual Android phone. [e2e.md](e2e.md) covers its extra tools |
 
@@ -56,9 +56,11 @@ A build runs code from the repository, so it should not run as the account that 
    and never commit it.
 
 The build account needs everything in [setup.md](setup.md): the .NET SDK, the .NET 10 runtime, git, the Visual Studio
-C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. The end-to-end stage also needs
-the emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`, `ANDROID_SDK_ROOT`, `MAESTRO_HOME`
-and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that account.
+C++ x64 tools, the MAUI workload, a JDK and the Android SDK. Install them for all users. The fast checks need
+`JAVA_HOME` too, for the local server's database, which the first run downloads. The end-to-end stage also needs the
+emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`, `ANDROID_SDK_ROOT`, `MAESTRO_HOME`
+and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that
+account.
 
 ### 3. Create the job
 

@@ -1,0 +1,66 @@
+# Run the local server
+
+The server keeps what friends share. So far that is private groups. It runs on your own computer only: it needs no AWS
+account, and the sign-in for real people does not exist yet.
+
+## Start it
+
+You need the .NET SDK from [setup.md](setup.md), the **ASP.NET Core** 10 runtime, and Java 17 or later. Set `JAVA_HOME`
+if `java` is not on your path. The JDK that builds the Android app works. `dotnet --list-runtimes` shows the runtimes.
+
+```shell
+dotnet run --project src/AllInFavorish.Api
+```
+
+The first start downloads [DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html)
+3.3.2, about 50 MB, and checks its SHA-256 hash. After that it works offline. The server listens on
+`http://127.0.0.1:5080`, which other devices cannot reach.
+
+| Who asks | Address |
+| --- | --- |
+| This computer, or an iPhone simulator on it | `http://127.0.0.1:5080` |
+| An Android virtual phone | `http://10.0.2.2:5080` |
+
+What you create is kept in `AllInFavorish/dynamodb/data` in your local application data folder (`%LOCALAPPDATA%` on
+Windows). Stop the server and delete that folder to start over. Add `--LocalDatabase:InMemory true` to forget everything
+when the server stops.
+
+## Sign in as an invented person
+
+A local server accepts the 12 demo friends from `synthetic-ci.json`, and `dinner`, who owns the app's one dinner. Name one
+in the request. There is no password.
+
+```shell
+curl -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/v1/groups
+```
+
+Taylor (`u07`) belongs to Weekend Crew, and Sam (`u01`) owns it. Robin (`u10`) is in no group, so Robin gets the same
+`404` for Weekend Crew as for a group that does not exist.
+
+These identities cannot sign in anywhere else:
+
+- The server adds them only in the `Development` environment. In every other one it answers `401` to everybody, until
+  ID-01 adds the real sign-in.
+- Their code is left out of Release builds. The `fast` suite checks this.
+
+## What the service does
+
+[openapi.v1.json](openapi.v1.json) describes every request. A running server also shows it at `/openapi/v1.json`. A test
+compares the two. After a deliberate change, run the tests once with the environment variable `AIF_UPDATE_OPENAPI` set to
+`1` and review the difference.
+
+| Rule | How it is kept |
+| --- | --- |
+| A group never exists without its owner | One DynamoDB transaction writes the group, the membership and the receipt |
+| A retry never makes a second group | The phone sends the same `operationId`, and the receipt returns the first result |
+| Only current members see a group | Every request reads the membership itself, not the list that points to it |
+
+The table's layout is described in `src/AllInFavorish.Api/Storage/TableKeys.cs`.
+
+## Test it
+
+```shell
+dotnet test --project tests/AllInFavorish.Api.Tests/AllInFavorish.Api.Tests.csproj
+```
+
+The tests send real requests to the server and use their own DynamoDB Local in memory. They do not touch your data.

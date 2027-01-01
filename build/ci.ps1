@@ -2,7 +2,8 @@
 .SYNOPSIS
 Runs one named suite of checks, the same way in a terminal and in Jenkins.
 .DESCRIPTION
-fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage.
+fast     Commit messages, locked restore, format check, build and portable tests, including encrypted storage and the
+         local server. Also checks that a Release server has no test identities.
 android  Locked restore, a check that a Release build has no demo data, and the Debug build of the Android app.
 e2e      Runs the Maestro flows in tests\e2e on a virtual Android phone. Only one run at a time uses the phone.
 
@@ -102,17 +103,34 @@ function Invoke-Tests([string] $Project) {
     $global:LASTEXITCODE = $testExit
 }
 
+# Fails when a compiled assembly contains one of the texts. It must contain $Expected, which proves that it was readable.
+function Assert-Absent([string] $Assembly, [string] $Expected, [string[]] $Forbidden) {
+    $bytes = [IO.File]::ReadAllBytes($Assembly)
+    # Names are stored as UTF-8 and text as UTF-16, which can start at an odd position.
+    $content = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) +
+    [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
+    if (-not $content.Contains($Expected)) { throw 'The check cannot read the Release assembly.' }
+    $found = $Forbidden | Where-Object { $content.Contains($_) }
+    if ($found) { throw "The Release build contains demo data: $($found -join ', ')." }
+}
+
 function Invoke-FastSuite {
     Invoke-Step 'Commit messages' { & (Join-Path $PSScriptRoot 'check-commits.ps1') }
     Invoke-Step 'SQLCipher' { Install-SqlCipher }
     Invoke-Step 'Locked restore' { dotnet restore AllInFavorish.slnx --locked-mode }
     Invoke-Step 'Format check' { dotnet format AllInFavorish.slnx --no-restore --verify-no-changes }
-    $projects = 'AllInFavorish.Tests', 'AllInFavorish.Local.Tests'
+    $projects = 'AllInFavorish.Tests', 'AllInFavorish.Local.Tests', 'AllInFavorish.Api.Tests'
     foreach ($project in $projects) {
         Invoke-Step "Build $project" { dotnet build "tests/$project/$project.csproj" --no-restore }
     }
     foreach ($project in $projects) {
         Invoke-Step "Test $project" { Invoke-Tests $project }
+    }
+    Invoke-Step 'Check the Release server has no test identities' {
+        dotnet build src/AllInFavorish.Api/AllInFavorish.Api.csproj --no-restore -c Release
+        if ($LASTEXITCODE -ne 0) { throw 'The Release build failed.' }
+        Assert-Absent (Join-Path $BuildRoot 'bin\AllInFavorish.Api\release\AllInFavorish.Api.dll') 'NoSignInHandler' `
+            ('Api.Development', 'TestSignIn', 'synthetic-', 'Weekend Crew', 'Taylor North')
     }
 }
 
@@ -124,15 +142,8 @@ function Invoke-AndroidSuite {
         # Compile alone would leave embedded files out of the assembly, and the check could not see them.
         dotnet build $project --no-restore -f net11.0-android -c Release '-t:PrepareResources;Compile'
         if ($LASTEXITCODE -ne 0) { throw 'The Release compile failed.' }
-        $assembly = Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll'
-        $bytes = [IO.File]::ReadAllBytes($assembly)
-        # Names are stored as UTF-8 and text as UTF-16, which can start at an odd position.
-        $content = [Text.Encoding]::UTF8.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes) +
-        [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1)
-        if (-not $content.Contains('SignedOutSession')) { throw 'The check cannot read the Release assembly.' }
-        $found = 'Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North' |
-            Where-Object { $content.Contains($_) }
-        if ($found) { throw "The Release build contains demo data: $($found -join ', ')." }
+        Assert-Absent (Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll') `
+            'SignedOutSession' ('Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North')
     }
 
     # Embedding the assemblies makes a package that installs on its own. A normal Debug build leaves them out.
