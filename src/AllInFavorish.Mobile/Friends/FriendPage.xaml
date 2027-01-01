@@ -67,11 +67,13 @@
               IsVisible="{Binding IsFriend}">
             <Button AutomationId="friend-remove"
                     Clicked="OnRemoveClicked"
+                    LineBreakMode="WordWrap"
                     Style="{StaticResource AnswerButton}"
                     Text="Remove friend" />
             <Button Grid.Column="1"
                     AutomationId="friend-block"
                     Clicked="OnBlockClicked"
+                    LineBreakMode="WordWrap"
                     SemanticProperties.Description="{Binding Name, StringFormat='Block {0}'}"
                     Style="{StaticResource AnswerButton}"
                     Text="Block friend" />
