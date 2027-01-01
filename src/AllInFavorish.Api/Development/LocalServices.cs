@@ -29,6 +29,13 @@ internal static class LocalServices
         builder.Services.AddSingleton<IAmazonDynamoDB>(services => new AmazonDynamoDBClient(
             new BasicAWSCredentials("local", "local"),
             new AmazonDynamoDBConfig { ServiceURL = services.GetRequiredService<LocalDatabase>().Address.ToString() }));
+        if (builder.Configuration.GetValue<int?>(ProcessWatch.Setting) is { } processId)
+        {
+            // Before the database, whose first start can take minutes.
+            builder.Services.AddHostedService(services =>
+                new ProcessWatch(processId, services.GetRequiredService<IHostApplicationLifetime>()));
+        }
+
         builder.Services.AddHostedService<LocalSetup>();
     }
 }
