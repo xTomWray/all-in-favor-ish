@@ -245,7 +245,9 @@ function Start-Server {
 
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
     $log = Join-Path $reports 'server.log'
-    $script:server = Start-Process dotnet 'AllInFavorish.Api.dll --LocalDatabase:InMemory true' -PassThru -WindowStyle Hidden `
+    # An aborted build never reaches the cleanup below, so the server also stops by itself when this process is gone.
+    $script:server = Start-Process dotnet "AllInFavorish.Api.dll --LocalDatabase:InMemory true --StopWithProcess $PID" `
+        -PassThru -WindowStyle Hidden `
         -WorkingDirectory (Join-Path $BuildRoot 'bin\AllInFavorish.Api\debug') `
         -RedirectStandardOutput $log -RedirectStandardError (Join-Path $reports 'server-errors.log')
     # The first start also downloads the database.

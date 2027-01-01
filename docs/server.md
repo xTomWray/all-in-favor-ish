@@ -27,7 +27,7 @@ people's data in it.
 
 What you create is kept in `AllInFavorish/dynamodb/data` in your local application data folder (`%LOCALAPPDATA%` on
 Windows). Stop the server and delete that folder to start over. Add `--LocalDatabase:InMemory true` to forget everything
-when the server stops.
+when the server stops. A script can add `--StopWithProcess` and its own process ID, so that the server never outlives it.
 
 ## Sign in as an invented person
 
