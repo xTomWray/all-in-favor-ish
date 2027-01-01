@@ -35,6 +35,12 @@ Keep three to five issues in Todo. Mot decides which one is next.
 - Every issue under "Depends on" is closed, or the issue says which part can be built without it.
 - No open question for Mot would change what gets built.
 
+## Name the branch
+
+Use the commit type, the issue's number and a few plain words, such as `feat/99-month-calendar`. The types are the ones
+in [standards.md](standards.md#commit-messages). Leave out the number when the work has no issue, as in
+`docs/how-we-work`.
+
 ## When an issue is done
 
 - Every acceptance criterion is met and ticked, with the evidence in the pull request.
