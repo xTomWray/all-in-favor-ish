@@ -138,7 +138,7 @@ function Invoke-AndroidSuite {
         dotnet build $project --no-restore -f net11.0-android -c Release '-t:PrepareResources;Compile'
         if ($LASTEXITCODE -ne 0) { throw 'The Release compile failed.' }
         Assert-Absent (Join-Path $BuildRoot 'obj\AllInFavorish.Mobile\release_net11.0-android\AllInFavorish.Mobile.dll') `
-            'SignedOutSession' ('Mobile.Demo', 'DemoPage', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North')
+            'SignedOutSession' ('Mobile.Demo', 'DemoPage', 'LocalServerPort', 'Fixture', 'synthetic-', 'Imaginary Bistro', 'Weekend Crew', 'Taylor North')
     }
 
     # Embedding the assemblies makes a package that installs on its own. A normal Debug build leaves them out.
