@@ -11,15 +11,17 @@ public sealed class EventsViewModelTests : IDisposable
 
     private readonly ListStore _store = new();
     private readonly StubSession _session = new();
+    private readonly DirectDispatcher _dispatcher = new();
     private readonly EventsViewModel _viewModel;
 
     public EventsViewModelTests()
     {
         _session.Repository = new RsvpRepository(_store, new RsvpSynchronizer(_store, new OfflineService()));
-        _viewModel = new EventsViewModel(_session, new DirectDispatcher(), new PlusTwoHours());
+        _viewModel = new EventsViewModel(_session, _dispatcher, new PlusTwoHours());
     }
 
-    public void Dispose() => _viewModel.Dispose();
+    // An update can still be running. The app's screen thread also finishes it before it closes the screen.
+    public void Dispose() => _dispatcher.Post(_viewModel.Dispose);
 
     [Fact]
     public async Task Agenda_ShowsEveryEventInStoreOrder()
@@ -72,7 +74,7 @@ public sealed class EventsViewModelTests : IDisposable
         _store.Items = [dinner];
         await _viewModel.ActivateAsync();
         var first = Assert.Single(_viewModel.Items);
-        _viewModel.Deactivate();
+        _dispatcher.Post(_viewModel.Deactivate);
 
         var other = new ListStore { Items = [dinner] };
         _session.Repository = new RsvpRepository(other, new RsvpSynchronizer(other, new OfflineService()));
@@ -151,7 +153,7 @@ public sealed class EventsViewModelTests : IDisposable
     {
         _store.Items = [Item("Dinner", SevenPm)];
         await _viewModel.ActivateAsync();
-        _viewModel.Deactivate();
+        _dispatcher.Post(_viewModel.Deactivate);
         var reads = _store.Reads;
 
         _store.Items = [];
@@ -183,14 +185,17 @@ public sealed class EventsViewModelTests : IDisposable
         null,
         null);
 
-    private static async Task WaitUntilAsync(Func<bool> done)
+    // Looks only between two updates, as a person would. Another thread could see one that is half done.
+    private async Task WaitUntilAsync(Func<bool> done)
     {
-        for (var attempt = 0; attempt < 200 && !done(); attempt++)
+        var isDone = false;
+        for (var attempt = 0; attempt < 200 && !isDone; attempt++)
         {
             await Task.Delay(10, TestContext.Current.CancellationToken);
+            _dispatcher.Post(() => isDone = done());
         }
 
-        Assert.True(done(), "The change was not shown in time.");
+        Assert.True(isDone, "The change was not shown in time.");
     }
 
     private sealed class StubSession : IAccountSession
