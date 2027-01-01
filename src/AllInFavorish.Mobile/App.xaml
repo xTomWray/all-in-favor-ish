@@ -22,6 +22,11 @@
         <Color x:Key="LineLight">#E1E8F0</Color>
         <Color x:Key="LineDark">#24344A</Color>
 
+        <!-- Yellow marks a plan that needs an answer, always with a word or a sign. Its text is TextOnLight in both themes. -->
+        <Color x:Key="Attention">#FFD24A</Color>
+        <Color x:Key="HighlightLight">#D3E7FB</Color>
+        <Color x:Key="HighlightDark">#24436B</Color>
+
         <Style TargetType="Page" ApplyToDerivedTypes="True">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
         </Style>
@@ -49,6 +54,13 @@
             <Setter Property="FontSize" Value="26" />
         </Style>
 
+        <Style x:Key="SectionTitle" TargetType="Label" BasedOn="{StaticResource QuietText}">
+            <Setter Property="FontFamily" Value="FigtreeBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="16,16,16,6" />
+            <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
+        </Style>
+
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
             <Setter Property="Margin" Value="16,8" />
@@ -73,6 +85,13 @@
         <Style x:Key="AnswerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource TintLight}, Dark={StaticResource TintDark}}" />
             <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource TextOnTintLight}, Dark={StaticResource TextOnTintDark}}" />
+        </Style>
+
+        <!-- A button without a fill, for a small action such as an arrow. -->
+        <Style x:Key="PlainButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+            <Setter Property="Padding" Value="8,0" />
         </Style>
 
     </Application.Resources>

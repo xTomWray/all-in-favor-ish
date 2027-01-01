@@ -23,6 +23,9 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
     private long _latestRead;
     private long _latestShown;
 
+    /// <summary>Occurs on the screen's thread after <see cref="Items"/> shows a newer read.</summary>
+    public event EventHandler? Updated;
+
     /// <summary>Gets the events, earliest first. An event keeps its item for as long as it is shown.</summary>
     public ObservableCollection<EventItemViewModel> Items { get; } = [];
 
@@ -200,11 +203,11 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
             if (known is null)
             {
                 var rsvp = new RsvpViewModel(_repository!, dispatcher, timeProvider);
-                Items.Insert(index, new EventItemViewModel(snapshot, rsvp, timeProvider));
+                Items.Insert(index, new EventItemViewModel(found[index], rsvp, timeProvider));
                 continue;
             }
 
-            known.Event = snapshot;
+            known.Saved = found[index];
             if (Items.IndexOf(known) is var position && position != index)
             {
                 Items.Move(position, index);
@@ -214,6 +217,7 @@ public sealed partial class EventsViewModel(IAccountSession session, IUiDispatch
         TrimTo(found.Count);
         First = Items.FirstOrDefault();
         State = Items.Count == 0 ? EventsState.Empty : EventsState.Ready;
+        Updated?.Invoke(this, EventArgs.Empty);
     }
 
     private void TrimTo(int count)

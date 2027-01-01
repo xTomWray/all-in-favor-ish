@@ -4,42 +4,159 @@
              xmlns:events="clr-namespace:AllInFavorish.Core.Events;assembly=AllInFavorish.Core"
              xmlns:local="clr-namespace:AllInFavorish.Mobile.Events"
              x:Class="AllInFavorish.Mobile.Events.AgendaPage"
-             x:DataType="events:EventsViewModel"
+             x:DataType="events:AgendaViewModel"
              Title="Agenda">
 
     <Grid>
-        <local:EventsStateView Screen="agenda" />
+        <local:EventsStateView Screen="agenda"
+                               BindingContext="{Binding Events}" />
 
-        <CollectionView AutomationId="agenda-list"
-                        IsVisible="{Binding IsReady}"
-                        ItemsSource="{Binding Items}">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="events:EventItemViewModel">
-                    <Border Style="{StaticResource Card}">
-                        <VerticalStackLayout Spacing="16">
-                            <VerticalStackLayout AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-open'}"
-                                                 Spacing="6"
-                                                 SemanticProperties.Description="{Binding Summary}"
-                                                 SemanticProperties.Hint="Opens the event">
-                                <VerticalStackLayout.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnCardTapped" />
-                                </VerticalStackLayout.GestureRecognizers>
-                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-title'}"
-                                       Style="{StaticResource Headline}"
-                                       Text="{Binding Event.Title}" />
-                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-start'}"
-                                       Text="{Binding StartsAtText}" />
-                                <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-venue'}"
-                                       Style="{StaticResource QuietText}"
-                                       Text="{Binding Event.Venue}" />
-                            </VerticalStackLayout>
-                            <local:RsvpControl Screen="agenda"
-                                               Item="{Binding .}" />
+        <!-- A screen reader must not reach the agenda behind the answer panel. -->
+        <ScrollView x:Name="Scroller"
+                    IsVisible="{Binding Events.IsReady}"
+                    AutomationProperties.ExcludedWithChildren="{Binding IsAnswering}">
+            <VerticalStackLayout Padding="0,0,0,24">
+                <local:MonthView Days="{Binding Days}"
+                                 DayTapped="OnDayTapped" />
+
+                <VerticalStackLayout x:Name="UnansweredPlans"
+                                     BindableLayout.ItemsSource="{Binding Unanswered}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="events:EventItemViewModel">
+                            <Border Margin="12,8,12,4"
+                                    Padding="12"
+                                    Stroke="{StaticResource Attention}"
+                                    StrokeThickness="2"
+                                    Style="{StaticResource Card}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsHighlighted}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HighlightLight}, Dark={StaticResource HighlightDark}}" />
+                                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="8">
+                                    <VerticalStackLayout AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-open'}"
+                                                         SemanticProperties.Description="{Binding Summary, StringFormat='{0}, needs your answer'}"
+                                                         SemanticProperties.Hint="Opens the event">
+                                        <VerticalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnCardTapped" />
+                                        </VerticalStackLayout.GestureRecognizers>
+                                        <Border Padding="9,1"
+                                                BackgroundColor="{StaticResource Attention}"
+                                                HorizontalOptions="Start"
+                                                Stroke="Transparent"
+                                                StrokeShape="RoundRectangle 10">
+                                            <Label FontFamily="FigtreeBold"
+                                                   FontSize="13"
+                                                   Text="Needs your answer"
+                                                   TextColor="{StaticResource TextOnLight}" />
+                                        </Border>
+                                        <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-title'}"
+                                               Margin="0,4,0,0"
+                                               FontFamily="FigtreeBold"
+                                               FontSize="18"
+                                               Text="{Binding Event.Title}" />
+                                        <Label FontSize="14"
+                                               Style="{StaticResource QuietText}"
+                                               Text="{Binding DateTimeAndVenueText}" />
+                                    </VerticalStackLayout>
+                                    <local:RsvpControl Screen="agenda"
+                                                       IsCompact="True"
+                                                       Item="{Binding .}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label IsVisible="{Binding HasComingUp}"
+                       Style="{StaticResource SectionTitle}"
+                       Text="Coming up" />
+                <VerticalStackLayout x:Name="ComingUpPlans"
+                                     BindableLayout.ItemsSource="{Binding ComingUp}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="events:EventItemViewModel">
+                            <local:PlanRow OpenRequested="OnOpenRequested"
+                                           AnswerRequested="OnAnswerRequested" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label IsVisible="{Binding HasEarlier}"
+                       Style="{StaticResource SectionTitle}"
+                       Text="Earlier" />
+                <VerticalStackLayout x:Name="EarlierPlans"
+                                     BindableLayout.ItemsSource="{Binding Earlier}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="events:EventItemViewModel">
+                            <local:PlanRow OpenRequested="OnOpenRequested"
+                                           AnswerRequested="OnAnswerRequested" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label AutomationId="agenda-empty-month"
+                       Margin="16"
+                       IsVisible="{Binding IsMonthEmpty}"
+                       Style="{StaticResource QuietText}"
+                       Text="{Binding EmptyText}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Grid IsVisible="{Binding IsAnswering}"
+              RowDefinitions="*,Auto">
+            <BoxView Grid.RowSpan="2"
+                     Color="#73081018"
+                     AutomationProperties.IsInAccessibleTree="False">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseAnswersCommand}" />
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Border Grid.Row="1"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}"
+                    Padding="16,8,16,24"
+                    Stroke="Transparent"
+                    StrokeShape="RoundRectangle 20,20,0,0">
+                <Grid RowDefinitions="Auto,*"
+                      ColumnDefinitions="*,Auto">
+                    <Label x:Name="AnsweringTitle"
+                           AutomationId="answers-day"
+                           FontFamily="FigtreeBold"
+                           FontSize="18"
+                           Text="{Binding AnsweringText}"
+                           VerticalOptions="Center"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Button Grid.Column="1"
+                            AutomationId="answers-close"
+                            Style="{StaticResource PlainButton}"
+                            Text="Close"
+                            Command="{Binding CloseAnswersCommand}" />
+                    <ScrollView Grid.Row="1"
+                                Grid.ColumnSpan="2">
+                        <VerticalStackLayout Spacing="20"
+                                             BindableLayout.ItemsSource="{Binding Answering}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="events:EventItemViewModel">
+                                    <VerticalStackLayout Spacing="8">
+                                        <VerticalStackLayout>
+                                            <Label AutomationId="{Binding Event.EventId, StringFormat='answer-{0:N}-title'}"
+                                                   FontFamily="FigtreeBold"
+                                                   FontSize="18"
+                                                   Text="{Binding Event.Title}" />
+                                            <Label FontSize="14"
+                                                   Style="{StaticResource QuietText}"
+                                                   Text="{Binding TimeAndVenueText}" />
+                                        </VerticalStackLayout>
+                                        <local:RsvpControl Screen="answer"
+                                                           Item="{Binding .}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                    </Border>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
+                    </ScrollView>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 
 </ContentPage>

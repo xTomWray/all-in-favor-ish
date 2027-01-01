@@ -24,6 +24,7 @@ public static class MauiProgram
         builder.Services.AddTransient<AgendaPage>();
         builder.Services.AddTransient<EventPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<AgendaViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
         // Both folders stay out of device backups, so a key and its database never travel separately.

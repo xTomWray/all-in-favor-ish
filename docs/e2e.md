@@ -5,9 +5,10 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 
 | Flow | What it proves |
 | --- | --- |
+| `calendar` | The arrows change the month, an empty month says so, and a double tap or the answer button opens the day's answers |
 | `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The dinner stays separate |
 | `open-event` | The dinner opens from the agenda, and back returns to the agenda |
-| `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted, and survives a restart without duplicating the event |
+| `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted on the event page, and survives a restart without duplicating the event |
 
 > The same flows run on an iPhone simulator. See [ios.md](ios.md).
 
@@ -73,6 +74,7 @@ On Android, an `AutomationId` becomes the view's resource id, with the applicati
 | --- | --- |
 | `AutomationId="event-title"` | `com.example.allinfavorish:id/event-title` |
 | Agenda card, `agenda-<event id>-open` | `com.example.allinfavorish:id/agenda-<event id>-open` |
+| Calendar day, `day-2027-01-23` | `com.example.allinfavorish:id/day-2027-01-23` |
 | Shared control, `event-<event id>-rsvp-status` | `com.example.allinfavorish:id/event-<event id>-rsvp-status` |
 
 `<event id>` is the event's identifier without dashes. In a flow, write the part after `id/`. Maestro reads `id` and
