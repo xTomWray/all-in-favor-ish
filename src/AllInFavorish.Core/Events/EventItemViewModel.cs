@@ -28,6 +28,7 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasNotes))]
     [NotifyPropertyChangedFor(nameof(HasVenue))]
     [NotifyPropertyChangedFor(nameof(HasAddress))]
+    [NotifyPropertyChangedFor(nameof(HasPlace))]
     [NotifyPropertyChangedFor(nameof(Summary))]
     [NotifyPropertyChangedFor(nameof(Date))]
     [NotifyPropertyChangedFor(nameof(DayText))]
@@ -108,6 +109,14 @@ public sealed partial class EventItemViewModel : ObservableObject, IDisposable
 
     /// <summary>Gets a value indicating whether the event has a street address.</summary>
     public bool HasAddress => Event.Address.Length > 0;
+
+    /// <summary>Gets a value indicating whether the event has a place or an address.</summary>
+    public bool HasPlace => HasVenue || HasAddress;
+
+    /// <summary>Gets the text to send to somebody: the name, the time and the place.</summary>
+    /// <remarks>It leaves out the host, the notes, the answers and who is going, and it gives nobody access to the event.</remarks>
+    public string ShareText => string.Join(
+        Environment.NewLine, new[] { Event.Title, StartsAtText, Event.Venue, Event.Address }.Where(part => part.Length > 0));
 
     /// <summary>Gets the whole event as one sentence for a screen reader.</summary>
     public string Summary => string.Join(", ", new[] { Event.Title, StartsAtText, Event.Venue, HostText }.Where(part => part.Length > 0));

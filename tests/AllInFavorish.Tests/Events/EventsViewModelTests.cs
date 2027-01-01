@@ -176,6 +176,25 @@ public sealed class EventsViewModelTests : IDisposable
         Assert.Equal(expected, _viewModel.First?.StartsAtText);
     }
 
+    [Theory]
+    [InlineData("The Example Kitchen", "1 Sample Street", true)]
+    [InlineData("", "1 Sample Street", true)]
+    [InlineData("The Example Kitchen", "", true)]
+    [InlineData("", "", false)]
+    public async Task SharedText_HasOnlyTheNameTheTimeAndThePlace(string venue, string address, bool hasPlace)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        var dinner = Item("Dinner", SevenPm);
+        _store.Items = [dinner with { Event = dinner.Event with { Venue = venue, Address = address, Notes = "Bring cake", GoingCount = 4 } }];
+
+        await _viewModel.ActivateAsync();
+
+        var shown = _viewModel.First!;
+        string[] expected = [.. new[] { "Dinner", shown.StartsAtText, venue, address }.Where(line => line.Length > 0)];
+        Assert.Equal(expected, shown.ShareText.Split(Environment.NewLine));
+        Assert.Equal(hasPlace, shown.HasPlace);
+    }
+
     private static LocalRsvp Item(string title, DateTimeOffset startsAt) => new(
         new EventSnapshot(Guid.NewGuid(), title, startsAt, "The Example Kitchen", "Robin Sample", 1, 1, false, 0, null, 0),
         RsvpSyncState.Confirmed,

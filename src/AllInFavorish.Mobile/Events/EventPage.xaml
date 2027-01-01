@@ -7,6 +7,14 @@
              x:DataType="events:EventsViewModel"
              Title="Event">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem AutomationId="event-share"
+                     Text="Share"
+                     IsEnabled="{Binding IsReady}"
+                     Clicked="OnShareClicked"
+                     SemanticProperties.Hint="Sends the name, time and address" />
+    </ContentPage.ToolbarItems>
+
     <Grid>
         <local:EventsStateView Screen="event" />
 
@@ -20,16 +28,6 @@
                 <Label AutomationId="event-start"
                        Text="{Binding First.StartsAtText}"
                        SemanticProperties.Description="{Binding First.StartsAtText, StringFormat='Starts {0}'}" />
-                <Label AutomationId="event-venue"
-                       Style="{StaticResource QuietText}"
-                       Text="{Binding First.Event.Venue}"
-                       IsVisible="{Binding First.HasVenue, FallbackValue=False}"
-                       SemanticProperties.Description="{Binding First.Event.Venue, StringFormat='Venue: {0}'}" />
-                <Label AutomationId="event-address"
-                       Style="{StaticResource QuietText}"
-                       Text="{Binding First.Event.Address}"
-                       IsVisible="{Binding First.HasAddress, FallbackValue=False}"
-                       SemanticProperties.Description="{Binding First.Event.Address, StringFormat='Address: {0}'}" />
                 <Label AutomationId="event-host"
                        Style="{StaticResource QuietText}"
                        Text="{Binding First.HostText}" />
@@ -39,6 +37,43 @@
                 <local:RsvpControl Margin="0,12,0,0"
                                    Screen="event"
                                    Item="{Binding First}" />
+                <VerticalStackLayout Margin="0,12,0,0"
+                                     Spacing="4"
+                                     IsVisible="{Binding First.HasPlace, FallbackValue=False}">
+                    <BoxView HeightRequest="1"
+                             Margin="0,0,0,8"
+                             Color="{AppThemeBinding Light={StaticResource LineLight}, Dark={StaticResource LineDark}}" />
+                    <Label AutomationId="event-venue"
+                           FontFamily="FigtreeBold"
+                           Text="{Binding First.Event.Venue}"
+                           IsVisible="{Binding First.HasVenue, FallbackValue=False}"
+                           SemanticProperties.Description="{Binding First.Event.Venue, StringFormat='Venue: {0}'}" />
+                    <local:SelectableLabel AutomationId="event-address"
+                                           Text="{Binding First.Event.Address}"
+                                           IsVisible="{Binding First.HasAddress, FallbackValue=False}"
+                                           SemanticProperties.Description="{Binding First.Event.Address, StringFormat='Address: {0}'}" />
+
+                    <!-- The buttons move below each other when they don't fit side by side. -->
+                    <FlexLayout Wrap="Wrap"
+                                IsVisible="{Binding First.HasAddress, FallbackValue=False}">
+                        <Button x:Name="Copy"
+                                AutomationId="event-copy-address"
+                                Margin="0,4,8,4"
+                                Style="{StaticResource AnswerButton}"
+                                Text="Copy address"
+                                Clicked="OnCopyClicked" />
+                        <Button AutomationId="event-directions"
+                                Margin="0,4,8,4"
+                                Style="{StaticResource AnswerButton}"
+                                Text="Directions"
+                                Clicked="OnDirectionsClicked"
+                                SemanticProperties.Hint="Opens the address in your maps app" />
+                    </FlexLayout>
+                    <Label x:Name="PlaceError"
+                           AutomationId="event-place-error"
+                           IsVisible="False" />
+                </VerticalStackLayout>
+
                 <Button AutomationId="event-edit"
                         Margin="0,12,0,0"
                         HorizontalOptions="Center"
