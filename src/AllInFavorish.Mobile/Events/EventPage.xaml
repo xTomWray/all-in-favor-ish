@@ -8,8 +8,8 @@
              Title="Event">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem AutomationId="event-share"
-                     Text="Share"
+        <!-- No AutomationId: Android would read it aloud instead of the text. -->
+        <ToolbarItem Text="Share"
                      IsEnabled="{Binding IsReady}"
                      Clicked="OnShareClicked"
                      SemanticProperties.Hint="Sends the name, time and address" />

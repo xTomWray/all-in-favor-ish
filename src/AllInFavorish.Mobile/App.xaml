@@ -46,7 +46,7 @@
             <Setter Property="FontSize" Value="16" />
         </Style>
 
-        <Style TargetType="Label" BasedOn="{StaticResource BaseLabel}" />
+        <Style TargetType="Label" ApplyToDerivedTypes="True" BasedOn="{StaticResource BaseLabel}" />
 
         <Style x:Key="QuietText" TargetType="Label" BasedOn="{StaticResource BaseLabel}">
             <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}" />
