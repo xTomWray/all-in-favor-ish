@@ -1,6 +1,9 @@
+using System.Net.Http.Headers;
 using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Groups;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Local;
+using AllInFavorish.Local.Groups;
 using AllInFavorish.Local.Rsvps;
 using AllInFavorish.Mobile.Demo.Fixtures;
 
@@ -9,34 +12,36 @@ namespace AllInFavorish.Mobile.Demo;
 /// <summary>Signs in a synthetic account, with either one fictional dinner or a demo file. Debug builds only.</summary>
 /// <param name="databases">Opens the encrypted stores.</param>
 /// <param name="clock">Stands still while a demo file is open.</param>
-internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock) : IAccountSession, IDisposable
+internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock)
+    : IAccountSession, IGroupSession, IDisposable
 {
     private const string DinnerAccount = "synthetic-demo-account";
     private const string FixtureResource = "synthetic-ci.json";
     private const string FixtureIsOpen = "demo.fixture-is-open";
+
+    // The local server's names for the two people whose phone this can be. docs/server.md lists them.
+    private const string DinnerPerson = "dinner";
+
+    // An Android virtual phone reaches the computer it runs on at this address. An iPhone simulator shares its network.
+    private static readonly Uri LocalServer = new(DeviceInfo.Platform == DevicePlatform.Android ? "http://10.0.2.2:5080" : "http://localhost:5080");
     private static readonly Guid DinnerId = new("0b9a7c52-3f0e-4d53-9a51-6f1f0f5b7d10");
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly FixtureLoader _loader = new(databases);
     private RsvpStore? _store;
     private RsvpRepository? _repository;
+    private HttpClient? _http;
+    private GroupStore? _groupStore;
+    private GroupRepository? _groups;
 
     /// <summary>Gets the open demo file, or null while the dinner is shown.</summary>
     public LoadedFixture? Loaded { get; private set; }
 
     /// <inheritdoc/>
-    public Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken) => ExclusivelyAsync(
-        async () =>
-        {
-            // The last choice also holds after a restart.
-            if (_repository is null)
-            {
-                await SwitchAsync(Preferences.Get(FixtureIsOpen, false), startOver: false).ConfigureAwait(false);
-            }
+    public Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken) => OpenedAsync(() => _repository, cancellationToken);
 
-            return _repository;
-        },
-        cancellationToken);
+    /// <inheritdoc/>
+    public Task<GroupRepository?> OpenGroupsAsync(CancellationToken cancellationToken) => OpenedAsync(() => _groups, cancellationToken);
 
     /// <summary>Shows the demo file. Answers that were given in it earlier are kept.</summary>
     /// <returns>A task that completes once it is open.</returns>
@@ -53,7 +58,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     /// <summary>Closes the store.</summary>
     public void Dispose()
     {
-        _store?.Dispose();
+        Close();
         _gate.Dispose();
     }
 
@@ -92,11 +97,34 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         }
     }
 
+    private Task<T> OpenedAsync<T>(Func<T> result, CancellationToken cancellationToken) => ExclusivelyAsync(
+        async () =>
+        {
+            // The last choice also holds after a restart.
+            if (_repository is null || _groups is null)
+            {
+                await SwitchAsync(Preferences.Get(FixtureIsOpen, false), startOver: false).ConfigureAwait(false);
+            }
+
+            return result();
+        },
+        cancellationToken);
+
+    private void Close()
+    {
+        _groups = null;
+        _http?.Dispose();
+        _groupStore?.Dispose();
+        _repository = null;
+        _store?.Dispose();
+        _http = null;
+        _groupStore = null;
+        _store = null;
+    }
+
     private async Task SwitchAsync(bool toFixture, bool startOver)
     {
-        _store?.Dispose();
-        _store = null;
-        _repository = null;
+        Close();
         Loaded = null;
         clock.Run();
 
@@ -115,6 +143,27 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         }
 
         _repository = new RsvpRepository(_store, new RsvpSynchronizer(_store, new OfflineRsvpService()));
+
+        // Groups have a connection of their own, because each store runs its transactions independently.
+        _groupStore = await OpenGroupStoreAsync(Loaded?.Account ?? DinnerAccount).ConfigureAwait(false);
+        _http = new HttpClient { BaseAddress = LocalServer, Timeout = TimeSpan.FromSeconds(10) };
+        _http.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", $"test-{Loaded?.Fixture.ViewerId ?? DinnerPerson}");
+        _groups = new GroupRepository(_groupStore, new GroupClient(_http));
+    }
+
+    private async Task<GroupStore> OpenGroupStoreAsync(string account)
+    {
+        var connection = await databases.OpenAsync(account).ConfigureAwait(false);
+        try
+        {
+            return new GroupStore(connection);
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<RsvpStore> OpenDinnerAsync()

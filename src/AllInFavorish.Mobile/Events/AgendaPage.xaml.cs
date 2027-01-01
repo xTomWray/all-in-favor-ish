@@ -19,24 +19,11 @@ public partial class AgendaPage : ContentPage
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
         viewModel.PropertyChanged += OnViewModelChanged;
+        ForegroundLifetime.Attach(this, () => _ = viewModel.ActivateAsync(), viewModel.Deactivate);
 #if DEBUG
         Plans.PlanPage.AddTo(this); // Release has no account yet, so there is nowhere to save a plan.
         Demo.DemoPage.AddTo(this, IPlatformApplication.Current!.Services);
 #endif
-    }
-
-    /// <inheritdoc />
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        _ = _viewModel.ActivateAsync();
-    }
-
-    /// <inheritdoc />
-    protected override void OnDisappearing()
-    {
-        _viewModel.Deactivate();
-        base.OnDisappearing();
     }
 
     /// <inheritdoc />

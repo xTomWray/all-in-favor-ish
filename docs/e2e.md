@@ -7,6 +7,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | --- | --- |
 | `calendar` | The arrows change the month, an empty month says so, and a double tap or the answer button opens the day's answers |
 | `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The dinner stays separate |
+| `groups` | A member sees a group's name, their role and its members, creates a second group, switches between the two, and finds both after an offline restart |
 | `open-event` | The dinner opens from the agenda, its address can be copied, and back returns to the agenda |
 | `own-plan` | A new plan needs a name, survives a restart, can be changed, and is deleted only after a confirmation |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted on the event page, and survives a restart without duplicating the event |
@@ -40,9 +41,10 @@ is always a deliberate change to `build/ci.ps1` and this page.
 ./build/ci.ps1 -Suite e2e
 ```
 
-This builds the app first. To test a package that you already have, add
+This builds the app and the [local server](server.md) first. The server uses port 5080, keeps nothing afterwards, and must
+not be running already. To test a package that you already have, add
 `-Package artifacts/android/com.example.allinfavorish-Signed.apk`. Reports go to `artifacts/e2e`: `e2e.junit.xml` for
-Jenkins, and `maestro` with logs, plus a screenshot and the screen's elements when a flow fails.
+Jenkins, and `maestro` with logs, plus a screenshot and the screen's elements when a flow fails, and `server.log`.
 
 The suite fails when a flow fails, when the report is missing or empty, and when the report does not contain exactly the
 flows listed in `build/ci.ps1`. Add a new flow to that list.

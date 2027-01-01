@@ -1,0 +1,85 @@
+appId: com.example.allinfavorish
+name: groups
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- runFlow: shared/back.yaml
+
+# Taylor belongs to one group, which Sam owns.
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- assertVisible:
+    text: You.re a member
+- assertVisible:
+    text: Sam Pike \(owner\)
+- assertVisible:
+    text: Taylor North \(you\)
+
+# A group needs a name.
+- scrollUntilVisible:
+    element:
+      id: groups-create
+- tapOn:
+    id: groups-create
+- assertVisible:
+    id: groups-error
+    text: Give your group a name.
+
+# A new group becomes the current one, and its creator owns it.
+- tapOn:
+    id: groups-new-name
+- inputText: Book club
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: groups-create
+- tapOn:
+    id: groups-create
+- extendedWaitUntil:
+    visible:
+      text: Taylor North \(you, owner\)
+    timeout: 30000
+- assertVisible:
+    text: You own this group
+- assertNotVisible:
+    text: Sam Pike \(owner\)
+
+# Switching back shows the other group's people, and the choice holds after a restart without a network.
+- tapOn:
+    text: Weekend Crew
+- assertVisible:
+    text: Sam Pike \(owner\)
+- assertNotVisible:
+    text: Taylor North \(you, owner\)
+- runFlow: shared/offline.yaml
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Groups
+- assertVisible:
+    text: Book club
+- assertVisible:
+    text: Sam Pike \(owner\)
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: groups-outdated
+          timeout: 30000
+- runFlow: shared/online.yaml

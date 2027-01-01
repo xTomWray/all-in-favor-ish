@@ -110,6 +110,9 @@ public sealed class OwnPlanTests : IAsyncLifetime
         _store.Dispose();
         await RunAsync(
             """
+            DROP TABLE friend_group_member;
+            DROP TABLE friend_group;
+            DROP TABLE group_creation;
             ALTER TABLE event DROP COLUMN notes;
             ALTER TABLE event DROP COLUMN is_only_here;
             ALTER TABLE event DROP COLUMN address;
@@ -133,7 +136,7 @@ public sealed class OwnPlanTests : IAsyncLifetime
         await RunAsync("PRAGMA user_version = 99;");
         await Assert.ThrowsAsync<InvalidOperationException>(OpenAsync);
 
-        await RunAsync("PRAGMA user_version = 2;");
+        await RunAsync("PRAGMA user_version = 3;");
         _store = await OpenAsync();
 
         Assert.Single(_store.List());

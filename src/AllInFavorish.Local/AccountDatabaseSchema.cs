@@ -42,6 +42,28 @@ public static class AccountDatabaseSchema
             ALTER TABLE event ADD COLUMN is_only_here INTEGER NOT NULL DEFAULT 0;
             ALTER TABLE event ADD COLUMN address TEXT NOT NULL DEFAULT '';
         """,
+
+        // 3: the person's groups, and the one group that was sent to the service without an answer.
+        """
+            CREATE TABLE friend_group(
+                group_id TEXT NOT NULL PRIMARY KEY,
+                name TEXT NOT NULL,
+                role INTEGER NOT NULL,
+                is_current INTEGER NOT NULL) STRICT;
+            CREATE UNIQUE INDEX friend_group_one_current ON friend_group(is_current) WHERE is_current = 1;
+            CREATE TABLE friend_group_member(
+                membership_id TEXT NOT NULL PRIMARY KEY,
+                group_id TEXT NOT NULL REFERENCES friend_group(group_id) ON DELETE CASCADE,
+                position INTEGER NOT NULL,
+                display_name TEXT NOT NULL,
+                role INTEGER NOT NULL,
+                is_you INTEGER NOT NULL) STRICT;
+            CREATE INDEX friend_group_member_group ON friend_group_member(group_id);
+            CREATE TABLE group_creation(
+                only_one INTEGER NOT NULL PRIMARY KEY DEFAULT 1 CHECK(only_one = 1),
+                operation_id TEXT NOT NULL,
+                name TEXT NOT NULL) STRICT;
+        """,
     ];
 
     /// <summary>Brings the database to this app's version. What it holds is kept.</summary>
