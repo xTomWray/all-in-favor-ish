@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Core.Invitations;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -5,12 +6,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllInFavorish.Core.Groups;
 
-/// <summary>Drives the screen with what a group's owner decides. Everybody else can only read it.</summary>
+/// <summary>Drives the screen on which an owner looks after a group, and on which everybody can leave it.</summary>
 /// <remarks>Call every member on the screen's thread. The work continues there after each answer.</remarks>
 /// <param name="session">Opens the account's invitations, which the settings are about.</param>
-public sealed partial class GroupSettingsViewModel(IInvitationSession session) : ObservableObject
+/// <param name="groupSession">Opens the account's groups.</param>
+public sealed partial class GroupSettingsViewModel(IInvitationSession session, IGroupSession groupSession) : ObservableObject
 {
     private IInvitationService? _service;
+    private GroupRepository? _groups;
     private bool _isApplying;
     private bool _isSaving;
     private bool _saved;
@@ -19,6 +22,9 @@ public sealed partial class GroupSettingsViewModel(IInvitationSession session) :
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsOwner))]
     [NotifyPropertyChangedFor(nameof(Heading))]
+    [NotifyPropertyChangedFor(nameof(CanLeave))]
+    [NotifyPropertyChangedFor(nameof(LeaveText))]
+    [NotifyPropertyChangedFor(nameof(HasOthers))]
     public partial GroupDetails? Group { get; private set; }
 
     /// <summary>Gets the group's name.</summary>
@@ -26,6 +32,27 @@ public sealed partial class GroupSettingsViewModel(IInvitationSession session) :
 
     /// <summary>Gets a value indicating whether the person owns the group.</summary>
     public bool IsOwner => Group?.Role == GroupRole.Owner;
+
+    /// <summary>Gets the other members by name. Only the owner can change something about them.</summary>
+    public ObservableCollection<GroupMember> Others { get; } = [];
+
+    /// <summary>Gets a value indicating whether an owner has somebody to look after.</summary>
+    public bool HasOthers => IsOwner && Group!.Members.Count > 1;
+
+    /// <summary>Gets a value indicating whether the person can leave now. An owner hands the group over first.</summary>
+    public bool CanLeave => Group is not null && !HasOthers;
+
+    /// <summary>Gets what leaving means, or why it isn't possible yet.</summary>
+    public string LeaveText => this switch
+    {
+        { HasOthers: true } => "You own this group. Make somebody else the owner before you leave.",
+        { IsOwner: true } => "You're the only member, so the group closes when you leave.",
+        _ => "You no longer see this group or its people. To come back, you need a new invitation.",
+    };
+
+    /// <summary>Gets a value indicating whether the person left, so the screen can close.</summary>
+    [ObservableProperty]
+    public partial bool IsDone { get; private set; }
 
     /// <summary>Gets or sets a value indicating whether every member may offer the group. An owner's change is saved at once.</summary>
     [ObservableProperty]
@@ -81,7 +108,7 @@ public sealed partial class GroupSettingsViewModel(IInvitationSession session) :
     /// <returns>A task that completes after the attempt. It doesn't throw when something fails.</returns>
     public Task OpenAsync(GroupDetails group)
     {
-        Group = group;
+        Show(group);
         return LoadAsync();
     }
 
@@ -96,6 +123,83 @@ public sealed partial class GroupSettingsViewModel(IInvitationSession session) :
     [RelayCommand]
     private Task RetryAsync() => LoadAsync();
 
+    [RelayCommand]
+    private Task RemoveAsync(GroupMember member) => ChangeAsync(
+        (groups, groupId) => groups.RemoveAsync(groupId, member.MembershipId),
+        $"{member.DisplayName} couldn't be removed.");
+
+    [RelayCommand]
+    private Task TransferAsync(GroupMember member) => ChangeAsync(
+        (groups, groupId) => groups.TransferAsync(groupId, member.MembershipId),
+        $"{member.DisplayName} couldn't be made the owner.");
+
+    [RelayCommand]
+    private async Task LeaveAsync()
+    {
+        if (Group?.Members.FirstOrDefault(member => member.IsYou) is { } own)
+        {
+            await ChangeAsync((groups, groupId) => groups.LeaveAsync(groupId, own.MembershipId), "You couldn't leave the group.");
+        }
+    }
+
+    private async Task ChangeAsync(Func<GroupRepository, Guid, Task> change, string failure)
+    {
+        if (_groups is not { } groups || Group is not { } group)
+        {
+            return;
+        }
+
+        string? problem = null;
+        try
+        {
+            await change(groups, group.GroupId);
+        }
+        catch (GroupRefusedException)
+        {
+            problem = $"{failure} The group has changed in the meantime.";
+            await TryRefreshAsync(groups);
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or ObjectDisposedException)
+        {
+            problem = $"{failure} Try again when you're online.";
+        }
+
+        // The phone's copy knows by now whether the person still belongs to the group.
+        var snapshot = await groups.ReadAsync();
+        if (snapshot.Groups.FirstOrDefault(item => item.Group.GroupId == group.GroupId) is { } current)
+        {
+            Show(current.Group);
+            ErrorText = problem;
+        }
+        else
+        {
+            IsDone = true;
+        }
+    }
+
+    private static async Task TryRefreshAsync(GroupRepository groups)
+    {
+        try
+        {
+            await groups.RefreshAsync();
+        }
+        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or ObjectDisposedException)
+        {
+            // The last copy stays, and the next visit to the groups refreshes it.
+        }
+    }
+
+    private void Show(GroupDetails group)
+    {
+        Others.Clear();
+        foreach (var member in group.Members.Where(member => !member.IsYou))
+        {
+            Others.Add(member);
+        }
+
+        Group = group;
+    }
+
     private async Task LoadAsync()
     {
         if (Group is not { } group)
@@ -107,6 +211,7 @@ public sealed partial class GroupSettingsViewModel(IInvitationSession session) :
         try
         {
             _service = await session.OpenInvitationsAsync(CancellationToken.None);
+            _groups = await groupSession.OpenGroupsAsync(CancellationToken.None);
             if (_service is null)
             {
                 State = InvitationsState.SignedOut;

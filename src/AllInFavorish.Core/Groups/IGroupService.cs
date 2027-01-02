@@ -23,4 +23,20 @@ public interface IGroupService
     /// <returns>The group.</returns>
     /// <exception cref="GroupRefusedException">The service will never accept this request.</exception>
     Task<GroupDetails> CreateAsync(CreateGroupRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Leaves a group or, as its owner, removes somebody else. It can be sent again.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="membershipId">The stay in the group that ends.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>A task that completes once the membership is over.</returns>
+    /// <exception cref="GroupRefusedException">The person may not do this, or has to hand the group over first.</exception>
+    Task EndMembershipAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken);
+
+    /// <summary>Makes another member the owner. It can be sent again.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="membershipId">The next owner's stay in the group.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>A task that completes once the group is handed over.</returns>
+    /// <exception cref="GroupRefusedException">The person doesn't own the group, or the other one has left.</exception>
+    Task TransferAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken);
 }

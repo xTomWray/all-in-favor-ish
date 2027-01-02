@@ -71,6 +71,8 @@ compares the two. After a deliberate change, run the tests once with the environ
 | Rule | How it is kept |
 | --- | --- |
 | A group never exists without its owner | One DynamoDB transaction writes the group, the membership and the receipt |
+| A left membership never comes back | It is deleted, and joining again makes a new one. Invitations and shortcuts belong to the old one and stay without effect |
+| An owner can't leave others without one | The server answers `409` until the owner has handed the group over. An owner who is the only member closes the group by leaving |
 | A retry never makes a second group | The phone sends the same `operationId`, and the receipt returns the first result |
 | Only an accepted app invitation makes a friend | One transaction marks the invitation as used, writes both sides of the friendship and, if the recipient wants it, the one membership |
 | An invitation offers only what its sender may offer | The group's owner decides whether members may. The server checks it when the invitation is made and again, in the transaction, when it takes effect |

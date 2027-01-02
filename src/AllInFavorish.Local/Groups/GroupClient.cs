@@ -40,4 +40,35 @@ public sealed class GroupClient(HttpClient http) : IGroupService
 
         return await ServiceAnswer.ReadAsync<GroupDetails>(response, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc/>
+    public async Task EndMembershipAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        using var response = await http
+            .DeleteAsync(new Uri($"v1/groups/{groupId}/members/{membershipId}", UriKind.Relative), cancellationToken).ConfigureAwait(false);
+
+        // Not found means that the person isn't in the group, so their own membership is over, too.
+        if (response.StatusCode != HttpStatusCode.NotFound)
+        {
+            RequireChanged(response);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task TransferAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        using var response = await http.PutAsJsonAsync(
+            new Uri($"v1/groups/{groupId}/owner", UriKind.Relative), new TransferGroupRequest(membershipId), cancellationToken).ConfigureAwait(false);
+        RequireChanged(response);
+    }
+
+    private static void RequireChanged(HttpResponseMessage response)
+    {
+        if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.Conflict)
+        {
+            throw new GroupRefusedException($"The service refused to change the group ({(int)response.StatusCode}).");
+        }
+
+        ServiceAnswer.RequireDone(response);
+    }
 }

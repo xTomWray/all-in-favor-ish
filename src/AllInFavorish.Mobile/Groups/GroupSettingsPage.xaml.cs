@@ -1,9 +1,10 @@
+using System.ComponentModel;
 using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Core.Groups;
 
 namespace AllInFavorish.Mobile.Groups;
 
-/// <summary>Shows what a group's owner decided, and lets the owner change it.</summary>
+/// <summary>Lets an owner look after a group, and lets everybody leave it.</summary>
 public partial class GroupSettingsPage : ContentPage, IQueryAttributable
 {
     /// <summary>The route that opens this page.</summary>
@@ -19,6 +20,7 @@ public partial class GroupSettingsPage : ContentPage, IQueryAttributable
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+        viewModel.PropertyChanged += OnChanged;
     }
 
     /// <summary>Opens the settings of a group.</summary>
@@ -35,6 +37,49 @@ public partial class GroupSettingsPage : ContentPage, IQueryAttributable
         if (query.TryGetValue(GroupParameter, out var group))
         {
             _ = _viewModel.OpenAsync((GroupDetails)group);
+        }
+    }
+
+    private async void OnTransferClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupMember member }
+            && await DisplayAlertAsync(
+                $"Make {member.DisplayName} the owner?",
+                "They then decide who belongs to the group and who may invite. You stay as a member.",
+                "Hand over",
+                "Cancel"))
+        {
+            await _viewModel.TransferCommand.ExecuteAsync(member);
+        }
+    }
+
+    private async void OnRemoveClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupMember member }
+            && await DisplayAlertAsync(
+                $"Remove {member.DisplayName}?",
+                "They no longer see this group. Friendships stay as they are.",
+                "Remove",
+                "Cancel"))
+        {
+            await _viewModel.RemoveCommand.ExecuteAsync(member);
+        }
+    }
+
+    private async void OnLeaveClicked(object? sender, EventArgs e)
+    {
+        if (await DisplayAlertAsync($"Leave “{_viewModel.Heading}”?", _viewModel.LeaveText, "Leave", "Stay"))
+        {
+            await _viewModel.LeaveCommand.ExecuteAsync(null);
+        }
+    }
+
+    // This changes once, so the page can't go back twice.
+    private async void OnChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(GroupSettingsViewModel.IsDone))
+        {
+            await Shell.Current.GoToAsync("..");
         }
     }
 }
