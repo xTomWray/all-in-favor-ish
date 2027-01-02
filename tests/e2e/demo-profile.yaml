@@ -72,6 +72,31 @@ env:
 - assertNotVisible:
     id: agenda-${CONCERT}-answer
 
+# The larger set fills the same screens, and its reset also reaches the server.
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load-large
+- assertVisible:
+    id: demo-status
+    text: Showing the large group as Alex Marlow
+- assertVisible:
+    id: demo-counts
+    text: 36 people, 8 areas, 92 group members, 37 plans.*
+- tapOn:
+    id: demo-reset-large
+- assertVisible:
+    id: demo-status
+    text: Showing the large group as Alex Marlow
+- assertNotVisible:
+    id: demo-problem
+- runFlow: shared/back.yaml
+- assertVisible:
+    id: agenda-month
+    text: January 2027
+- assertNotVisible:
+    id: agenda-${CONCERT}-open
+
 # The dinner is a separate account and comes back unchanged.
 - tapOn:
     text: Demo

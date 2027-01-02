@@ -27,6 +27,8 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
 - **Close the app and open it again.** Drag up from the bottom edge, then find the app's icon. Your answer is still there.
 - **Meet the 12 friends.** Choose **Demo** at the top, then **Load the 12 friends**. **Show the one dinner** returns to
   the start.
+- **Meet the large group.** Choose **Demo**, then **Load the large group**. You are Alex, with 36 people, 24 friends, eight
+  groups and plans from December to March. Use it to see how the app looks when a lot is going on.
 - **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
   see Weekend Crew and its members.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
@@ -42,7 +44,8 @@ the next time.
 ## Start fresh
 
 - **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
-- **The 12 friends:** choose **Demo > Reset the 12 friends**.
+- **The 12 friends, or the large group:** choose **Demo > Reset the 12 friends** or **Reset the large group**. This brings back
+  the plans, and also the friends, blocks and groups on the server. The other one stays as it is.
 - **The groups:** close the phone, then delete the folder that [server.md](server.md#start-it) names.
 
 ## How this differs from the tests

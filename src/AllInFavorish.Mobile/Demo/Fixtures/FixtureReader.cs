@@ -101,8 +101,10 @@ internal static class FixtureReader
             }
 
             CheckFriendships(users);
+            Refer(users, fixture.SimulatedState.PrivateFriendsLists ?? [], "The private friends lists");
+            CheckCouples(users);
+            CheckShortcutChoices(users);
             Refer(users, fixture.SimulatedState.FriendDiscoveryOptOut, "The opt-out list");
-            Refer(users, fixture.SimulatedState.PrivateFriendsLists ?? [], "The list of private friends lists");
             Require(
                 fixture.SimulatedState.DefaultUserSettings.FriendDiscovery == "visible_via_mutual_friend",
                 "The default friend discovery setting is unknown.");
@@ -137,6 +139,21 @@ internal static class FixtureReader
             }
         }
 
+        private void CheckCouples(HashSet<string> users)
+        {
+            var couples = fixture.SimulatedState.Couples ?? [];
+            Require(couples.All(pair => pair.Count == 2), "A couple needs two people.");
+            Refer(users, [.. couples.SelectMany(pair => pair)], "The list of couples");
+        }
+
+        private void CheckShortcutChoices(HashSet<string> users)
+        {
+            if (fixture.SimulatedState.ShortcutChoices is { } choices)
+            {
+                Refer(users, [.. choices.Guys, .. choices.Girls], "The shortcut choices");
+            }
+        }
+
         private void CheckGroup(FixtureGroup group, HashSet<string> users)
         {
             var name = $"Group {group.Id}";
@@ -150,7 +167,9 @@ internal static class FixtureReader
         {
             var name = $"Event {item.Id}";
             RequireText(item.Title, name);
-            Require(item.Venue is null || !string.IsNullOrWhiteSpace(item.Venue), $"{name} has an empty venue.");
+            RequireTextOrNull(item.Venue, $"The venue of {name}");
+            RequireTextOrNull(item.Address, $"The address of {name}");
+            RequireTextOrNull(item.Notes, $"The note of {name}");
             Require(item.DurationMinutes > 0, $"{name} needs a duration.");
             Refer(users, [item.HostId], name);
             Refer(groups, [item.GroupId], name);
@@ -167,16 +186,24 @@ internal static class FixtureReader
             Require(audience.All(members.Contains), $"{name} selects someone outside its group.");
             Require(audience.Contains(item.HostId), $"{name} must include its host {item.HostId}.");
 
+            if (item.Answers is { } answers)
+            {
+                IReadOnlyList<string> answered = [.. answers.Going, .. answers.Maybe, .. answers.CantGo];
+                Refer(users, answered, $"The answers to {name}");
+                Require(answered.All(audience.Contains), $"{name} has an answer from someone who can't see it.");
+                Require(item.State != "poll_open", $"{name} has answers before its date is known.");
+            }
+
             switch (item.State)
             {
-                case "final" when item is { StartLocal: { } start, ClosesLocal: null, Options: null }:
+                case "final" or "cancelled" when item is { StartLocal: { } start, ClosesLocal: null, Options: null }:
                     CheckTime(start, item.TimeZone, name);
                     break;
                 case "poll_open" when item is { StartLocal: null, ClosesLocal: { } closes, Options: { } options }:
                     CheckPoll(options, closes, item.TimeZone, name);
                     break;
                 default:
-                    _problems.Add($"{name} must be final with a start, or an open poll with a closing time and options.");
+                    _problems.Add($"{name} must be final or cancelled with a start, or an open poll with a closing time and options.");
                     break;
             }
         }
@@ -282,6 +309,9 @@ internal static class FixtureReader
 
         private void RequireText(string text, string name) =>
             Require(!string.IsNullOrWhiteSpace(text), $"{name} has no text.");
+
+        private void RequireTextOrNull(string? text, string name) =>
+            Require(text is null || !string.IsNullOrWhiteSpace(text), $"{name} has no text.");
 
         private void Require(bool rule, string problem)
         {

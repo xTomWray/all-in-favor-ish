@@ -43,18 +43,34 @@ internal sealed record FixtureSafety(
 internal sealed record FixtureArea(string Id, string Name, bool Fictional, string Precision);
 
 /// <summary>An invented person.</summary>
-/// <param name="Picture">Names one of the drawings in Demo/Pictures, or null for a person who shows initials.</param>
+/// <param name="Id">Identifies the person in the file.</param>
+/// <param name="DisplayName">The name that others see.</param>
+/// <param name="Aliases">Other names that a search may find.</param>
+/// <param name="AreaId">The town.</param>
+/// <param name="Picture">The name of a drawn face, or null for none.</param>
 internal sealed record FixtureUser(string Id, string DisplayName, IReadOnlyList<string> Aliases, string AreaId, string? Picture = null);
 
 /// <summary>The starting state, which is all that an import copies besides people and areas.</summary>
-/// <param name="PrivateFriendsLists">Who doesn't let friends see their friends list, or null for nobody. Only the server uses it.</param>
+/// <param name="DefaultUserSettings">The settings that every person starts with.</param>
+/// <param name="FriendDiscoveryOptOut">Who doesn't want to be seen in friends' lists.</param>
+/// <param name="UndirectedFriendships">Pairs of friends.</param>
+/// <param name="Groups">The groups.</param>
+/// <param name="Events">The plans.</param>
+/// <param name="Couples">Pairs of partners who both agreed, or null for none. Only the local server uses them.</param>
+/// <param name="ShortcutChoices">What people chose for themselves, or null when nobody did. Only the local server uses them.</param>
+/// <param name="PrivateFriendsLists">Who shows their friends list to nobody, or null for nobody.</param>
 internal sealed record FixtureState(
     FixtureSettings DefaultUserSettings,
     IReadOnlyList<string> FriendDiscoveryOptOut,
     IReadOnlyList<IReadOnlyList<string>> UndirectedFriendships,
     IReadOnlyList<FixtureGroup> Groups,
     IReadOnlyList<FixtureEvent> Events,
+    IReadOnlyList<IReadOnlyList<string>>? Couples = null,
+    FixtureShortcutChoices? ShortcutChoices = null,
     IReadOnlyList<string>? PrivateFriendsLists = null);
+
+/// <summary>Who chose to be in a ready-made shortcut. Everybody else chose neither.</summary>
+internal sealed record FixtureShortcutChoices(IReadOnlyList<string> Guys, IReadOnlyList<string> Girls);
 
 /// <summary>The settings that every person starts with.</summary>
 internal sealed record FixtureSettings(string FriendDiscovery, bool ShareFreeBusy, bool ShareLocation, bool ExternalCalendarSync);
@@ -62,7 +78,7 @@ internal sealed record FixtureSettings(string FriendDiscovery, bool ShareFreeBus
 /// <summary>A group of friends.</summary>
 internal sealed record FixtureGroup(string Id, string Name, string OwnerId, IReadOnlyList<string> MemberIds, string AppInvitePolicy);
 
-/// <summary>A plan with either a fixed start or an open poll.</summary>
+/// <summary>A plan with either a fixed start, which may be cancelled, or an open poll.</summary>
 internal sealed record FixtureEvent(
     string Id,
     string GroupId,
@@ -77,7 +93,13 @@ internal sealed record FixtureEvent(
     string? Venue = null,
     DateTime? StartLocal = null,
     DateTime? ClosesLocal = null,
-    IReadOnlyList<FixtureOption>? Options = null);
+    IReadOnlyList<FixtureOption>? Options = null,
+    string? Address = null,
+    string? Notes = null,
+    FixtureAnswers? Answers = null);
+
+/// <summary>The answers that the service confirmed before the demo starts. Everybody else hasn't answered.</summary>
+internal sealed record FixtureAnswers(IReadOnlyList<string> Going, IReadOnlyList<string> Maybe, IReadOnlyList<string> CantGo);
 
 /// <summary>A start time that a poll offers.</summary>
 internal sealed record FixtureOption(string Id, DateTime StartLocal);
