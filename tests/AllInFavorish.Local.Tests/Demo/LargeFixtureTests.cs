@@ -79,6 +79,22 @@ public sealed class LargeFixtureTests : IDisposable
     }
 
     [Fact]
+    public async Task SomebodyElse_HasTheirOwnPlansAndStore()
+    {
+        using var alex = (await _loader.LoadAsync(Large, Token)).Store;
+        var fixture = FixtureReader.Read(Large);
+        var other = fixture.Users.First(user => user.Id != fixture.ActorId).Id;
+
+        var loaded = await _loader.OpenAsync(Large, startOver: true, other, Token);
+        using var store = loaded.Store;
+
+        Assert.Equal(other, loaded.Fixture.ViewerId);
+        Assert.Equal($"synthetic-fixture-{Profile}-{other}", loaded.Account);
+        Assert.NotEqual(
+            alex.List().Select(item => item.Event.EventId).Order(), store.List().Select(item => item.Event.EventId).Order());
+    }
+
+    [Fact]
     public async Task Reset_RestoresThisFileAndKeepsTheOther()
     {
         var concert = FixtureLoader.EventId("synthetic-ci", "e03");

@@ -1,0 +1,131 @@
+appId: com.example.allinfavorish
+name: partner
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+
+# Jules's question can be answered only once. The reset brings it back, also on the server.
+- tapOn:
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000
+- assertNotVisible:
+    id: demo-problem
+- runFlow: shared/back.yaml
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- tapOn:
+    text: Weekend Crew
+
+# Blake and Dee are a couple. Taylor is in neither list, so they stand in alphabetical order.
+- extendedWaitUntil:
+    visible:
+      text: Blake Elm and Dee Stone, partners
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: Jules Park asks to be shown as your partner
+- scrollUntilVisible:
+    element:
+      text: Your partner in Weekend Crew
+- tapOn:
+    text: Your partner in Weekend Crew
+
+# A question alone shows nobody together, and it can be taken back.
+- scrollUntilVisible:
+    element:
+      id: partner-ask-Sam Pike
+    timeout: 30000
+- tapOn:
+    id: partner-ask-Sam Pike
+- extendedWaitUntil:
+    visible:
+      text: You asked Sam Pike.*
+    timeout: 30000
+- tapOn:
+    id: partner-end
+- extendedWaitUntil:
+    visible:
+      text: Nobody is shown as your partner
+    timeout: 30000
+
+# Accepting Jules's question makes a couple, in which Taylor's own name comes first.
+- tapOn:
+    id: partner-accept-Jules Park
+- extendedWaitUntil:
+    visible:
+      text: You and Jules Park are shown as partners
+    timeout: 30000
+- runFlow: shared/back.yaml
+- scrollUntilVisible:
+    element:
+      text: Taylor North \(you\) and Jules Park, partners
+    timeout: 30000
+
+# In Girls, Taylor sees Dee before Blake.
+- scrollUntilVisible:
+    element:
+      text: Shortcuts in Weekend Crew
+- tapOn:
+    text: Shortcuts in Weekend Crew
+- extendedWaitUntil:
+    visible:
+      id: shortcuts-choose-girls
+    timeout: 30000
+- tapOn:
+    id: shortcuts-choose-girls
+- extendedWaitUntil:
+    visible:
+      text: You.re in Girls
+    timeout: 30000
+- runFlow: shared/back.yaml
+- scrollUntilVisible:
+    element:
+      text: Dee Stone and Blake Elm, partners
+    direction: UP
+    timeout: 30000
+
+# Ending it asks first, and then both stand alone again. The choice is taken back for the next flow.
+- scrollUntilVisible:
+    element:
+      text: Your partner in Weekend Crew
+- tapOn:
+    text: Your partner in Weekend Crew
+- extendedWaitUntil:
+    visible:
+      id: partner-end
+    timeout: 30000
+- tapOn:
+    id: partner-end
+- tapOn:
+    text: (?i)stop
+- extendedWaitUntil:
+    visible:
+      text: Nobody is shown as your partner
+    timeout: 30000
+- runFlow: shared/back.yaml
+- scrollUntilVisible:
+    element:
+      text: Shortcuts in Weekend Crew
+- tapOn:
+    text: Shortcuts in Weekend Crew
+- extendedWaitUntil:
+    visible:
+      id: shortcuts-choose-none
+    timeout: 30000
+- tapOn:
+    id: shortcuts-choose-none
+- extendedWaitUntil:
+    visible:
+      text: You.re in neither
+    timeout: 30000

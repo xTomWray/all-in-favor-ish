@@ -1,13 +1,16 @@
 using System.Globalization;
+using AllInFavorish.Api.Groups;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Groups;
+using AllInFavorish.Contracts.Shortcuts;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Development;
 
-/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups, friendships and pictures to a new one.</summary>
+/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships, partners and pictures to a new one.</summary>
 /// <param name="services">Supplies the database client, which can't be created before the database runs.</param>
 /// <param name="database">The database to start.</param>
 /// <param name="people">Who belongs to the demo groups, and who is friends with whom.</param>
@@ -54,10 +57,10 @@ internal sealed class LocalSetup(
             return false;
         }
 
-        // The marker goes first. If the server stops halfway, its next start adds everything again.
+        // The markers go first. If the server stops halfway, its next start adds everything again.
         var client = services.GetRequiredService<IAmazonDynamoDB>();
         var groups = new HashSet<string>(StringComparer.Ordinal);
-        var keys = new HashSet<(string Partition, string Sort)> { Marker(found) };
+        var keys = new HashSet<(string Partition, string Sort)> { Marker(found), CouplesMarker(found) };
         foreach (var partition in found.People.Select(person => TableKeys.AccountPartition(person.AccountId)))
         {
             foreach (var sort in await ReadSortKeysAsync(client, partition))
@@ -71,6 +74,13 @@ internal sealed class LocalSetup(
                 {
                     var friend = TableKeys.AccountPartition(sort[TableKeys.FriendPrefix.Length..]);
                     keys.Add((friend, TableKeys.FriendPrefix + partition[TableKeys.AccountPartition(string.Empty).Length..]));
+                }
+                else if (sort.StartsWith(TableKeys.SentPrefix, StringComparison.Ordinal)
+                    || sort.StartsWith(TableKeys.ReceivedPrefix, StringComparison.Ordinal))
+                {
+                    // An item elsewhere that points to it does no harm, because every read starts at the invitation.
+                    var invitation = TableKeys.Invitation(Guid.ParseExact(sort[(sort.IndexOf('#', StringComparison.Ordinal) + 1)..], "N"));
+                    keys.Add((invitation[TableKeys.Partition].S, invitation[TableKeys.Sort].S));
                 }
             }
         }
@@ -112,6 +122,9 @@ internal sealed class LocalSetup(
     private static (string Partition, string Sort) Marker(TestSet set) =>
         ("DEMO", set.Profile == "synthetic-ci" ? "FRIENDSHIPS" : $"FRIENDSHIPS#{set.Profile}");
 
+    // A marker of its own, because databases from before the couples have only the other one.
+    private static (string Partition, string Sort) CouplesMarker(TestSet set) => ("DEMO", $"COUPLES#{set.Profile}");
+
     private async Task AddAsync(IAmazonDynamoDB client, TestSet set, CancellationToken cancellationToken)
     {
         foreach (var group in set.Groups)
@@ -120,6 +133,7 @@ internal sealed class LocalSetup(
         }
 
         await AddFriendshipsAsync(client, set, cancellationToken);
+        await AddCouplesAsync(client, set, cancellationToken);
         await SavePicturesAsync(client, set, cancellationToken);
     }
 
@@ -190,6 +204,38 @@ internal sealed class LocalSetup(
         };
     }
 
+    // Everything in one transaction with the marker, so a couple that ended stays ended after a restart.
+    private async Task AddCouplesAsync(IAmazonDynamoDB client, TestSet set, CancellationToken cancellationToken)
+    {
+        var items = new List<TransactWriteItem> { PutNew(Key(CouplesMarker(set)), []) };
+        foreach (var (first, second) in set.Couples)
+        {
+            items.Add(Choice(first, second));
+            items.Add(Choice(second, first));
+        }
+
+        // The 12 friends' file is a fixed example without couples. They get one couple in different lists, so that the order
+        // follows the viewer, and one question that waits for Taylor.
+        if (set.Profile == "synthetic-ci")
+        {
+            const string Blake = "u06", Dee = "u05", Jules = "u11", Taylor = "u07";
+            items.Add(Choice(Blake, Dee));
+            items.Add(Choice(Dee, Blake));
+            items.Add(Choice(Jules, Taylor));
+            items.Add(PutNew(TableKeys.Settings(Blake), new() { ["shortcut"] = new(nameof(ShortcutChoice.Guys)) }));
+            items.Add(PutNew(TableKeys.Settings(Dee), new() { ["shortcut"] = new(nameof(ShortcutChoice.Girls)) }));
+        }
+
+        await AddNewAsync(client, items, cancellationToken);
+
+        TransactWriteItem Choice(string from, string to) => PutNew(TableKeys.Partner(from), new()
+        {
+            [Couples.Chosen] = new(to),
+            ["displayName"] = new(people.People[to].DisplayName),
+            ["chosenAt"] = LongAgo(),
+        });
+    }
+
     // A group that is already there stays as it is, with any later change to its members.
     private async Task AddAsync(IAmazonDynamoDB client, string profile, TestGroup group, CancellationToken cancellationToken)
     {
@@ -216,6 +262,29 @@ internal sealed class LocalSetup(
         }
 
         await AddNewAsync(client, items, cancellationToken);
+        await AddPolicyAsync(client, group, cancellationToken);
+    }
+
+    // A database from before invitations has the group without this choice. One that the owner made since stays.
+    private async Task AddPolicyAsync(IAmazonDynamoDB client, TestGroup group, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.UpdateItemAsync(
+                new UpdateItemRequest
+                {
+                    TableName = table.Value.Name,
+                    Key = TableKeys.Group(group.GroupId),
+                    UpdateExpression = $"SET {GroupInviteRules.Policy} = :policy",
+                    ConditionExpression = $"attribute_exists({TableKeys.Partition}) AND attribute_not_exists({GroupInviteRules.Policy})",
+                    ExpressionAttributeValues = new() { [":policy"] = new(group.AppInvites.ToString()) },
+                },
+                cancellationToken);
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            // There is a choice already, or the group is gone.
+        }
     }
 
     private static AttributeValue LongAgo() => new(DateTimeOffset.UnixEpoch.ToString("O", CultureInfo.InvariantCulture));

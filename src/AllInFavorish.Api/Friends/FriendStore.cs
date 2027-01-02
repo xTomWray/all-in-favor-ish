@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Friends;
 using Amazon.DynamoDBv2;
@@ -10,16 +11,20 @@ namespace AllInFavorish.Api.Friends;
 /// <summary>Keeps friendships, blocks and the opt-out in DynamoDB. It never reads groups, and groups never read it.</summary>
 /// <param name="database">The DynamoDB client.</param>
 /// <param name="table">Reads the table and prepares writes to it.</param>
+/// <param name="couples">Separates two partners when one blocks the other.</param>
 /// <param name="timeProvider">Supplies the time of each change.</param>
-internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
+internal sealed class FriendStore(IAmazonDynamoDB database, Table table, Couples couples, TimeProvider timeProvider)
 {
     private const string IsListed = "isListed";
     private const string SharesList = "sharesList";
     private const string Picture = "picture";
     private const int Attempts = 5;
 
-    /// <summary>Connects two people after one accepted the other's app invitation. Nothing else may call this.</summary>
-    /// <remarks>No route leads here, so a phone can't make a friend without an invitation.</remarks>
+    /// <summary>Connects two people without an invitation, which only a test may do.</summary>
+    /// <remarks>
+    /// No route leads here, so a phone can't make a friend without an invitation. An accepted invitation uses
+    /// <see cref="PrepareConnectionAsync"/>, because the friendship and the group must be saved together.
+    /// </remarks>
     /// <param name="sender">Who sent the invitation.</param>
     /// <param name="recipient">Who accepted it.</param>
     /// <param name="cancellationToken">Stops waiting. They may still have been connected.</param>
@@ -37,16 +42,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             var friendshipId = Guid.NewGuid();
             try
             {
-                await WriteAsync(
-                    [
-                        table.PutNew(friendKey, Person(friendshipId, recipient.AccountId, recipient.DisplayName)),
-                        table.PutNew(
-                            TableKeys.Friend(recipient.AccountId, sender.AccountId),
-                            Person(friendshipId, sender.AccountId, sender.DisplayName)),
-                        table.RequireAbsent(TableKeys.Block(sender.AccountId, recipient.AccountId)),
-                        table.RequireAbsent(TableKeys.Block(recipient.AccountId, sender.AccountId)),
-                    ],
-                    cancellationToken);
+                await WriteAsync(ConnectionSteps(sender, recipient, friendshipId), cancellationToken);
                 return new ConnectResult.Friends(friendshipId);
             }
             catch (TransactionCanceledException)
@@ -77,6 +73,57 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
 
             await Task.Delay(TimeSpan.FromMilliseconds(20 * attempt), timeProvider, cancellationToken);
         }
+    }
+
+    /// <summary>Prepares the friendship that an accepted invitation makes. Only the invitations may call this.</summary>
+    /// <param name="sender">Who sent the invitation.</param>
+    /// <param name="recipient">Who accepted it.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>
+    /// Steps for the transaction that accepts the invitation. An existing friendship stays as it is. Null when one of the two
+    /// blocked the other.
+    /// </returns>
+    public async Task<List<TransactWriteItem>?> PrepareConnectionAsync(
+        Caller sender, Caller recipient, CancellationToken cancellationToken)
+    {
+        if (await HasBlockAsync(sender.AccountId, recipient.AccountId, cancellationToken))
+        {
+            return null;
+        }
+
+        var friendKey = TableKeys.Friend(sender.AccountId, recipient.AccountId);
+        return Table.Find(await table.ReadAllAsync([friendKey], cancellationToken), friendKey) is null
+            ? ConnectionSteps(sender, recipient, Guid.NewGuid())
+            : [table.Require(friendKey, $"attribute_exists({TableKeys.Partition})"), .. NoBlockSteps(sender.AccountId, recipient.AccountId)];
+    }
+
+    /// <summary>Reads whether one of two people blocked the other.</summary>
+    /// <param name="accountId">One person.</param>
+    /// <param name="otherId">The other person.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>True when there is a block in either direction.</returns>
+    public async Task<bool> HasBlockAsync(string accountId, string otherId, CancellationToken cancellationToken) =>
+        (await table.ReadAllAsync([TableKeys.Block(accountId, otherId), TableKeys.Block(otherId, accountId)], cancellationToken)).Count > 0;
+
+    /// <summary>Prepares checks that stop a transaction when one of two people blocked the other.</summary>
+    /// <param name="accountId">One person.</param>
+    /// <param name="otherId">The other person.</param>
+    /// <returns>Steps of a transaction.</returns>
+    public IReadOnlyList<TransactWriteItem> NoBlockSteps(string accountId, string otherId) =>
+        [table.RequireAbsent(TableKeys.Block(accountId, otherId)), table.RequireAbsent(TableKeys.Block(otherId, accountId))];
+
+    /// <summary>Finds the account behind a friend, or behind somebody in a friend's list whom the caller may see now.</summary>
+    /// <param name="caller">The signed-in person.</param>
+    /// <param name="friendshipId">The caller's friendship with the friend.</param>
+    /// <param name="personId">The person in that friend's list, or null for the friend.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The person, whose account no answer may contain, or null when the caller may not see them.</returns>
+    public async Task<Caller?> FindAccountAsync(Caller caller, Guid friendshipId, Guid? personId, CancellationToken cancellationToken)
+    {
+        var person = personId is { } id
+            ? FindById((await ReadVisibleAsync(caller, friendshipId, cancellationToken))?.People ?? [], id)
+            : FindById(await QueryFriendsAsync(caller.AccountId, cancellationToken), friendshipId);
+        return person is null ? null : new Caller(ReadAccount(person), ReadName(person));
     }
 
     /// <summary>Lists the caller's friends. An opt-out doesn't hide anybody from a direct friend.</summary>
@@ -177,7 +224,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             ? Listed(item, await ReadPicturesAsync([item], cancellationToken))
             : null;
 
-    /// <summary>Blocks a friend, or somebody in a friend's list. This ends a friendship and prevents a new one.</summary>
+    /// <summary>Blocks a friend, or somebody in a friend's list. This ends a friendship and a couple, and prevents a new friendship.</summary>
     /// <param name="caller">The signed-in person.</param>
     /// <param name="personId">The friendship, or the person in the friend's list.</param>
     /// <param name="throughFriendshipId">The friend in whose list the person was found, or null for a friend.</param>
@@ -195,6 +242,9 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             }
 
             var other = ReadAccount(person);
+
+            // Before the block, because a retry stops early once the block is there.
+            await couples.SeparateAsync(caller.AccountId, other, cancellationToken);
             await WriteAsync(
                 [
                     table.Put(TableKeys.Block(caller.AccountId, other), Person(personId, other, ReadName(person))),
@@ -278,6 +328,15 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
 
     private static Dictionary<string, AttributeValue>? FindById(IReadOnlyList<Dictionary<string, AttributeValue>> people, Guid personId) =>
         people.FirstOrDefault(person => ReadId(person) == personId);
+
+    private List<TransactWriteItem> ConnectionSteps(Caller sender, Caller recipient, Guid friendshipId) =>
+    [
+        table.PutNew(
+            TableKeys.Friend(sender.AccountId, recipient.AccountId), Person(friendshipId, recipient.AccountId, recipient.DisplayName)),
+        table.PutNew(
+            TableKeys.Friend(recipient.AccountId, sender.AccountId), Person(friendshipId, sender.AccountId, sender.DisplayName)),
+        .. NoBlockSteps(sender.AccountId, recipient.AccountId),
+    ];
 
     private TransactWriteItem DeleteFriendship(string accountId, string otherId, Guid friendshipId)
     {

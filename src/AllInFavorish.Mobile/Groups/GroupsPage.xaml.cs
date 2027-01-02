@@ -1,4 +1,6 @@
 using AllInFavorish.Core.Groups;
+using AllInFavorish.Mobile.Invitations;
+using AllInFavorish.Mobile.Partners;
 using AllInFavorish.Mobile.Shortcuts;
 
 namespace AllInFavorish.Mobile.Groups;
@@ -35,6 +37,32 @@ public partial class GroupsPage : ContentPage
         if (sender is BindableObject { BindingContext: GroupItemViewModel item })
         {
             _viewModel.SwitchCommand.Execute(item);
+        }
+    }
+
+    private async void OnInvitationsClicked(object? sender, EventArgs e) => await InvitationsPage.OpenAsync();
+
+    private async void OnInviteClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupItemViewModel item })
+        {
+            await InvitePage.OpenAsync(item.Group);
+        }
+    }
+
+    private async void OnSettingsClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupItemViewModel item })
+        {
+            await GroupSettingsPage.OpenAsync(item.Group);
+        }
+    }
+
+    private async void OnPartnerClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: GroupItemViewModel item })
+        {
+            await PartnerPage.OpenAsync(item.Group);
         }
     }
 

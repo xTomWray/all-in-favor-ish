@@ -136,7 +136,7 @@ public sealed class OwnPlanTests : IAsyncLifetime
         await RunAsync("PRAGMA user_version = 99;");
         await Assert.ThrowsAsync<InvalidOperationException>(OpenAsync);
 
-        await RunAsync("PRAGMA user_version = 3;");
+        await RunAsync("PRAGMA user_version = 4;");
         _store = await OpenAsync();
 
         Assert.Single(_store.List());

@@ -2,12 +2,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Contracts.Shortcuts;
 
 namespace AllInFavorish.Api.Development;
 
 /// <summary>A group that the local database starts with.</summary>
-internal sealed record TestGroup(Guid GroupId, string Name, string OwnerId, IReadOnlyList<string> MemberIds);
+internal sealed record TestGroup(Guid GroupId, string Name, string OwnerId, IReadOnlyList<string> MemberIds, AppInvitePolicy AppInvites);
 
 /// <summary>The invented people of one demo file, and how they know each other at first.</summary>
 /// <param name="Profile">The file's profile name.</param>
@@ -84,7 +85,11 @@ internal sealed record TestPeople(IReadOnlyDictionary<string, Caller> People, IR
             file.RootElement.GetProperty("users").EnumerateArray().Where(user => user.TryGetProperty("picture", out _))
                 .ToDictionary(user => Text(user, "id"), user => Text(user, "picture"), StringComparer.Ordinal),
             [.. state.GetProperty("groups").EnumerateArray().Select(group => new TestGroup(
-                StableId(profile, Text(group, "id")), Text(group, "name"), Text(group, "ownerId"), Texts(group.GetProperty("memberIds"))))],
+                StableId(profile, Text(group, "id")),
+                Text(group, "name"),
+                Text(group, "ownerId"),
+                Texts(group.GetProperty("memberIds")),
+                Text(group, "appInvitePolicy") == "all_members" ? AppInvitePolicy.AllMembers : AppInvitePolicy.OwnerOnly))],
             Pairs(state.GetProperty("undirectedFriendships")),
             Texts(state.GetProperty("friendDiscoveryOptOut")),
             state.TryGetProperty("privateFriendsLists", out var lists) ? Texts(lists) : [],

@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Contracts.Groups;
+using AllInFavorish.Contracts.Invitations;
+using AllInFavorish.Local.Invitations;
+using AllInFavorish.Local.Partners;
 
 namespace AllInFavorish.Api.Tests;
 
@@ -26,11 +29,21 @@ public sealed class DemoResetTests(LocalServer server)
         Assert.Equal(24, friends.Count);
         Assert.Equal(8, groups.Count);
 
+        // Alex's couple comes from the file, like the others in Alex's groups.
+        var partners = new PartnerClient(alex);
+        var before = await CountCouplesAsync();
+        Assert.True(before.Total > 0 && before.HasOwn);
+        await partners.EndAsync(Token);
+        Assert.False((await CountCouplesAsync()).HasOwn);
+
         // Alex removes one friend and blocks another. Blair makes a group, and the other demo set makes one too.
         using var removed = await alex.DeleteAsync(new Uri($"/v1/friends/{friends[0].FriendshipId}", UriKind.Relative), Token);
         using var blocked = await alex.PutAsJsonAsync($"/v1/blocks/{friends[1].FriendshipId}", new BlockRequest(null), Token);
         Assert.True(removed.IsSuccessStatusCode && blocked.IsSuccessStatusCode);
         await CreateAsync(blair, "Only until the reset");
+        var invitation = await new InvitationClient(blair).CreateAsync(
+            Guid.NewGuid(), new CreateInvitationRequest(GroupId: null, "Somebody", FriendshipId: null, PersonId: null), Token);
+        Assert.NotNull(await new InvitationClient(sam).OpenAsync(invitation.Code, Token));
         await CreateAsync(sam, "Stays after the reset");
         Assert.Equal(22, (await alex.GetFromJsonAsync<FriendList>(Friends, Token))!.Friends.Count);
 
@@ -39,9 +52,24 @@ public sealed class DemoResetTests(LocalServer server)
         Assert.Equal(HttpStatusCode.NoContent, answer.StatusCode);
         Assert.Equal(friends, (await alex.GetFromJsonAsync<FriendList>(Friends, Token))!.Friends);
         Assert.Equal(groups, (await alex.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups);
+        Assert.Equal(before, await CountCouplesAsync());
         Assert.Empty((await alex.GetFromJsonAsync<BlockList>(Blocks, Token))!.Blocked);
         Assert.DoesNotContain((await blair.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups, group => group.Name == "Only until the reset");
+        Assert.Null(await new InvitationClient(sam).OpenAsync(invitation.Code, Token));
         Assert.Contains((await sam.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups, group => group.Name == "Stays after the reset");
+
+        async Task<(int Total, bool HasOwn)> CountCouplesAsync()
+        {
+            var (total, hasOwn) = (0, false);
+            foreach (var group in groups)
+            {
+                var found = (await partners.FindAsync(group.GroupId, Token))!;
+                total += found.Members.Count(member => member.PartnerId is not null);
+                hasOwn = found.IsConfirmed;
+            }
+
+            return (total, hasOwn);
+        }
     }
 
     [Fact]
