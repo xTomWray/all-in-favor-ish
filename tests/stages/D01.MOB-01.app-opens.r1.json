@@ -1,0 +1,18 @@
+{
+  "stage": "D01.MOB-01.app-opens",
+  "revision": 1,
+  "issue": 6,
+  "expected": "The app opens on the agenda, and a card opens its event.",
+  "scenarios": [
+    "H21"
+  ],
+  "confirmed": "2027-01-01T08:10:04Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/6",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "open-event"
+  ],
+  "provenBy": "Tapping a card did nothing. The flow caught it, because the event never opened.",
+  "gap": "A real phone.",
+  "blocked": ""
+}
