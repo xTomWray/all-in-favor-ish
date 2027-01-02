@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Contracts.Groups;
+using AllInFavorish.Contracts.Invitations;
+using AllInFavorish.Local.Invitations;
 
 namespace AllInFavorish.Api.Tests;
 
@@ -31,6 +33,9 @@ public sealed class DemoResetTests(LocalServer server)
         using var blocked = await alex.PutAsJsonAsync($"/v1/blocks/{friends[1].FriendshipId}", new BlockRequest(null), Token);
         Assert.True(removed.IsSuccessStatusCode && blocked.IsSuccessStatusCode);
         await CreateAsync(blair, "Only until the reset");
+        var invitation = await new InvitationClient(blair).CreateAsync(
+            Guid.NewGuid(), new CreateInvitationRequest(GroupId: null, "Somebody", FriendshipId: null, PersonId: null), Token);
+        Assert.NotNull(await new InvitationClient(sam).OpenAsync(invitation.Code, Token));
         await CreateAsync(sam, "Stays after the reset");
         Assert.Equal(22, (await alex.GetFromJsonAsync<FriendList>(Friends, Token))!.Friends.Count);
 
@@ -41,6 +46,7 @@ public sealed class DemoResetTests(LocalServer server)
         Assert.Equal(groups, (await alex.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups);
         Assert.Empty((await alex.GetFromJsonAsync<BlockList>(Blocks, Token))!.Blocked);
         Assert.DoesNotContain((await blair.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups, group => group.Name == "Only until the reset");
+        Assert.Null(await new InvitationClient(sam).OpenAsync(invitation.Code, Token));
         Assert.Contains((await sam.GetFromJsonAsync<GroupList>(Groups, Token))!.Groups, group => group.Name == "Stays after the reset");
     }
 

@@ -1,0 +1,153 @@
+appId: com.example.allinfavorish
+name: invitations
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000
+- runFlow: shared/back.yaml
+
+# Taylor may offer Weekend Crew, because its owner lets every member do it. The form starts with that group.
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: group-[0-9a-f]+-invite
+- tapOn:
+    id: group-[0-9a-f]+-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-name
+    timeout: 30000
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: invite-name
+      TEXT: Morgan
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: invite-create
+- tapOn:
+    id: invite-create
+
+# The preview says what accepting does, before anything is sent.
+- extendedWaitUntil:
+    visible:
+      id: share-outcome
+      text: You become friends, and Morgan can join .Weekend Crew.. You confirm first that the right person accepted.
+    timeout: 30000
+- copyTextFrom:
+    id: share-message
+- evalScript: ${output.code = maestro.copiedText.match(/invite\/([A-Za-z0-9_-]{43})/)[1]}
+- runFlow: shared/back-to-groups.yaml
+
+# Morgan pastes the code. Join is checked at first, and stays cleared when Morgan opens the same invitation again.
+- runFlow:
+    file: shared/use-as.yaml
+    env:
+      NAME: Morgan Reed
+- extendedWaitUntil:
+    visible:
+      text: You.re not in a group yet
+    timeout: 30000
+- tapOn:
+    text: Invitations
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: invitations-paste
+      TEXT: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: invitations-open
+- extendedWaitUntil:
+    visible:
+      text: Taylor North invited you
+    timeout: 30000
+- assertVisible:
+    id: invitation-join
+    checked: true
+- tapOn:
+    id: invitation-join
+- assertVisible:
+    id: invitation-join
+    checked: false
+- tapOn:
+    id: invitation-later
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: invitations-paste
+      TEXT: ${output.code}
+- hideKeyboard
+- tapOn:
+    id: invitations-open
+- extendedWaitUntil:
+    visible:
+      id: invitation-join
+      checked: false
+    timeout: 30000
+
+# Morgan changes their mind and joins. Nothing happens until Taylor confirms who accepted.
+- tapOn:
+    id: invitation-join
+- tapOn:
+    id: invitation-accept
+- extendedWaitUntil:
+    visible:
+      id: invitation-result
+      text: You accepted. Once Taylor North confirms.*Weekend Crew.*
+    timeout: 30000
+- tapOn:
+    id: invitation-done
+- runFlow: shared/back-to-groups.yaml
+- assertVisible:
+    text: You.re not in a group yet
+- runFlow:
+    file: shared/use-as.yaml
+    env:
+      NAME: Taylor North
+- tapOn:
+    text: Invitations
+- extendedWaitUntil:
+    visible:
+      id: sent-Morgan-detail
+      text: Morgan Reed accepted and wants to join .Weekend Crew.. Is this the right person\?
+    timeout: 30000
+- tapOn:
+    id: sent-Morgan-confirm
+- extendedWaitUntil:
+    visible:
+      text: No open invitations
+    timeout: 30000
+- runFlow: shared/back-to-groups.yaml
+- scrollUntilVisible:
+    element:
+      text: Morgan Reed
+    timeout: 30000
+
+# The other flows expect the friends and groups of the start.
+- tapOn:
+    text: Agenda
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000

@@ -13,6 +13,9 @@ namespace AllInFavorish.Api.Storage;
 /// <item><term><c>ACCOUNT#account</c> / <c>FRIEND#other</c></term><description>One side of a friendship. Both sides are written together.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>BLOCK#other</c></term><description>Somebody whom this person blocked.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>SETTINGS</c></term><description>What the person changed from the defaults.</description></item>
+/// <item><term><c>INVITATION#id</c> / <c>META</c></term><description>An invitation to the app. Every check starts here.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>SENT#id</c></term><description>Finds the invitations that a person sent.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>RECEIVED#id</c></term><description>Finds the invitations for a person. Never proves that one is.</description></item>
 /// </list>
 /// </remarks>
 internal static class TableKeys
@@ -34,6 +37,12 @@ internal static class TableKeys
 
     /// <summary>The start of the sort key of every block.</summary>
     public const string BlockPrefix = "BLOCK#";
+
+    /// <summary>The start of the sort key that points to an invitation which the person sent.</summary>
+    public const string SentPrefix = "SENT#";
+
+    /// <summary>The start of the sort key that points to an invitation for the person.</summary>
+    public const string ReceivedPrefix = "RECEIVED#";
 
     /// <summary>Gets the key of a group.</summary>
     public static Dictionary<string, AttributeValue> Group(Guid groupId) => Key(GroupPartition(groupId), "META");
@@ -67,6 +76,17 @@ internal static class TableKeys
 
     /// <summary>Gets the start of the sort key of every shortcut that a member saved.</summary>
     public static string ShortcutPrefix(Guid membershipId) => $"SHORTCUT#{membershipId:N}#";
+
+    /// <summary>Gets the key of an invitation.</summary>
+    public static Dictionary<string, AttributeValue> Invitation(Guid invitationId) => Key($"INVITATION#{invitationId:N}", "META");
+
+    /// <summary>Gets the key of the item that lists an invitation under its sender.</summary>
+    public static Dictionary<string, AttributeValue> Sent(string accountId, Guid invitationId) =>
+        Key(AccountPartition(accountId), $"{SentPrefix}{invitationId:N}");
+
+    /// <summary>Gets the key of the item that lists an invitation under its recipient.</summary>
+    public static Dictionary<string, AttributeValue> Received(string accountId, Guid invitationId) =>
+        Key(AccountPartition(accountId), $"{ReceivedPrefix}{invitationId:N}");
 
     /// <summary>Gets the partition of a group.</summary>
     public static string GroupPartition(Guid groupId) => $"{GroupPrefix}{groupId:N}";

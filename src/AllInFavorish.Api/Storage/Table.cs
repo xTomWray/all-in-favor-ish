@@ -73,6 +73,44 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
         },
     };
 
+    /// <summary>Prepares a check that stops a transaction unless an item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="condition">A DynamoDB condition. Write <c>#status</c> for the value named status, which is a reserved word.</param>
+    /// <param name="values">The condition's values, or null when it has none.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Require(
+        Dictionary<string, AttributeValue> key, string condition, Dictionary<string, AttributeValue>? values = null) => new()
+        {
+            ConditionCheck = new ConditionCheck
+            {
+                TableName = _table,
+                Key = key,
+                ConditionExpression = condition,
+                ExpressionAttributeNames = NamesIn(condition),
+                ExpressionAttributeValues = values,
+            },
+        };
+
+    /// <summary>Prepares a change of an item, which stops a transaction unless the item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="change">A DynamoDB update expression.</param>
+    /// <param name="condition">A DynamoDB condition.</param>
+    /// <param name="values">The values of both.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Update(
+        Dictionary<string, AttributeValue> key, string change, string condition, Dictionary<string, AttributeValue> values) => new()
+        {
+            Update = new Update
+            {
+                TableName = _table,
+                Key = key,
+                UpdateExpression = change,
+                ConditionExpression = condition,
+                ExpressionAttributeNames = NamesIn(change + condition),
+                ExpressionAttributeValues = values,
+            },
+        };
+
     /// <summary>Saves an item in place of any earlier one.</summary>
     /// <param name="key">The item's key.</param>
     /// <param name="values">Everything but the key.</param>
@@ -174,6 +212,10 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
 
         return found;
     }
+
+    // DynamoDB refuses a name that the expression doesn't use.
+    private static Dictionary<string, string>? NamesIn(string expression) =>
+        expression.Contains("#status", StringComparison.Ordinal) ? new() { ["#status"] = "status" } : null;
 
     private static Dictionary<string, AttributeValue> Merge(
         Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)

@@ -1,12 +1,13 @@
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
+using AllInFavorish.Core.Invitations;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Core.Shortcuts;
 
 namespace AllInFavorish.Core.Events;
 
 /// <summary>A session without an account, so every screen is empty.</summary>
-public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSession, IShortcutSession
+public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession
 {
     /// <inheritdoc/>
     public Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken) => Task.FromResult<RsvpRepository?>(null);
@@ -19,4 +20,7 @@ public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSe
 
     /// <inheritdoc/>
     public Task<IShortcutService?> OpenShortcutsAsync(CancellationToken cancellationToken) => Task.FromResult<IShortcutService?>(null);
+
+    /// <inheritdoc/>
+    public Task<IInvitationService?> OpenInvitationsAsync(CancellationToken cancellationToken) => Task.FromResult<IInvitationService?>(null);
 }

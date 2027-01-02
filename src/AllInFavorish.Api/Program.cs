@@ -1,6 +1,7 @@
 using AllInFavorish.Api.Friends;
 using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Invitations;
 using AllInFavorish.Api.Shortcuts;
 using AllInFavorish.Api.Storage;
 using Amazon.DynamoDBv2;
@@ -22,7 +23,9 @@ builder.Services.Configure<TableOptions>(builder.Configuration.GetSection(TableO
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Table>();
 builder.Services.AddSingleton<GroupStore>();
+builder.Services.AddSingleton<GroupInviteRules>();
 builder.Services.AddSingleton<FriendStore>();
+builder.Services.AddSingleton<InvitationStore>();
 builder.Services.AddSingleton<ShortcutStore>();
 
 // A developer's computer, and nothing else, gets invented people and a local database. Release builds lack the code.
@@ -48,8 +51,10 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGroups();
+app.MapGroupSettings();
 app.MapFriends();
 app.MapShortcuts();
+app.MapInvitations();
 if (isLocal)
 {
     app.MapOpenApi();

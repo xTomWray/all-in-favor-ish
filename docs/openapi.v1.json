@@ -166,6 +166,135 @@
         }
       }
     },
+    "/v1/groups/{groupId}/settings": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Shows who may offer a group with an invitation to the app.",
+        "operationId": "GetGroupSettings",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Saves who may offer a group with an invitation to the app.",
+        "description": "Only the owner can do this. The choice also counts for invitations that were sent before and not accepted yet.\nInvitations to single events don't follow it.",
+        "operationId": "SaveGroupSettings",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The choice.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/friends": {
       "get": {
         "tags": [
@@ -818,10 +947,415 @@
           }
         }
       }
+    },
+    "/v1/invitations": {
+      "get": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Lists the signed-in person's unfinished invitations.",
+        "operationId": "ListInvitations",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/groups": {
+      "get": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Lists the groups that the signed-in person may offer with an invitation.",
+        "operationId": "ListInvitationGroups",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/{invitationId}": {
+      "put": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Invites one person, with at most one group.",
+        "description": "Choose a new invitationId for a new invitation. Sending the same request again returns the same invitation. It works\nfor seven days and for one person. The answer is 403 when the signed-in person may not offer the group, 404 when they\ncan't see the invited person, and 409 when an unfinished invitation for the same person and group exists or the\nidentifier was used for another one.",
+        "operationId": "CreateInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Whom to invite, and the group to offer.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentInvitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Withdraws an invitation that the signed-in person sent, or refuses whoever accepted it.",
+        "description": "Nothing happens when it was finished already. The answer is the same when there is no such invitation.",
+        "operationId": "WithdrawInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/invitations/open": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Shows the invitation behind a link. This changes nothing.",
+        "description": "The answer is 404, without a reason, when it is unknown, expired, withdrawn, used by somebody else, sent by the\nsigned-in person, or for another account.",
+        "operationId": "OpenInvitation",
+        "requestBody": {
+          "description": "The code from the link.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedInvitation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/{invitationId}/accept": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Accepts an invitation.",
+        "description": "The two become friends, and the recipient joins exactly the offered group if they want to. Both happen together. When\nthe invitation was for somebody new, the status is waiting, and nothing else changes until the sender confirms. A\nretry returns the first answer, even with another choice. The answer is 409, and nothing changes, when joinGroup is\ntrue and the group can't be joined. The recipient can then accept again without it.",
+        "operationId": "AcceptInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The code and the recipient's choice.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivedInvitation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invitations/{invitationId}/confirm": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Confirms that the right person accepted an invitation for somebody new.",
+        "description": "Only the sender can do this. It makes the two friends, and lets the person join the group if they wanted to. The answer\nis 409 when that group can't be joined any more. The person then decides whether to be friends without it.",
+        "operationId": "ConfirmInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "description": "The invitation.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptInvitationRequest": {
+        "required": [
+          "code",
+          "joinGroup"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The secret from the link. It can be null when the invitation was sent to the signed-in person's account."
+          },
+          "joinGroup": {
+            "type": "boolean",
+            "description": "True only when a group was offered and Join is still checked."
+          }
+        },
+        "description": "Accepts an invitation with the recipient's choice. The first accepted choice is final."
+      },
+      "AppInvitePolicy": {
+        "enum": [
+          "ownerOnly",
+          "allMembers"
+        ],
+        "description": "Who may offer a group together with an invitation to the app."
+      },
       "BlockedPerson": {
         "required": [
           "personId",
@@ -892,6 +1426,49 @@
           }
         },
         "description": "Asks for a new private group that the signed-in person owns."
+      },
+      "CreateInvitationRequest": {
+        "required": [
+          "groupId",
+          "newPersonName",
+          "friendshipId",
+          "personId"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The one group to offer, or null for no group. It can't be changed afterwards.",
+            "format": "uuid"
+          },
+          "newPersonName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the sender calls somebody new, up to 50 characters. Only the sender sees it. Null when FriendshipId\nsays who it is."
+          },
+          "friendshipId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The friend to invite into a group, or the friend in whose list the person is. Null for somebody new.",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The person in that friend's list, or null for the friend.",
+            "format": "uuid"
+          }
+        },
+        "description": "Asks for an invitation to one person: a friend, somebody in a friend's list, or somebody new."
       },
       "FriendList": {
         "required": [
@@ -1041,6 +1618,19 @@
         ],
         "description": "What a person may do in a group."
       },
+      "GroupSettings": {
+        "required": [
+          "appInvites"
+        ],
+        "type": "object",
+        "properties": {
+          "appInvites": {
+            "description": "Who may offer the group with an invitation to the app. Each group has its own choice.",
+            "$ref": "#/components/schemas/AppInvitePolicy"
+          }
+        },
+        "description": "What a group's owner decides for the group."
+      },
       "GroupShortcuts": {
         "required": [
           "members",
@@ -1154,6 +1744,38 @@
           }
         }
       },
+      "InvitationList": {
+        "required": [
+          "sent",
+          "received"
+        ],
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentInvitation"
+            },
+            "description": "What they sent, newest first."
+          },
+          "received": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReceivedInvitation"
+            },
+            "description": "What was sent to them, and what they accepted and the sender hasn't confirmed, newest first."
+          }
+        },
+        "description": "The signed-in person's unfinished invitations. Expired and accepted ones are left out."
+      },
+      "InvitationStatus": {
+        "enum": [
+          "open",
+          "waiting",
+          "accepted"
+        ],
+        "description": "How far an invitation has come."
+      },
       "ListedPerson": {
         "required": [
           "personId",
@@ -1172,6 +1794,37 @@
           }
         },
         "description": "A friend of a friend, as far as the signed-in person may see them."
+      },
+      "OfferedGroup": {
+        "required": [
+          "name",
+          "isAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The group's name."
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "description": "Whether it can be joined now. False when the sender has left it or may not offer it any more, or when it is gone."
+          }
+        },
+        "description": "The group that an invitation offers."
+      },
+      "OpenInvitationRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The secret from the link. It is sent here and not in an address, which logs would keep."
+          }
+        },
+        "description": "Asks to look at an invitation that arrived as a link."
       },
       "ProblemDetails": {
         "type": "object",
@@ -1211,6 +1864,58 @@
           }
         }
       },
+      "ReceivedInvitation": {
+        "required": [
+          "invitationId",
+          "senderName",
+          "group",
+          "status",
+          "joinsGroup",
+          "expiresAt",
+          "needsConfirmation"
+        ],
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "description": "Identifies the invitation. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "senderName": {
+            "type": "string",
+            "description": "Who sent it."
+          },
+          "group": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The offered group, or null when it is an invitation to be friends only.",
+                "$ref": "#/components/schemas/OfferedGroup"
+              }
+            ]
+          },
+          "status": {
+            "description": "How far it has come.",
+            "$ref": "#/components/schemas/InvitationStatus"
+          },
+          "joinsGroup": {
+            "type": "boolean",
+            "description": "Whether the recipient chose to join the group. False until they accept."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When it stops working.",
+            "format": "date-time"
+          },
+          "needsConfirmation": {
+            "type": "boolean",
+            "description": "Whether the sender has to confirm the recipient after they accept."
+          }
+        },
+        "description": "An invitation, as its recipient sees it. Looking at it changes nothing."
+      },
       "SaveShortcutRequest": {
         "required": [
           "name",
@@ -1232,6 +1937,67 @@
           }
         },
         "description": "A shortcut's complete content. It replaces any earlier one."
+      },
+      "SentInvitation": {
+        "required": [
+          "invitationId",
+          "recipientName",
+          "groupName",
+          "status",
+          "acceptedBy",
+          "joinsGroup",
+          "code",
+          "expiresAt",
+          "needsConfirmation"
+        ],
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "description": "Identifies the invitation. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "recipientName": {
+            "type": "string",
+            "description": "Whom the sender invited."
+          },
+          "groupName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The offered group, or null."
+          },
+          "status": {
+            "description": "How far it has come.",
+            "$ref": "#/components/schemas/InvitationStatus"
+          },
+          "acceptedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The display name of whoever accepted it, or null."
+          },
+          "joinsGroup": {
+            "type": "boolean",
+            "description": "Whether that person wants to join the group."
+          },
+          "code": {
+            "type": "string",
+            "description": "The secret that the link carries. It is the same each time, so two messages lead to one invitation."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When it stops working.",
+            "format": "date-time"
+          },
+          "needsConfirmation": {
+            "type": "boolean",
+            "description": "Whether the sender has to confirm the person who accepts it."
+          }
+        },
+        "description": "An invitation, as its sender sees it."
       },
       "Shortcut": {
         "required": [
@@ -1293,6 +2059,9 @@
     },
     {
       "name": "Shortcuts"
+    },
+    {
+      "name": "Invitations"
     }
   ]
 }

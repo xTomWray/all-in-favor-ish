@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:invitations="clr-namespace:AllInFavorish.Core.Invitations;assembly=AllInFavorish.Core"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Invitations;assembly=AllInFavorish.Contracts"
+             x:Class="AllInFavorish.Mobile.Invitations.InvitePage"
+             x:DataType="invitations:InviteViewModel"
+             SafeAreaEdges="All"
+             Title="Invite somebody">
+
+    <!-- The page's SafeAreaEdges make room for the keyboard. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="20"
+                             Spacing="8">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="invite-state"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="invite-retry"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout IsVisible="{Binding IsReady}"
+                                 Spacing="8">
+                <Label Style="{StaticResource QuietText}"
+                       Text="Whom do you want to invite?"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Picker AutomationId="invite-person"
+                        FontFamily="Figtree"
+                        FontSize="16"
+                        ItemDisplayBinding="{Binding Name, x:DataType=invitations:InvitedPerson}"
+                        ItemsSource="{Binding People}"
+                        MinimumHeightRequest="48"
+                        SelectedItem="{Binding Person}"
+                        SemanticProperties.Description="Whom do you want to invite?"
+                        TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                <VerticalStackLayout IsVisible="{Binding NeedsName}"
+                                     Spacing="8">
+                    <Label Margin="0,8,0,0"
+                           Style="{StaticResource QuietText}"
+                           Text="What do you call them? Only you see this."
+                           AutomationProperties.IsInAccessibleTree="False" />
+                    <Entry AutomationId="invite-name"
+                           FontFamily="Figtree"
+                           FontSize="16"
+                           MaxLength="{x:Static contracts:CreateInvitationRequest.MaxNameLength}"
+                           MinimumHeightRequest="48"
+                           Placeholder="Morgan from work"
+                           PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
+                           ReturnType="Done"
+                           SemanticProperties.Description="Name of the person"
+                           Text="{Binding NewName}"
+                           TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                </VerticalStackLayout>
+                <Label Margin="0,8,0,0"
+                       Style="{StaticResource QuietText}"
+                       Text="Which group can they join?"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Picker AutomationId="invite-group"
+                        FontFamily="Figtree"
+                        FontSize="16"
+                        ItemDisplayBinding="{Binding Name, x:DataType=invitations:GroupChoice}"
+                        ItemsSource="{Binding Groups}"
+                        MinimumHeightRequest="48"
+                        SelectedItem="{Binding Group}"
+                        SemanticProperties.Description="Which group can they join?"
+                        TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                <Label AutomationId="invite-group-note"
+                       IsVisible="{Binding HasGroupNote}"
+                       Style="{StaticResource QuietText}"
+                       Text="{Binding GroupNote}" />
+                <Label AutomationId="invite-error"
+                       IsVisible="{Binding HasError}"
+                       Text="{Binding ErrorText}" />
+                <Button AutomationId="invite-create"
+                        Margin="0,16,0,0"
+                        Command="{Binding CreateCommand}"
+                        Text="Make invitation" />
+                <Label HorizontalTextAlignment="Center"
+                       Style="{StaticResource QuietText}"
+                       Text="You see the message before you send it." />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

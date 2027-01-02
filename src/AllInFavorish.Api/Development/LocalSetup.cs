@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Groups;
 using Amazon.DynamoDBv2;
@@ -71,6 +72,13 @@ internal sealed class LocalSetup(
                 {
                     var friend = TableKeys.AccountPartition(sort[TableKeys.FriendPrefix.Length..]);
                     keys.Add((friend, TableKeys.FriendPrefix + partition[TableKeys.AccountPartition(string.Empty).Length..]));
+                }
+                else if (sort.StartsWith(TableKeys.SentPrefix, StringComparison.Ordinal)
+                    || sort.StartsWith(TableKeys.ReceivedPrefix, StringComparison.Ordinal))
+                {
+                    // An item elsewhere that points to it does no harm, because every read starts at the invitation.
+                    var invitation = TableKeys.Invitation(Guid.ParseExact(sort[(sort.IndexOf('#', StringComparison.Ordinal) + 1)..], "N"));
+                    keys.Add((invitation[TableKeys.Partition].S, invitation[TableKeys.Sort].S));
                 }
             }
         }
@@ -199,6 +207,29 @@ internal sealed class LocalSetup(
         }
 
         await AddNewAsync(client, items, cancellationToken);
+        await AddPolicyAsync(client, group, cancellationToken);
+    }
+
+    // A database from before invitations has the group without this choice. One that the owner made since stays.
+    private async Task AddPolicyAsync(IAmazonDynamoDB client, TestGroup group, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await client.UpdateItemAsync(
+                new UpdateItemRequest
+                {
+                    TableName = table.Value.Name,
+                    Key = TableKeys.Group(group.GroupId),
+                    UpdateExpression = $"SET {GroupInviteRules.Policy} = :policy",
+                    ConditionExpression = $"attribute_exists({TableKeys.Partition}) AND attribute_not_exists({GroupInviteRules.Policy})",
+                    ExpressionAttributeValues = new() { [":policy"] = new(group.AppInvites.ToString()) },
+                },
+                cancellationToken);
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            // There is a choice already, or the group is gone.
+        }
     }
 
     private static AttributeValue LongAgo() => new(DateTimeOffset.UnixEpoch.ToString("O", CultureInfo.InvariantCulture));
