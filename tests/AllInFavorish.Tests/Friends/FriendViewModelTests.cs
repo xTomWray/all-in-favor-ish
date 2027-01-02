@@ -50,6 +50,30 @@ public sealed class FriendViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Events_ShowTheNextThreeUntilAskedForAll()
+    {
+        _service.Events =
+        [
+            Event("One", 5, 20), Event("Two", 6, 20), Event("Three", 7, 20), Event("Four", 8, 20), Event("Five", 9, 20),
+        ];
+
+        await _viewModel.ActivateAsync();
+
+        Assert.Equal(["One", "Two", "Three"], _viewModel.Events.Select(item => item.Title));
+        Assert.True(_viewModel.HasMoreEvents);
+        Assert.Equal("Show all 5", _viewModel.AllEventsText);
+
+        _viewModel.ShowAllEventsCommand.Execute(null);
+        Assert.Equal(5, _viewModel.Events.Count);
+        Assert.False(_viewModel.HasMoreEvents);
+
+        // Coming back from an event doesn't fold the list again.
+        await _viewModel.ActivateAsync();
+        Assert.Equal(5, _viewModel.Events.Count);
+        Assert.False(_viewModel.HasMoreEvents);
+    }
+
+    [Fact]
     public async Task Events_AreNotCalledEmptyWhenThePhoneCannotTell()
     {
         await _viewModel.ActivateAsync();

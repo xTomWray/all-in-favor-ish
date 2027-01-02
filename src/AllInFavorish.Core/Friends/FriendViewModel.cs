@@ -14,13 +14,20 @@ namespace AllInFavorish.Core.Friends;
 public sealed partial class FriendViewModel(IFriendSession session, ISharedEvents events, TimeProvider timeProvider)
     : ObservableObject, IDisposable
 {
+    // A long list would push the groups and the friends off the screen.
+    private const int FirstEvents = 3;
+
     private CancellationTokenSource? _active;
     private IFriendService? _service;
+    private IReadOnlyList<SharedEventItem> _allEvents = [];
 
     /// <summary>Gets the groups that both people belong to, by name.</summary>
     public ObservableCollection<SharedGroup> Groups { get; } = [];
 
-    /// <summary>Gets the upcoming events that both people are invited to, earliest first.</summary>
+    /// <summary>
+    /// Gets the upcoming events that both people are invited to, earliest first. Only the next three, until
+    /// <see cref="ShowAllEventsCommand"/> adds the others.
+    /// </summary>
     public ObservableCollection<SharedEventItem> Events { get; } = [];
 
     /// <summary>Gets the friend.</summary>
@@ -66,13 +73,21 @@ public sealed partial class FriendViewModel(IFriendSession session, ISharedEvent
         _ => string.Empty,
     };
 
-    /// <summary>Gets a value indicating whether this phone knows who else is invited, so that <see cref="Events"/> is complete.</summary>
+    /// <summary>Gets a value indicating whether this phone knows who else is invited, so that <see cref="Events"/> can be trusted.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNoEvents))]
     public partial bool KnowsEvents { get; private set; }
 
     /// <summary>Gets a value indicating whether nothing is coming up together.</summary>
     public bool HasNoEvents => KnowsEvents && Events.Count == 0;
+
+    /// <summary>Gets a value indicating whether <see cref="Events"/> leaves out later ones.</summary>
+    [ObservableProperty]
+    public partial bool HasMoreEvents { get; private set; }
+
+    /// <summary>Gets what the button for the later events says.</summary>
+    [ObservableProperty]
+    public partial string AllEventsText { get; private set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether the two people share no group.</summary>
     [ObservableProperty]
@@ -178,6 +193,13 @@ public sealed partial class FriendViewModel(IFriendSession session, ISharedEvent
     private Task RetryAsync() => ActivateAsync();
 
     [RelayCommand]
+    private void ShowAllEvents()
+    {
+        Replace(Events, _allEvents);
+        HasMoreEvents = false;
+    }
+
+    [RelayCommand]
     private Task RemoveAsync() => ChangeAsync(
         async (service, friendshipId) =>
         {
@@ -227,10 +249,15 @@ public sealed partial class FriendViewModel(IFriendSession session, ISharedEvent
         HasNoGroups = profile.SharedGroups.Count == 0;
 
         var today = timeProvider.GetLocalNow().Date;
-        Replace(Events, [.. (shared ?? [])
+        _allEvents = [.. (shared ?? [])
             .Where(item => !item.IsCancelled && Local(item.StartsAt).Date >= today)
             .Select(item => new SharedEventItem(
-                item.EventId, item.Title, WhenText(Local(item.StartsAt))))]);
+                item.EventId, item.Title, WhenText(Local(item.StartsAt))))];
+        // Somebody who asked for all of them still sees all after coming back from an event.
+        var showsAll = Events.Count > FirstEvents;
+        Replace(Events, showsAll ? _allEvents : [.. _allEvents.Take(FirstEvents)]);
+        HasMoreEvents = Events.Count < _allEvents.Count;
+        AllEventsText = $"Show all {_allEvents.Count}";
         KnowsEvents = shared is not null;
         OnPropertyChanged(nameof(HasNoEvents));
 

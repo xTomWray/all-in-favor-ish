@@ -74,6 +74,13 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+                    <Button AutomationId="friend-all-events"
+                            Margin="8,0"
+                            Command="{Binding ShowAllEventsCommand}"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding HasMoreEvents}"
+                            Style="{StaticResource PlainButton}"
+                            Text="{Binding AllEventsText}" />
                 </VerticalStackLayout>
 
                 <Label Style="{StaticResource SectionTitle}"
