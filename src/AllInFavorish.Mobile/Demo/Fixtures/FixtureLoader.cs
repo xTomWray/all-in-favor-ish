@@ -138,6 +138,7 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
         from plan in fixture.SimulatedState.Events
         let start = plan.StartLocal
         where start.HasValue && Audience(fixture, plan).Contains(fixture.ViewerId)
+        let answer = ViewerAnswer(fixture, plan)
         select new EventSnapshot(
             EventId(fixture.Profile, plan.Id),
             plan.Title,
@@ -146,10 +147,20 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
             fixture.Users.Single(user => user.Id == plan.HostId).DisplayName,
             EditVersion: 1,
             ScheduleRevision: 1,
-            IsCancelled: false,
-            GoingCount: 0,
-            ConfirmedAnswer: null,
-            AnswerVersion: 0);
+            IsCancelled: plan.State == "cancelled",
+            GoingCount: plan.Answers?.Going.Count ?? 0,
+            ConfirmedAnswer: answer,
+            AnswerVersion: answer is null ? 0 : 1,
+            Notes: plan.Notes ?? string.Empty,
+            Address: plan.Address ?? string.Empty);
+
+    private static RsvpAnswer? ViewerAnswer(Fixture fixture, FixtureEvent plan) => plan.Answers switch
+    {
+        { } answers when answers.Going.Contains(fixture.ViewerId) => RsvpAnswer.Going,
+        { } answers when answers.Maybe.Contains(fixture.ViewerId) => RsvpAnswer.Maybe,
+        { } answers when answers.CantGo.Contains(fixture.ViewerId) => RsvpAnswer.CantGo,
+        _ => null,
+    };
 
     private static IReadOnlyList<string> Audience(Fixture fixture, FixtureEvent plan) =>
         plan.MemberAudience.MemberIds ?? fixture.SimulatedState.Groups.Single(group => group.Id == plan.GroupId).MemberIds;
