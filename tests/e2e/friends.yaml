@@ -44,9 +44,11 @@ name: friends
     text: Taylor North
 
 # A search looks at the same people.
-- tapOn:
-    id: friend-search
-- inputText: dash
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: friend-search
+      TEXT: dash
 - extendedWaitUntil:
     notVisible:
       text: Morgan Reed
@@ -54,7 +56,11 @@ name: friends
 - assertVisible:
     text: Morgan \(Dash\)
 - eraseText
-- inputText: robin
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: friend-search
+      TEXT: robin
 - extendedWaitUntil:
     visible:
       text: Nobody called .robin.

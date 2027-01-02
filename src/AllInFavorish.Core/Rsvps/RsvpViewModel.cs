@@ -19,6 +19,7 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     private Guid _eventId;
     private long _latestRead;
     private long _latestShown;
+    private long _latestSave;
 
     /// <summary>Gets the event as this phone knows it, or null before loading and after access ends.</summary>
     [ObservableProperty]
@@ -123,7 +124,8 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     private string Show(DateTimeOffset value) =>
         TimeZoneInfo.ConvertTime(value, timeProvider.LocalTimeZone).ToString("ddd t", CultureInfo.CurrentCulture);
 
-    [RelayCommand(CanExecute = nameof(CanAnswer))]
+    // The buttons stay enabled during a save. Otherwise a second tap that follows quickly would be lost.
+    [RelayCommand(CanExecute = nameof(CanAnswer), AllowConcurrentExecutions = true)]
     private Task ChooseAsync(RsvpAnswer answer) => SaveAsync(() => repository.ChooseAsync(_eventId, answer));
 
     [RelayCommand(CanExecute = nameof(NeedsReview))]
@@ -137,6 +139,7 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
         }
 
         var token = _active.Token;
+        var number = ++_latestSave;
         ErrorText = null;
         try
         {
@@ -148,7 +151,8 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
         {
             dispatcher.Post(() =>
             {
-                if (!token.IsCancellationRequested)
+                // A newer tap replaces this choice, so its failure no longer matters.
+                if (!token.IsCancellationRequested && number == _latestSave)
                 {
                     ErrorText = "Your answer wasn't saved. Try again.";
                 }

@@ -1,0 +1,19 @@
+{
+  "stage": "D01.MOB-06.same-answer-everywhere",
+  "revision": 1,
+  "issue": 15,
+  "expected": "The agenda and the event screen show the same saved answer.",
+  "scenarios": [
+    "H23"
+  ],
+  "confirmed": "2027-01-01T08:10:06Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/15",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "RsvpViewModelTests.OneTap_ShowsPendingInBothViewsFromOneSavedChoice",
+    "RsvpViewModelTests.OneChange_UpdatesAnActiveViewOnceAndAClosedViewNever"
+  ],
+  "provenBy": "Saving an answer no longer told the other screen.",
+  "gap": "",
+  "blocked": ""
+}

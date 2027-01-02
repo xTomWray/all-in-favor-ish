@@ -15,6 +15,9 @@ internal sealed class SimulatedRsvpService(EventSnapshot start) : IRsvpService
 
     public bool LoseNextReply { get; set; }
 
+    /// <summary>Gets or sets whether a reply waits until the caller gives up.</summary>
+    public bool HoldReplies { get; set; }
+
     public bool Offline { get; set; }
 
     public bool Revoked { get; set; }
@@ -34,7 +37,7 @@ internal sealed class SimulatedRsvpService(EventSnapshot start) : IRsvpService
     /// <summary>Commits an answer from this person's other phone.</summary>
     public void AnswerElsewhere(RsvpAnswer answer) => Commit(answer);
 
-    public Task<RsvpOutcome> SendAsync(RsvpCommand command, CancellationToken cancellationToken)
+    public async Task<RsvpOutcome> SendAsync(RsvpCommand command, CancellationToken cancellationToken)
     {
         if (Offline)
         {
@@ -49,7 +52,12 @@ internal sealed class SimulatedRsvpService(EventSnapshot start) : IRsvpService
             throw new HttpRequestException("reply lost");
         }
 
-        return Task.FromResult(outcome);
+        if (HoldReplies)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
+        return outcome;
     }
 
     private RsvpOutcome Handle(RsvpCommand command)
