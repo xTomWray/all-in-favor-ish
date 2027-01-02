@@ -64,6 +64,12 @@ public static class AccountDatabaseSchema
                 operation_id TEXT NOT NULL,
                 name TEXT NOT NULL) STRICT;
         """,
+
+        // 4: who is shown together in a group, and who asked for that.
+        """
+            ALTER TABLE friend_group_member ADD COLUMN partner_id TEXT;
+            ALTER TABLE friend_group_member ADD COLUMN asks_you INTEGER NOT NULL DEFAULT 0;
+        """,
     ];
 
     /// <summary>Brings the database to this app's version. What it holds is kept.</summary>

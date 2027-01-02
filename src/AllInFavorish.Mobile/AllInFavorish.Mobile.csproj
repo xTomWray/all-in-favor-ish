@@ -31,7 +31,7 @@
     <AndroidResource Remove="Platforms\Android\Resources\xml\local_server.xml" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <EmbeddedResource Include="Demo\Fixtures\synthetic-ci.json" LogicalName="synthetic-ci.json" />
+    <EmbeddedResource Include="Demo\Fixtures\synthetic-*.json" LogicalName="%(Filename)%(Extension)" />
     <!-- build/play.ps1 chooses another port, so that playing and testing can't meet on one server. -->
     <AssemblyMetadata Include="LocalServerPort" Value="$([MSBuild]::ValueOrDefault('$(LocalServerPort)', '5080'))" />
   </ItemGroup>
