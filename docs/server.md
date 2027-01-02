@@ -1,6 +1,6 @@
 # Run the local server
 
-The server keeps what friends share. So far that is private groups, friendships, shortcuts and invitations to the app. It runs on your own computer only: it needs no AWS
+The server keeps what friends share. So far that is private groups, friendships, shortcuts, couples and invitations to the app. It runs on your own computer only: it needs no AWS
 account, and the sign-in for real people does not exist yet.
 
 ## Start it
@@ -52,6 +52,9 @@ they created. The app sends it when you choose **Reset** under **Demo**:
 curl -X POST -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/development/demo/reset
 ```
 
+Blake (`u06`, in Guys) and Dee (`u05`, in Girls) are a couple. Jules has asked to be shown as Taylor's partner and waits for an
+answer. These are added once, too.
+
 These identities cannot sign in anywhere else:
 
 - The server adds them only in the `Development` environment. In every other one it answers `401` to everybody, until
@@ -75,6 +78,8 @@ compares the two. After a deliberate change, run the tests once with the environ
 | Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
 | A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
 | Nobody is guessed into Guys or Girls | Only the person's own choice puts them there. Without one, they are in neither, and nothing tells that they didn't answer |
+| Nobody is made somebody's partner | Two people are a couple only while each chose the other. One choice alone is a question that only the asked person sees |
+| Ending a couple needs one person | It removes both choices. A block does the same, and later questions from the blocked person stay hidden without telling them |
 | A shortcut stays private | It is stored under the stay in the group of whoever saved it, and only that person can read it |
 | Only current members see a group | Every request reads the membership itself, not the list that points to it |
 

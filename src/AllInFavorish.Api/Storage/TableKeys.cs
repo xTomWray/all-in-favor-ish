@@ -16,6 +16,7 @@ namespace AllInFavorish.Api.Storage;
 /// <item><term><c>INVITATION#id</c> / <c>META</c></term><description>An invitation to the app. Every check starts here.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>SENT#id</c></term><description>Finds the invitations that a person sent.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>RECEIVED#id</c></term><description>Finds the invitations for a person. Never proves that one is.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>PARTNER</c></term><description>Whom this person chose as a partner. It counts only when both chose each other.</description></item>
 /// </list>
 /// </remarks>
 internal static class TableKeys
@@ -69,6 +70,9 @@ internal static class TableKeys
 
     /// <summary>Gets the key of a person's settings.</summary>
     public static Dictionary<string, AttributeValue> Settings(string accountId) => Key(AccountPartition(accountId), "SETTINGS");
+
+    /// <summary>Gets the key of a person's choice of a partner.</summary>
+    public static Dictionary<string, AttributeValue> Partner(string accountId) => Key(AccountPartition(accountId), "PARTNER");
 
     /// <summary>Gets the key of a shortcut.</summary>
     public static Dictionary<string, AttributeValue> Shortcut(Guid groupId, Guid membershipId, Guid shortcutId) =>

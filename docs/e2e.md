@@ -12,6 +12,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | `invitations` | A member offers a group and sees what accepting does. The recipient finds a cleared Join still cleared, accepts, and joins only after the sender confirms who it is |
 | `open-event` | The dinner opens from the agenda, its address can be copied, and back returns to the agenda |
 | `own-plan` | A new plan needs a name, survives a restart, can be changed, and is deleted only after a confirmation |
+| `partner` | Two partners stand together, in an order that follows the viewer's own list. A question alone pairs nobody and can be taken back. Accepting makes a couple, and ending it asks first |
 | `shortcuts` | Only the person's own choice puts them into Guys or Girls. A shortcut starts from Guys, gets one more person, is renamed, survives a restart, and is deleted after a confirmation |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted on the event page, and survives a restart without duplicating the event |
 

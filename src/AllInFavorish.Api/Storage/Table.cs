@@ -127,6 +127,68 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     public Task DeleteAsync(Dictionary<string, AttributeValue> key, CancellationToken cancellationToken) =>
         database.DeleteItemAsync(new DeleteItemRequest { TableName = _table, Key = key }, cancellationToken);
 
+    /// <summary>Saves an item, unless there is one that holds another text.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="values">Everything but the key.</param>
+    /// <param name="name">The text's name.</param>
+    /// <param name="text">What an earlier item may hold.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been saved.</param>
+    /// <returns>False when nothing was saved because of the earlier item.</returns>
+    public async Task<bool> SaveWhereAsync(
+        Dictionary<string, AttributeValue> key,
+        Dictionary<string, AttributeValue> values,
+        string name,
+        string text,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await database.PutItemAsync(
+                new PutItemRequest
+                {
+                    TableName = _table,
+                    Item = Merge(key, values),
+                    ConditionExpression = $"attribute_not_exists({TableKeys.Partition}) OR #name = :text",
+                    ExpressionAttributeNames = new() { ["#name"] = name },
+                    ExpressionAttributeValues = new() { [":text"] = new(text) },
+                },
+                cancellationToken);
+            return true;
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Removes an item if it holds a text. Otherwise nothing happens.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="name">The text's name.</param>
+    /// <param name="text">What the item has to hold.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been removed.</param>
+    /// <returns>A task that completes once no later read finds such an item.</returns>
+    public async Task DeleteWhereAsync(
+        Dictionary<string, AttributeValue> key, string name, string text, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await database.DeleteItemAsync(
+                new DeleteItemRequest
+                {
+                    TableName = _table,
+                    Key = key,
+                    ConditionExpression = "#name = :text",
+                    ExpressionAttributeNames = new() { ["#name"] = name },
+                    ExpressionAttributeValues = new() { [":text"] = new(text) },
+                },
+                cancellationToken);
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            // There is no item, or it holds something else.
+        }
+    }
+
     /// <summary>Changes or removes one text. The item's other values stay, and a missing item is created.</summary>
     /// <param name="key">The item's key.</param>
     /// <param name="name">The text's name.</param>
