@@ -7,7 +7,7 @@
              x:Class="AllInFavorish.Mobile.Friends.FriendsOfFriendPage"
              x:DataType="friends:FriendsOfFriendViewModel"
              SafeAreaEdges="All"
-             Title="{Binding Name, StringFormat='Friends of {0}'}">
+             Title="Their friends">
 
     <!-- The search stays in place while the names scroll. The page's SafeAreaEdges make room for the keyboard. -->
     <Grid RowDefinitions="Auto,Auto,*">
