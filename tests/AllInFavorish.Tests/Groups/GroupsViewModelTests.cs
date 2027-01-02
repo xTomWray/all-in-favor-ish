@@ -281,6 +281,10 @@ public sealed class GroupsViewModelTests : IDisposable
             return Task.FromResult(group);
         }
 
+        public Task EndMembershipAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task TransferAsync(Guid groupId, Guid membershipId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         private void ThrowIfFailing()
         {
             if (Failure is not null)

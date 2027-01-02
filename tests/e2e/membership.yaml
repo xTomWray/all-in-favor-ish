@@ -1,0 +1,100 @@
+appId: com.example.allinfavorish
+name: membership
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000
+- runFlow: shared/back.yaml
+
+# Taylor leaves, and no longer sees the group or its people.
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: group-[0-9a-f]+-settings
+- tapOn:
+    id: group-[0-9a-f]+-settings
+- extendedWaitUntil:
+    visible:
+      id: group-leave-note
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: group-leave
+- tapOn:
+    id: group-leave
+- tapOn:
+    text: (?i)leave
+- extendedWaitUntil:
+    visible:
+      text: You.re not in a group yet
+    timeout: 30000
+- assertNotVisible:
+    text: Sam Pike \(owner\)
+
+# Sam owns the group, so somebody else has to own it before Sam can leave.
+- runFlow:
+    file: shared/use-as.yaml
+    env:
+      NAME: Sam Pike
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- assertNotVisible:
+    text: Taylor North
+- scrollUntilVisible:
+    element:
+      id: group-[0-9a-f]+-settings
+- tapOn:
+    id: group-[0-9a-f]+-settings
+- scrollUntilVisible:
+    element:
+      id: group-leave-note
+      text: You own this group. Make somebody else the owner before you leave.
+    timeout: 30000
+- assertNotVisible:
+    id: group-leave
+- scrollUntilVisible:
+    element:
+      id: group-owner-Rae Fox
+    direction: UP
+- tapOn:
+    id: group-owner-Rae Fox
+- tapOn:
+    text: (?i)hand over
+- scrollUntilVisible:
+    element:
+      id: group-leave
+    timeout: 30000
+- runFlow: shared/back-to-groups.yaml
+- scrollUntilVisible:
+    element:
+      text: Rae Fox \(owner\)
+    timeout: 30000
+
+# The other flows expect the friends and groups of the start.
+- tapOn:
+    text: Agenda
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000

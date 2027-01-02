@@ -23,6 +23,7 @@ builder.Services.Configure<TableOptions>(builder.Configuration.GetSection(TableO
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Table>();
 builder.Services.AddSingleton<GroupStore>();
+builder.Services.AddSingleton<MembershipStore>();
 builder.Services.AddSingleton<GroupInviteRules>();
 builder.Services.AddSingleton<FriendStore>();
 builder.Services.AddSingleton<InvitationStore>();
@@ -51,6 +52,7 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGroups();
+app.MapMemberships();
 app.MapGroupSettings();
 app.MapFriends();
 app.MapShortcuts();

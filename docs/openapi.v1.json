@@ -166,6 +166,161 @@
         }
       }
     },
+    "/v1/groups/{groupId}/members/{membershipId}": {
+      "delete": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Leaves a group, or removes somebody from it.",
+        "description": "Everybody can end their own membership, and the owner can end every other one. An owner has to hand the group over\nbefore leaving, and otherwise gets 409. An owner who is the last member closes the group. The answer is 403 when a\nmember tries to remove somebody else.",
+        "operationId": "EndMembership",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membershipId",
+            "in": "path",
+            "description": "The member, as the group lists them.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/groups/{groupId}/owner": {
+      "put": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Makes another member the group's owner.",
+        "description": "The former owner stays as a member. From now on the new owner decides who may offer the group with an invitation. The\nanswer is 403 when the signed-in person isn't the owner, and 409 when the chosen person isn't a member any more.",
+        "operationId": "TransferGroup",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The next owner.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/v1/groups/{groupId}/settings": {
       "get": {
         "tags": [
@@ -2047,6 +2202,20 @@
           }
         },
         "description": "What the signed-in person decided about the ready-made shortcuts. It holds for all of their groups."
+      },
+      "TransferGroupRequest": {
+        "required": [
+          "membershipId"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "description": "Another current member of the group.",
+            "format": "uuid"
+          }
+        },
+        "description": "Names the member who becomes the group's owner."
       }
     }
   },

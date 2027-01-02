@@ -10,6 +10,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | `friends` | Friends are not the group's members. A friend's list and its search leave out the viewer, somebody who opted out and somebody blocked |
 | `groups` | A member sees a group's name, their role and its members, creates a second group, switches between the two, and finds both after an offline restart |
 | `invitations` | A member offers a group and sees what accepting does. The recipient finds a cleared Join still cleared, accepts, and joins only after the sender confirms who it is |
+| `membership` | A member leaves and no longer sees the group. Its owner can't leave before making somebody else the owner, and then can |
 | `open-event` | The dinner opens from the agenda, its address can be copied, and back returns to the agenda |
 | `own-plan` | A new plan needs a name, survives a restart, can be changed, and is deleted only after a confirmation |
 | `shortcuts` | Only the person's own choice puts them into Guys or Girls. A shortcut starts from Guys, gets one more person, is renamed, survives a restart, and is deleted after a confirmation |

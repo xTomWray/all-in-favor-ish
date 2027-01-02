@@ -12,6 +12,7 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
 {
     private const int KeysPerBatch = 100; // DynamoDB's limit.
     private const int Attempts = 5;
+    private static readonly string[] ReservedNames = ["status", "role"];
 
     private readonly string _table = options.Value.Name;
 
@@ -75,7 +76,7 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
 
     /// <summary>Prepares a check that stops a transaction unless an item is as expected.</summary>
     /// <param name="key">The item's key.</param>
-    /// <param name="condition">A DynamoDB condition. Write <c>#status</c> for the value named status, which is a reserved word.</param>
+    /// <param name="condition">A DynamoDB condition. Write <c>#status</c> and <c>#role</c> for these two values, whose names are reserved words.</param>
     /// <param name="values">The condition's values, or null when it has none.</param>
     /// <returns>One step of a transaction.</returns>
     public TransactWriteItem Require(
@@ -107,6 +108,23 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
                 UpdateExpression = change,
                 ConditionExpression = condition,
                 ExpressionAttributeNames = NamesIn(change + condition),
+                ExpressionAttributeValues = values,
+            },
+        };
+
+    /// <summary>Prepares the removal of an item, which can stop a transaction unless the item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="condition">A DynamoDB condition, or null to remove whatever is there.</param>
+    /// <param name="values">The condition's values, or null when it has none.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Delete(
+        Dictionary<string, AttributeValue> key, string? condition = null, Dictionary<string, AttributeValue>? values = null) => new()
+        {
+            Delete = new Delete
+            {
+                TableName = _table,
+                Key = key,
+                ConditionExpression = condition,
                 ExpressionAttributeValues = values,
             },
         };
@@ -214,8 +232,11 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     }
 
     // DynamoDB refuses a name that the expression doesn't use.
-    private static Dictionary<string, string>? NamesIn(string expression) =>
-        expression.Contains("#status", StringComparison.Ordinal) ? new() { ["#status"] = "status" } : null;
+    private static Dictionary<string, string>? NamesIn(string expression)
+    {
+        var names = ReservedNames.Where(name => expression.Contains($"#{name}", StringComparison.Ordinal)).ToDictionary(name => $"#{name}");
+        return names.Count == 0 ? null : names;
+    }
 
     private static Dictionary<string, AttributeValue> Merge(
         Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)

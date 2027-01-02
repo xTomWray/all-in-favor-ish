@@ -42,6 +42,34 @@ public sealed class GroupClientTests(LocalServer server)
         await Assert.ThrowsAsync<GroupRefusedException>(() => client.CreateAsync(new CreateGroupRequest(Guid.NewGuid(), " "), Token));
     }
 
+    [Fact]
+    public async Task LastMember_LeavesAndCanSayItAgain()
+    {
+        using var http = server.As("u12");
+        var client = new GroupClient(http);
+        var group = await client.CreateAsync(new CreateGroupRequest(Guid.NewGuid(), "Short"), Token);
+        var own = group.Members.Single().MembershipId;
+        await Assert.ThrowsAsync<GroupRefusedException>(() => client.TransferAsync(group.GroupId, Guid.NewGuid(), Token));
+        await client.TransferAsync(group.GroupId, own, Token);
+
+        await client.EndMembershipAsync(group.GroupId, own, Token);
+        await client.EndMembershipAsync(group.GroupId, own, Token);
+
+        Assert.Null(await client.FindAsync(group.GroupId, Token));
+        await Assert.ThrowsAsync<GroupRefusedException>(() => client.TransferAsync(group.GroupId, own, Token));
+    }
+
+    [Fact]
+    public async Task MemberWhoRemovesSomebody_IsRefused()
+    {
+        using var http = server.As("u02");
+        var client = new GroupClient(http);
+        var owner = (await client.FindAsync(LocalServer.WeekendCrew, Token))!.Members.Single(member => member.Role == GroupRole.Owner);
+
+        await Assert.ThrowsAsync<GroupRefusedException>(
+            () => client.EndMembershipAsync(LocalServer.WeekendCrew, owner.MembershipId, Token));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized, "")]
     [InlineData(HttpStatusCode.ServiceUnavailable, "")]

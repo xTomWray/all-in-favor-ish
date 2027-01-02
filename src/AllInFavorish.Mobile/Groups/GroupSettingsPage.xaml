@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:groups="clr-namespace:AllInFavorish.Core.Groups;assembly=AllInFavorish.Core"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Groups;assembly=AllInFavorish.Contracts"
              x:Class="AllInFavorish.Mobile.Groups.GroupSettingsPage"
              x:DataType="groups:GroupSettingsViewModel"
              Title="Group settings">
@@ -47,6 +48,43 @@
                 <Label AutomationId="group-settings-error"
                        IsVisible="{Binding HasError}"
                        Text="{Binding ErrorText}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Others}"
+                                     IsVisible="{Binding HasOthers}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="contracts:GroupMember">
+                            <VerticalStackLayout Margin="0,12,0,0"
+                                                 Spacing="4">
+                                <Label FontFamily="FigtreeBold"
+                                       Text="{Binding DisplayName}" />
+                                <FlexLayout Wrap="Wrap">
+                                    <Button AutomationId="{Binding DisplayName, StringFormat='group-owner-{0}'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnTransferClicked"
+                                            SemanticProperties.Description="{Binding DisplayName, StringFormat='Make {0} the owner'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Make owner" />
+                                    <Button AutomationId="{Binding DisplayName, StringFormat='group-remove-{0}'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnRemoveClicked"
+                                            SemanticProperties.Description="{Binding DisplayName, StringFormat='Remove {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Remove" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label AutomationId="group-leave-note"
+                       Margin="0,16,0,0"
+                       Style="{StaticResource QuietText}"
+                       Text="{Binding LeaveText}" />
+                <Button AutomationId="group-leave"
+                        Clicked="OnLeaveClicked"
+                        IsVisible="{Binding CanLeave}"
+                        Style="{StaticResource AnswerButton}"
+                        Text="Leave group" />
             </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
