@@ -12,8 +12,9 @@ onFlowComplete:
 
 # Nothing is chosen yet.
 - assertVisible:
-    id: agenda-${EVENT}-rsvp-status
-    text: You haven.t replied yet
+    id: agenda-${EVENT}-rsvp-going
+- assertNotVisible:
+    id: agenda-${EVENT}-answer
 - tapOn:
     id: agenda-${EVENT}-open
 - tapOn:
@@ -28,11 +29,11 @@ onFlowComplete:
     text: 0 going(, confirmed answers only)?
 - runFlow: shared/back.yaml
 - assertVisible:
-    id: agenda-${EVENT}-rsvp-status
-    text: You.re going .* Sends when you.re online
+    id: agenda-${EVENT}-answer
+    text: .*Going
 - assertVisible:
-    id: agenda-${EVENT}-rsvp-count
-    text: 0 going(, confirmed answers only)?
+    id: agenda-${EVENT}-pending
+    text: Sends when you.re online
 
 # It survives a restart, and the event is not duplicated.
 - stopApp
@@ -40,11 +41,11 @@ onFlowComplete:
     stopApp: false
 - runFlow: shared/wait-for-agenda.yaml
 - assertVisible:
-    id: agenda-${EVENT}-rsvp-status
-    text: You.re going .* Sends when you.re online
+    id: agenda-${EVENT}-answer
+    text: .*Going
 - assertVisible:
-    id: agenda-${EVENT}-rsvp-count
-    text: 0 going(, confirmed answers only)?
+    id: agenda-${EVENT}-pending
+    text: Sends when you.re online
 - assertNotVisible:
     id: agenda-[0-9a-f]+-open
     index: 1

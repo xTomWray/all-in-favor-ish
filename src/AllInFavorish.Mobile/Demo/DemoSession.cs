@@ -210,6 +210,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
             IsCancelled: false,
             GoingCount: 0,
             ConfirmedAnswer: null,
-            AnswerVersion: 0);
+            AnswerVersion: 0,
+            Address: "12 Imaginary Lane, Example Town");
     }
 }

@@ -1,0 +1,66 @@
+appId: com.example.allinfavorish
+name: calendar
+env:
+  CONCERT: 8cf7fcb219f532a90de93981588c6af0
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+
+# The demo's clock stands still on January 4, 2027, and its concert is on January 23.
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- runFlow: shared/back.yaml
+- assertVisible:
+    id: agenda-month
+    text: January 2027
+
+# The arrows move between months, and a month without plans says so.
+- tapOn:
+    id: agenda-next-month
+- assertVisible:
+    id: agenda-month
+    text: February 2027
+- assertVisible:
+    id: agenda-empty-month
+    text: No plans on this phone for February 2027.
+- tapOn:
+    id: agenda-previous-month
+
+# A double tap opens the day's answers, and an answer closes them.
+- doubleTapOn:
+    id: day-2027-01-23
+- assertVisible:
+    id: answer-${CONCERT}-title
+    text: Open concert
+- tapOn:
+    id: answer-${CONCERT}-rsvp-maybe
+- assertNotVisible:
+    id: answer-${CONCERT}-title
+- assertVisible:
+    id: agenda-${CONCERT}-answer
+    text: Maybe
+
+# The button in the list opens the same answers, and Close changes nothing.
+- tapOn:
+    id: agenda-${CONCERT}-answer
+- assertVisible:
+    id: answer-${CONCERT}-rsvp-cant-go
+- tapOn:
+    id: answers-close
+- assertNotVisible:
+    id: answer-${CONCERT}-title
+- assertVisible:
+    id: agenda-${CONCERT}-answer
+    text: Maybe
+
+# One tap only picks the day.
+- tapOn:
+    id: day-2027-01-23
+- assertNotVisible:
+    id: answer-${CONCERT}-title

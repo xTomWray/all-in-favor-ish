@@ -37,6 +37,7 @@ public static class MauiProgram
         builder.Services.AddTransient<FriendsPage>();
         builder.Services.AddTransient<FriendPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<AgendaViewModel>();
         builder.Services.AddTransient<PlanViewModel>();
         builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddTransient<FriendsViewModel>();

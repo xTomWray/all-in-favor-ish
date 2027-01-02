@@ -17,6 +17,17 @@ env:
 - assertVisible:
     id: event-venue
     text: (Venue. )?The Imaginary Bistro
+
+# The dinner has an address, which can be copied. Opening a maps app or the share sheet would leave the app.
+- assertVisible:
+    id: event-address
+    text: (Address. )?12 Imaginary Lane, Example Town
+- assertVisible:
+    id: event-directions
+- tapOn:
+    id: event-copy-address
+- assertVisible:
+    text: Copied
 - runFlow: shared/back.yaml
 - assertVisible:
     id: agenda-${EVENT}-open

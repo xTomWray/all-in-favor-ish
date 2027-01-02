@@ -1,4 +1,5 @@
 using AllInFavorish.Core.Events;
+using AllInFavorish.Core.Rsvps;
 
 namespace AllInFavorish.Mobile.Events;
 
@@ -28,6 +29,27 @@ public partial class RsvpControl : ContentView
 
     /// <summary>Gets or sets the screen's name, which keeps automation identifiers unique across screens.</summary>
     public string Screen { get; set; } = "event";
+
+    /// <summary>
+    /// Sets a value indicating whether to leave out the number of people going, and the answer unless it waits for a
+    /// decision. Set it only where the surroundings already say that there is no answer yet.
+    /// </summary>
+    public bool IsCompact
+    {
+        set
+        {
+            Count.IsVisible = !value;
+            if (value)
+            {
+                Status.SetBinding(IsVisibleProperty, static (RsvpViewModel rsvp) => rsvp.NeedsReview);
+            }
+            else
+            {
+                Status.RemoveBinding(IsVisibleProperty);
+                Status.IsVisible = true;
+            }
+        }
+    }
 
     private static void OnItemChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
