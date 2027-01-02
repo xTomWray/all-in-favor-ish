@@ -35,6 +35,7 @@
                                     <Button AutomationId="{Binding DisplayName, StringFormat='partner-accept-{0}'}"
                                             Margin="0,0,8,8"
                                             Clicked="OnAcceptClicked"
+                                            LineBreakMode="WordWrap"
                                             SemanticProperties.Description="{Binding DisplayName, StringFormat='Show me together with {0}'}"
                                             Text="Show us together" />
                                     <Button AutomationId="{Binding DisplayName, StringFormat='partner-decline-{0}'}"
@@ -57,9 +58,11 @@
                        FontFamily="FigtreeBold"
                        Text="{Binding ChoiceText}" />
                 <Button AutomationId="partner-end"
+                        Margin="0,4"
                         Clicked="OnEndClicked"
                         HorizontalOptions="Start"
                         IsVisible="{Binding HasChosen}"
+                        LineBreakMode="WordWrap"
                         Style="{StaticResource AnswerButton}"
                         Text="{Binding EndText}" />
                 <Label AutomationId="partner-error"
