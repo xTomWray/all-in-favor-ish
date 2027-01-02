@@ -114,9 +114,12 @@ It says nothing about the code until you have looked at the log.
 - A new push to a branch cancels the build that is still running for that branch. Builds of `main` are never cancelled.
 - A branch that changes only `docs` or the Markdown files next to the solution skips the Android build and the end-to-end
   tests. The fast checks always run, and `main` always runs everything.
+- Each suite first checks the free memory and disk space, and the end-to-end suite also checks that the virtual phone has
+  hardware acceleration. It waits up to 5 minutes for memory. If something is still missing, the build is red and its log
+  says what. The limits are in `build/ci.ps1`. Nothing moves to another computer.
 - A red build that never ran a stage says nothing about the code. Look for **Timeout has been exceeded** in its log.
 
 ## Not covered yet
 
-- Waiting for an idle computer, and checks for low memory or disk space.
+- Waiting for an idle computer.
 - iOS, which needs a Mac. GitHub lends one, as [ios.md](ios.md) explains.

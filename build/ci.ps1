@@ -60,6 +60,30 @@ function Invoke-Step([string] $Name, [scriptblock] $Action) {
     }
 }
 
+# Stops a run that the computer has no room for. Otherwise it fails later, in a way that looks like a fault in the code.
+# Full disks stay full, but memory often comes back when another build ends, so the run waits a while for that.
+function Assert-Room([double] $MemoryGB, [double] $DiskGB, [string[]] $Folders) {
+    foreach ($drive in $Folders | ForEach-Object { [IO.Path]::GetPathRoot($_) } | Sort-Object -Unique) {
+        # Windows doesn't tell the free space of a network address this way, and compiled output never goes there.
+        if ($drive.StartsWith('\\')) { continue }
+        $free = [math]::Round((New-Object IO.DriveInfo $drive).AvailableFreeSpace / 1GB, 1)
+        Write-Host "Free on ${drive}: $free GB, needed: $DiskGB GB"
+        if ($free -lt $DiskGB) { throw "Not enough disk space on $drive, $free GB free but $DiskGB GB needed." }
+    }
+
+    $enough = { (Get-FreeMemory) -ge $MemoryGB }
+    if (-not (& $enough)) { Write-Host "Waiting up to 5 minutes for $MemoryGB GB of free memory." }
+    $ready = Wait-Until 300 $enough
+    $free = Get-FreeMemory
+    Write-Host "Free memory: $free GB, needed: $MemoryGB GB"
+    if (-not $ready) { throw "Not enough memory, $free GB free but $MemoryGB GB needed." }
+}
+
+function Get-FreeMemory {
+    # Windows counts in KB here.
+    [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
+}
+
 function Install-SqlCipher {
     # The library depends only on these two files, so one build serves every run until either of them changes.
     $inputs = 'build-sqlcipher.ps1', 'libtomcrypt-sources.txt' | ForEach-Object {
@@ -112,6 +136,7 @@ function Assert-Absent([string] $Assembly, [string] $Expected, [string[]] $Forbi
 }
 
 function Invoke-FastSuite {
+    Invoke-Step 'Check memory and disk' { Assert-Room 1 1 $BuildRoot, $env:TEMP }
     Invoke-Step 'Commit messages' {
         Update-Main $repository
         & (Join-Path $PSScriptRoot 'check-commits.ps1')
@@ -137,6 +162,7 @@ function Invoke-FastSuite {
 
 function Invoke-AndroidSuite {
     $project = 'src/AllInFavorish.Mobile/AllInFavorish.Mobile.csproj'
+    Invoke-Step 'Check memory and disk' { Assert-Room 2 2 $BuildRoot, $env:TEMP }
     Invoke-Step 'Locked restore' { dotnet restore $project --locked-mode }
 
     # The format check of the fast suite can leave rough resource numbers in this folder. The Android build takes them for
@@ -203,6 +229,13 @@ function Invoke-EndToEndSuite {
         }
     }
     else { Invoke-AndroidSuite }
+
+    Invoke-Step 'Check memory, disk and acceleration' {
+        Assert-Room 3 1 $BuildRoot, $env:TEMP
+        # Without acceleration the phone would still start, but far too slowly for the flows.
+        & $emulator -accel-check
+        if ($LASTEXITCODE -ne 0) { throw 'The virtual phone has no hardware acceleration on this computer.' }
+    }
 
     $script:startedPhone = $null
     $script:phoneLogs = @()
