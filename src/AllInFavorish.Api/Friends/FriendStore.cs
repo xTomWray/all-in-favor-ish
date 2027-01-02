@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Friends;
 using Amazon.DynamoDBv2;
@@ -10,8 +11,9 @@ namespace AllInFavorish.Api.Friends;
 /// <summary>Keeps friendships, blocks and the opt-out in DynamoDB. It never reads groups, and groups never read it.</summary>
 /// <param name="database">The DynamoDB client.</param>
 /// <param name="table">Reads the table and prepares writes to it.</param>
+/// <param name="couples">Separates two partners when one blocks the other.</param>
 /// <param name="timeProvider">Supplies the time of each change.</param>
-internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
+internal sealed class FriendStore(IAmazonDynamoDB database, Table table, Couples couples, TimeProvider timeProvider)
 {
     private const string IsListed = "isListed";
     private const int Attempts = 5;
@@ -147,7 +149,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             ? new ListedPerson(personId, ReadName(item))
             : null;
 
-    /// <summary>Blocks a friend, or somebody in a friend's list. This ends a friendship and prevents a new one.</summary>
+    /// <summary>Blocks a friend, or somebody in a friend's list. This ends a friendship and a couple, and prevents a new friendship.</summary>
     /// <param name="caller">The signed-in person.</param>
     /// <param name="personId">The friendship, or the person in the friend's list.</param>
     /// <param name="throughFriendshipId">The friend in whose list the person was found, or null for a friend.</param>
@@ -165,6 +167,9 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             }
 
             var other = ReadAccount(person);
+
+            // Before the block, because a retry stops early once the block is there.
+            await couples.SeparateAsync(caller.AccountId, other, cancellationToken);
             await WriteAsync(
                 [
                     table.Put(TableKeys.Block(caller.AccountId, other), Person(personId, other, ReadName(person))),

@@ -1,13 +1,15 @@
 using System.Globalization;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Groups;
+using AllInFavorish.Contracts.Shortcuts;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
 using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Development;
 
-/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships to a new one.</summary>
+/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships and partners to a new one.</summary>
 /// <param name="services">Supplies the database client, which can't be created before the database runs.</param>
 /// <param name="database">The database to start.</param>
 /// <param name="people">Who belongs to the demo groups, and who is friends with whom.</param>
@@ -41,6 +43,7 @@ internal sealed class LocalSetup(
         }
 
         await AddFriendshipsAsync(client, cancellationToken);
+        await AddCouplesAsync(client, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -72,6 +75,26 @@ internal sealed class LocalSetup(
             ["displayName"] = new(people.People[other].DisplayName),
             ["createdAt"] = LongAgo(),
         };
+    }
+
+    // One couple to look at, in different lists so that the order follows the viewer, and one question that waits for Taylor.
+    private async Task AddCouplesAsync(IAmazonDynamoDB client, CancellationToken cancellationToken)
+    {
+        const string Blake = "u06", Dee = "u05", Jules = "u11", Taylor = "u07";
+        var choices = new[] { (From: Blake, To: Dee), (From: Dee, To: Blake), (From: Jules, To: Taylor) };
+        List<TransactWriteItem> items =
+        [
+            Put(new() { [TableKeys.Partition] = new("DEMO"), [TableKeys.Sort] = new("COUPLES") }, []),
+            Put(TableKeys.Settings(Blake), new() { ["shortcut"] = new(nameof(ShortcutChoice.Guys)) }),
+            Put(TableKeys.Settings(Dee), new() { ["shortcut"] = new(nameof(ShortcutChoice.Girls)) }),
+            .. choices.Select(choice => Put(TableKeys.Partner(choice.From), new()
+            {
+                [Couples.Chosen] = new(choice.To),
+                ["displayName"] = new(people.People[choice.To].DisplayName),
+                ["chosenAt"] = LongAgo(),
+            })),
+        ];
+        await AddNewAsync(client, items, cancellationToken);
     }
 
     // A group that is already there stays as it is, with any later change to its members.

@@ -29,6 +29,8 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
   the start.
 - **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
   see Weekend Crew and its members.
+- **See a couple.** In Weekend Crew, a line connects Blake and Dee. Choose **Shortcuts > Girls** and go back: Dee now comes
+  first. Under **Your partner** you can answer Jules, who asks to be shown with you.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
 - **Turn on dark mode.** It is in the same place, or under **Settings > Display**.
 

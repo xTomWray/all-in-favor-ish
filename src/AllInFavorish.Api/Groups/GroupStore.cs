@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Groups;
 using Amazon.DynamoDBv2;
@@ -10,8 +11,9 @@ namespace AllInFavorish.Api.Groups;
 /// <summary>Keeps groups and memberships in DynamoDB. Every read checks the caller's current membership.</summary>
 /// <param name="database">The DynamoDB client.</param>
 /// <param name="table">Reads the table and prepares writes to it.</param>
+/// <param name="couples">Puts partners next to each other.</param>
 /// <param name="timeProvider">Supplies the time of each change.</param>
-internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
+internal sealed class GroupStore(IAmazonDynamoDB database, Table table, Couples couples, TimeProvider timeProvider)
 {
     private const string Active = "active";
     private const int Attempts = 5;
@@ -95,7 +97,7 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
     /// <param name="caller">The signed-in person.</param>
     /// <param name="groupId">The group.</param>
     /// <param name="cancellationToken">Stops the read.</param>
-    /// <returns>The members by name, or null when the caller isn't one of them.</returns>
+    /// <returns>The members by name, with partners next to each other, or null when the caller isn't one of them.</returns>
     public async Task<IReadOnlyList<Membership>?> ReadMembersAsync(Caller caller, Guid groupId, CancellationToken cancellationToken)
     {
         var members = (await table.QueryAsync(TableKeys.GroupPartition(groupId), TableKeys.MemberPrefix, cancellationToken))
@@ -110,7 +112,7 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
             .OrderBy(item => item.Member.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Member.MembershipId)
             .ToList();
-        return members.Exists(item => item.Member.IsYou) ? members : null;
+        return members.Exists(item => item.Member.IsYou) ? await couples.ArrangeAsync(members, cancellationToken) : null;
     }
 
     private static GroupSummary? Summarize(
