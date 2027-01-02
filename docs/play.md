@@ -49,7 +49,7 @@ the next time.
 
 ## Start fresh
 
-- **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
+- **Only the app:** hold its icon, choose **App info > Uninstall**, then start it again.
 - **The 12 friends:** choose **Demo > Reset the 12 friends**.
 - **The groups:** close the phone, then delete the folder that [server.md](server.md#start-it) names.
 

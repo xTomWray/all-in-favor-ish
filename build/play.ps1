@@ -218,7 +218,7 @@ try {
 }
 catch {
     Write-Host "`nThat didn't work: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host 'Then double-click play.cmd again. Nothing on the phone was deleted.'
+    Write-Host 'Then start it again in the same way. Nothing on the phone was deleted.'
     exit 1
 }
 finally { Pop-Location }
