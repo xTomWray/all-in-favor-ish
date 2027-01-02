@@ -62,19 +62,47 @@ emulator, the virtual phone and Maestro from [e2e.md](e2e.md), with `JAVA_HOME`,
 and, if used, `ANDROID_AVD_HOME` set for that account. To check, run all three suites once in a terminal as that
 account.
 
-### 3. Create the job
+### 3. Connect GitHub
 
-1. Choose **New Item > Pipeline**.
-2. Under **Pipeline**, choose **Pipeline script from SCM**, then **Git**, and enter the repository's HTTPS address. A
-   public repository needs no credentials.
-3. Set **Branch Specifier** to the branch you trust, such as `*/main`.
-4. Leave **Script Path** as `Jenkinsfile`, save, and choose **Build Now**.
+Jenkins reads the branches from GitHub and writes each result back, so a pull request shows whether its branch passed.
 
-To build new commits automatically, tick **Poll SCM** and enter `H/5 * * * *`. A Jenkins that listens only on this
-computer cannot receive GitHub webhooks.
+1. On GitHub, create a **fine-grained personal access token** for this repository only, with an expiry date:
+   - **Commit statuses:** read and write.
+   - **Contents:** read-only.
+   - **Pull requests:** read-only.
+2. In Jenkins, open **Manage Jenkins > Credentials** and add a **Username with password**. The username is your GitHub
+   account, the password is the token, and `github-status` is a good ID. Never commit the token.
+3. Under **Manage Jenkins > System**, set **Jenkins URL** to `http://localhost:8080/`, or to the port you chose.
 
-Build only branches whose authors you trust. Do not build pull requests from forks: their code would run on your
-computer as the build account.
+Results stop appearing on GitHub when the token expires. Create a new one and replace the password in the credential.
+
+### 4. Create the job
+
+1. Choose **New Item > Multibranch Pipeline**.
+2. Under **Branch Sources**, choose **Add source > GitHub**. This needs the **GitHub Branch Source** plugin. Pick the
+   credential, enter the repository's HTTPS address and choose **Validate**.
+3. Under **Behaviours**, set these three:
+   - **Discover branches:** **Exclude branches that are also filed as PRs**. Otherwise a pull request builds twice.
+   - **Discover pull requests from origin:** **The current pull request revision**.
+   - **Discover pull requests from forks:** delete this entry. Code from forks would run on your computer as the build
+     account.
+4. Leave **Script Path** as `Jenkinsfile`.
+5. Under **Scan Multibranch Pipeline Triggers**, tick **Periodically if not otherwise run** and choose 5 minutes. A
+   Jenkins that listens only on this computer cannot receive GitHub webhooks.
+6. Save. Jenkins finds the branches and pull requests, and builds each one.
+
+Jenkins lists a pull request by its title and number, such as "feat: show a month calendar (#113)". `main` and branches
+without an open pull request keep their branch name. Build only branches whose authors you trust.
+
+If the job already has a **Git** source, delete it after you add the GitHub one. Changing the source or the discovery
+settings builds every affected branch again. Jenkins may also remove the old entries together with their build history.
+
+### Read the result on GitHub
+
+A pull request shows the result as `continuous-integration/jenkins/pr-head`, and a branch without one shows it as
+`continuous-integration/jenkins/branch`. The **Details** link opens only on the computer that runs Jenkins. The message
+"Something is wrong with the build of this commit" often means that the build was cancelled, for example by a newer push.
+It says nothing about the code until you have looked at the log.
 
 ## When several branches wait
 
