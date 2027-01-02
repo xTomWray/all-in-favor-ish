@@ -1,0 +1,18 @@
+{
+  "stage": "D01.MOB-04.moved-event",
+  "revision": 1,
+  "issue": 16,
+  "expected": "After the host moves an event, an unsent answer waits until the person answers for the new time.",
+  "scenarios": [
+    "H22"
+  ],
+  "confirmed": "2027-01-01T08:10:06Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/16",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "OfflineRsvpTests.MovedDinner_LearnedFromARefresh_IsNeverSentWithTheOldTime"
+  ],
+  "provenBy": "A new time no longer stopped an unsent answer.",
+  "gap": "The question on a phone screen, because nothing can move an event before there is a server.",
+  "blocked": ""
+}

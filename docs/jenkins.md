@@ -17,7 +17,7 @@ If Windows blocks the script, start it with
 
 | Suite | What it does |
 | --- | --- |
-| `fast` | Commit messages, locked restore, format check, build, portable tests, encrypted storage tests and tests of the [local server](server.md) |
+| `fast` | Commit messages, [confirmed stages](stages.md), locked restore, format check, build, portable tests, encrypted storage tests and tests of the [local server](server.md) |
 | `android` | Locked restore, Debug build, and a package that installs on its own |
 | `e2e` | The app flows on a virtual Android phone. [e2e.md](e2e.md) covers its extra tools |
 

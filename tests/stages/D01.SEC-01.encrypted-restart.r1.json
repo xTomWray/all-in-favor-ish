@@ -1,0 +1,20 @@
+{
+  "stage": "D01.SEC-01.encrypted-restart",
+  "revision": 1,
+  "issue": 9,
+  "expected": "Saved data is still there after a restart, and the file cannot be read without its key.",
+  "scenarios": [
+    "H17"
+  ],
+  "confirmed": "2027-01-01T08:10:05Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/9",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "AccountDatabaseFactoryTests.Open_AfterRestartWithSameKey_ReturnsTheSavedRow",
+    "AccountDatabaseFactoryTests.ReadingTheFile_WithoutAnyKey_CannotReachTheSchema",
+    "AccountDatabaseFactoryTests.Open_WithWrongKey_IsRejectedAndLeavesTheStoreReadable"
+  ],
+  "provenBy": "The factory no longer set the key, so the file was not encrypted.",
+  "gap": "A real phone.",
+  "blocked": ""
+}

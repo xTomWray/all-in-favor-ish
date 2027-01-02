@@ -1,0 +1,19 @@
+{
+  "stage": "D01.MOB-03.answer-survives",
+  "revision": 1,
+  "issue": 14,
+  "expected": "An answer given offline survives a restart, and is not counted until it is confirmed.",
+  "scenarios": [
+    "H02"
+  ],
+  "confirmed": "2027-01-01T08:10:05Z",
+  "source": "https://github.com/xTomWray/all-in-favor-ish/issues/14",
+  "commit": "02971514cdda68cdda142bd2363606a7abef402d",
+  "tests": [
+    "OfflineRsvpTests.OfflineChoice_AfterRestart_KeepsItsIdentityAndAddsNothingToTheCount",
+    "offline-rsvp"
+  ],
+  "provenBy": "An unsent answer was added to the count. The xUnit test caught it. The flow caught the same mistake made in the text on the screen.",
+  "gap": "A real phone.",
+  "blocked": ""
+}
