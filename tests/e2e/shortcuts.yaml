@@ -77,9 +77,11 @@ name: shortcuts
 - assertVisible:
     id: shortcut-error
     text: Give your shortcut a name.
-- tapOn:
-    id: shortcut-name
-- inputText: Comedy Crew
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: shortcut-name
+      TEXT: Comedy Crew
 - hideKeyboard
 - tapOn:
     id: shortcut-add-guys
@@ -108,7 +110,11 @@ name: shortcuts
 - tapOn:
     id: shortcut-name
 - eraseText
-- inputText: Stand-up night
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: shortcut-name
+      TEXT: Stand-up night
 - hideKeyboard
 - tapOn:
     id: shortcut-save
