@@ -1,0 +1,107 @@
+appId: com.example.allinfavorish
+name: friends
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- runFlow: shared/back.yaml
+
+# Taylor shares a group with nine people, but only two of them are friends.
+- tapOn:
+    text: Friends
+- extendedWaitUntil:
+    visible:
+      text: Jules Park
+    timeout: 30000
+- assertVisible:
+    text: Sam Pike
+- assertNotVisible:
+    text: Rae Fox
+
+# Jules's list leaves out Taylor and Robin, who opted out.
+- tapOn:
+    text: Jules Park
+- extendedWaitUntil:
+    visible:
+      text: Morgan Reed
+    timeout: 30000
+- assertVisible:
+    text: Ari Finch
+- assertVisible:
+    text: Dee Stone
+- assertVisible:
+    text: Morgan \(Dash\)
+- assertNotVisible:
+    text: Robin Brook
+- assertNotVisible:
+    text: Taylor North
+
+# A search looks at the same people.
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: friend-search
+      TEXT: dash
+- extendedWaitUntil:
+    notVisible:
+      text: Morgan Reed
+    timeout: 30000
+- assertVisible:
+    text: Morgan \(Dash\)
+- eraseText
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: friend-search
+      TEXT: robin
+- extendedWaitUntil:
+    visible:
+      text: Nobody called .robin.
+    timeout: 30000
+- eraseText
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      text: Morgan Reed
+    timeout: 30000
+
+# A blocked person leaves the list.
+- tapOn:
+    text: Block Ari Finch
+- tapOn:
+    text: (?i)block
+- extendedWaitUntil:
+    notVisible:
+      text: Ari Finch
+    timeout: 30000
+- assertVisible:
+    text: Dee Stone
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Friends|Back
+
+# The block can be lifted, which leaves everything as it was for the next run.
+- scrollUntilVisible:
+    element:
+      text: Unblock Ari Finch
+- tapOn:
+    text: Unblock Ari Finch
+- extendedWaitUntil:
+    notVisible:
+      text: Unblock Ari Finch
+    timeout: 30000

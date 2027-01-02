@@ -1,0 +1,153 @@
+using Amazon.DynamoDBv2;
+using Amazon.DynamoDBv2.Model;
+using Microsoft.Extensions.Options;
+
+namespace AllInFavorish.Api.Storage;
+
+/// <summary>Reads the table and prepares writes to it. It knows nothing about who may see an item.</summary>
+/// <param name="database">The DynamoDB client.</param>
+/// <param name="options">Names the table.</param>
+/// <param name="timeProvider">Waits between attempts.</param>
+internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> options, TimeProvider timeProvider)
+{
+    private const int KeysPerBatch = 100; // DynamoDB's limit.
+    private const int Attempts = 5;
+
+    private readonly string _table = options.Value.Name;
+
+    /// <summary>Finds an item among those that were read.</summary>
+    /// <param name="items">The items.</param>
+    /// <param name="key">The item's key.</param>
+    /// <returns>The item, or null when it doesn't exist.</returns>
+    public static Dictionary<string, AttributeValue>? Find(
+        List<Dictionary<string, AttributeValue>> items, Dictionary<string, AttributeValue> key) =>
+        items.Find(item => item[TableKeys.Partition].S == key[TableKeys.Partition].S && item[TableKeys.Sort].S == key[TableKeys.Sort].S);
+
+    /// <summary>Prepares an item that must not exist yet.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="values">Everything but the key.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem PutNew(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values) =>
+        new() { Put = new Put { TableName = _table, Item = Merge(key, values), ConditionExpression = $"attribute_not_exists({TableKeys.Partition})" } };
+
+    /// <summary>Prepares an item that replaces any earlier one.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="values">Everything but the key.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Put(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values) =>
+        new() { Put = new Put { TableName = _table, Item = Merge(key, values) } };
+
+    /// <summary>Prepares the removal of an item, whether it exists or not.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Delete(Dictionary<string, AttributeValue> key) =>
+        new() { Delete = new Delete { TableName = _table, Key = key } };
+
+    /// <summary>Prepares a change of one value. The item's other values stay, and a missing item is created.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="name">The value's name.</param>
+    /// <param name="value">The value.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem SetFlag(Dictionary<string, AttributeValue> key, string name, bool value) => new()
+    {
+        Update = new Update
+        {
+            TableName = _table,
+            Key = key,
+            UpdateExpression = "SET #name = :value",
+            ExpressionAttributeNames = new() { ["#name"] = name },
+            ExpressionAttributeValues = new() { [":value"] = new() { BOOL = value } },
+        },
+    };
+
+    /// <summary>Prepares a check that stops a transaction when an item exists.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem RequireAbsent(Dictionary<string, AttributeValue> key) => new()
+    {
+        ConditionCheck = new ConditionCheck
+        {
+            TableName = _table,
+            Key = key,
+            ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
+        },
+    };
+
+    /// <summary>Reads every item of a partition whose sort key starts with a text.</summary>
+    /// <param name="partition">The partition.</param>
+    /// <param name="sortPrefix">The start of the sort keys.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The items, including changes that finished just before.</returns>
+    public async Task<List<Dictionary<string, AttributeValue>>> QueryAsync(
+        string partition, string sortPrefix, CancellationToken cancellationToken)
+    {
+        var found = new List<Dictionary<string, AttributeValue>>();
+        Dictionary<string, AttributeValue>? next = null;
+        do
+        {
+            var page = await database.QueryAsync(
+                new QueryRequest
+                {
+                    TableName = _table,
+                    KeyConditionExpression = $"{TableKeys.Partition} = :partition AND begins_with({TableKeys.Sort}, :prefix)",
+                    ExpressionAttributeValues = new() { [":partition"] = new(partition), [":prefix"] = new(sortPrefix) },
+                    ConsistentRead = true,
+                    ExclusiveStartKey = next,
+                },
+                cancellationToken);
+            found.AddRange(page.Items ?? []);
+            next = page.LastEvaluatedKey;
+        }
+        while (next is { Count: > 0 });
+        return found;
+    }
+
+    /// <summary>Reads items by key.</summary>
+    /// <param name="keys">Different keys, as many as needed.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The items that exist, in any order.</returns>
+    public async Task<List<Dictionary<string, AttributeValue>>> ReadAllAsync(
+        List<Dictionary<string, AttributeValue>> keys, CancellationToken cancellationToken)
+    {
+        var found = new List<Dictionary<string, AttributeValue>>();
+        foreach (var batch in keys.Chunk(KeysPerBatch))
+        {
+            var waiting = batch.ToList();
+            for (var attempt = 1; waiting.Count > 0; attempt++)
+            {
+                // DynamoDB may leave some keys for later when it is busy. A list with gaps would look like lost groups.
+                if (attempt > Attempts)
+                {
+                    throw new ProvisionedThroughputExceededException("DynamoDB didn't return every item.");
+                }
+
+                if (attempt > 1)
+                {
+                    await Task.Delay(TimeSpan.FromMilliseconds(50 * attempt), timeProvider, cancellationToken);
+                }
+
+                var answer = await database.BatchGetItemAsync(
+                    new BatchGetItemRequest
+                    {
+                        RequestItems = new() { [_table] = new KeysAndAttributes { Keys = waiting, ConsistentRead = true } },
+                    },
+                    cancellationToken);
+                found.AddRange(answer.Responses?.GetValueOrDefault(_table) ?? []);
+                waiting = answer.UnprocessedKeys?.GetValueOrDefault(_table)?.Keys ?? [];
+            }
+        }
+
+        return found;
+    }
+
+    private static Dictionary<string, AttributeValue> Merge(
+        Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
+    {
+        foreach (var (name, value) in key)
+        {
+            values[name] = value;
+        }
+
+        return values;
+    }
+}

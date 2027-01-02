@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Core.Groups;
 
@@ -16,7 +15,7 @@ public sealed class GroupClient(HttpClient http) : IGroupService
     public async Task<IReadOnlyList<GroupSummary>> ListAsync(CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync(Groups, cancellationToken).ConfigureAwait(false);
-        return (await ReadAsync<GroupList>(response, cancellationToken).ConfigureAwait(false)).Groups;
+        return (await ServiceAnswer.ReadAsync<GroupList>(response, cancellationToken).ConfigureAwait(false)).Groups;
     }
 
     /// <inheritdoc/>
@@ -25,7 +24,7 @@ public sealed class GroupClient(HttpClient http) : IGroupService
         using var response = await http.GetAsync(new Uri($"v1/groups/{groupId}", UriKind.Relative), cancellationToken).ConfigureAwait(false);
         return response.StatusCode == HttpStatusCode.NotFound
             ? null
-            : await ReadAsync<GroupDetails>(response, cancellationToken).ConfigureAwait(false);
+            : await ServiceAnswer.ReadAsync<GroupDetails>(response, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -39,21 +38,6 @@ public sealed class GroupClient(HttpClient http) : IGroupService
             throw new GroupRefusedException($"The service refused to create the group ({(int)response.StatusCode}).");
         }
 
-        return await ReadAsync<GroupDetails>(response, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<T> ReadAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
-    {
-        response.EnsureSuccessStatusCode();
-        try
-        {
-            return await response.Content.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(false)
-                ?? throw new HttpRequestException("The service sent an empty answer.");
-        }
-        catch (JsonException error)
-        {
-            // For example the sign-in page of a public Wi-Fi network.
-            throw new HttpRequestException("The service sent an answer that this app can't read.", error);
-        }
+        return await ServiceAnswer.ReadAsync<GroupDetails>(response, cancellationToken).ConfigureAwait(false);
     }
 }

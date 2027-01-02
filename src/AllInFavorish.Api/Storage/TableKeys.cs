@@ -9,6 +9,9 @@ namespace AllInFavorish.Api.Storage;
 /// <item><term><c>GROUP#id</c> / <c>MEMBER#account</c></term><description>A membership. Access is checked here.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>GROUP#id</c></term><description>Finds a person's groups. Never proves access.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>OPERATION#id</c></term><description>The result of one request, for its retries.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>FRIEND#other</c></term><description>One side of a friendship. Both sides are written together.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>BLOCK#other</c></term><description>Somebody whom this person blocked.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>SETTINGS</c></term><description>What the person changed from the defaults.</description></item>
 /// </list>
 /// </remarks>
 internal static class TableKeys
@@ -25,6 +28,12 @@ internal static class TableKeys
     /// <summary>The start of every group partition, and of the sort key that points to one.</summary>
     public const string GroupPrefix = "GROUP#";
 
+    /// <summary>The start of the sort key of every friendship.</summary>
+    public const string FriendPrefix = "FRIEND#";
+
+    /// <summary>The start of the sort key of every block.</summary>
+    public const string BlockPrefix = "BLOCK#";
+
     /// <summary>Gets the key of a group.</summary>
     public static Dictionary<string, AttributeValue> Group(Guid groupId) => Key(GroupPartition(groupId), "META");
 
@@ -39,6 +48,17 @@ internal static class TableKeys
     /// <summary>Gets the key of an operation's receipt. Each account has its own, so nobody can read another's result.</summary>
     public static Dictionary<string, AttributeValue> Receipt(string accountId, Guid operationId) =>
         Key(AccountPartition(accountId), $"OPERATION#{operationId:N}");
+
+    /// <summary>Gets the key of a person's own side of a friendship.</summary>
+    public static Dictionary<string, AttributeValue> Friend(string accountId, string otherId) =>
+        Key(AccountPartition(accountId), FriendPrefix + otherId);
+
+    /// <summary>Gets the key of a block that a person made.</summary>
+    public static Dictionary<string, AttributeValue> Block(string accountId, string blockedId) =>
+        Key(AccountPartition(accountId), BlockPrefix + blockedId);
+
+    /// <summary>Gets the key of a person's settings.</summary>
+    public static Dictionary<string, AttributeValue> Settings(string accountId) => Key(AccountPartition(accountId), "SETTINGS");
 
     /// <summary>Gets the partition of a group.</summary>
     public static string GroupPartition(Guid groupId) => $"{GroupPrefix}{groupId:N}";

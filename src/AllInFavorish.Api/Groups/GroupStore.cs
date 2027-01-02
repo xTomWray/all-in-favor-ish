@@ -4,22 +4,17 @@ using AllInFavorish.Api.Storage;
 using AllInFavorish.Contracts.Groups;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
-using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Groups;
 
 /// <summary>Keeps groups and memberships in DynamoDB. Every read checks the caller's current membership.</summary>
 /// <param name="database">The DynamoDB client.</param>
-/// <param name="options">Names the table.</param>
+/// <param name="table">Reads the table and prepares writes to it.</param>
 /// <param name="timeProvider">Supplies the time of each change.</param>
-internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions> options, TimeProvider timeProvider)
+internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
 {
     private const string Active = "active";
-    private const string NotThereYet = $"attribute_not_exists({TableKeys.Partition})";
-    private const int KeysPerBatch = 100; // DynamoDB's limit.
     private const int Attempts = 5;
-
-    private readonly string _table = options.Value.Name;
 
     /// <summary>Creates a group and its owner's membership together, or returns what an earlier attempt created.</summary>
     /// <param name="caller">Becomes the owner.</param>
@@ -64,14 +59,14 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
     /// <returns>The groups by name.</returns>
     public async Task<IReadOnlyList<GroupSummary>> ListAsync(Caller caller, CancellationToken cancellationToken)
     {
-        var pointers = await QueryAsync(TableKeys.AccountPartition(caller.AccountId), TableKeys.GroupPrefix, cancellationToken);
+        var pointers = await table.QueryAsync(TableKeys.AccountPartition(caller.AccountId), TableKeys.GroupPrefix, cancellationToken);
         var groupIds = pointers.Select(item => Guid.Parse(item["groupId"].S, CultureInfo.InvariantCulture)).ToList();
-        var items = await ReadAllAsync(
+        var items = await table.ReadAllAsync(
             [.. groupIds.SelectMany(id => new[] { TableKeys.Group(id), TableKeys.Member(id, caller.AccountId) })], cancellationToken);
 
         // The pointers only say where to look. The membership itself decides.
         return [.. groupIds
-            .Select(id => Summarize(id, Find(items, TableKeys.Group(id)), Find(items, TableKeys.Member(id, caller.AccountId))))
+            .Select(id => Summarize(id, Table.Find(items, TableKeys.Group(id)), Table.Find(items, TableKeys.Member(id, caller.AccountId))))
             .OfType<GroupSummary>()
             .OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(group => group.GroupId)];
@@ -84,13 +79,13 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
     /// <returns>The group, or null when it doesn't exist or the caller isn't a member. The two look the same on purpose.</returns>
     public async Task<GroupDetails?> FindAsync(Caller caller, Guid groupId, CancellationToken cancellationToken)
     {
-        var own = await ReadAllAsync([TableKeys.Group(groupId), TableKeys.Member(groupId, caller.AccountId)], cancellationToken);
-        if (Summarize(groupId, Find(own, TableKeys.Group(groupId)), Find(own, TableKeys.Member(groupId, caller.AccountId))) is not { } group)
+        var own = await table.ReadAllAsync([TableKeys.Group(groupId), TableKeys.Member(groupId, caller.AccountId)], cancellationToken);
+        if (Summarize(groupId, Table.Find(own, TableKeys.Group(groupId)), Table.Find(own, TableKeys.Member(groupId, caller.AccountId))) is not { } group)
         {
             return null;
         }
 
-        var members = (await QueryAsync(TableKeys.GroupPartition(groupId), TableKeys.MemberPrefix, cancellationToken))
+        var members = (await table.QueryAsync(TableKeys.GroupPartition(groupId), TableKeys.MemberPrefix, cancellationToken))
             .Where(IsActive)
             .Select(item => new GroupMember(
                 Guid.Parse(item["membershipId"].S, CultureInfo.InvariantCulture),
@@ -115,10 +110,6 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
 
     private static GroupRole ReadRole(Dictionary<string, AttributeValue> membership) => Enum.Parse<GroupRole>(membership["role"].S);
 
-    private static Dictionary<string, AttributeValue>? Find(
-        List<Dictionary<string, AttributeValue>> items, Dictionary<string, AttributeValue> key) =>
-        items.Find(item => item[TableKeys.Partition].S == key[TableKeys.Partition].S && item[TableKeys.Sort].S == key[TableKeys.Sort].S);
-
     private TransactWriteItemsRequest Creation(Caller caller, Guid operationId, string name, Guid groupId, Guid membershipId)
     {
         var now = new AttributeValue(timeProvider.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
@@ -126,20 +117,20 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
         {
             TransactItems =
             [
-                PutNew(TableKeys.Receipt(caller.AccountId, operationId), new()
+                table.PutNew(TableKeys.Receipt(caller.AccountId, operationId), new()
                 {
                     ["kind"] = new("create-group"),
                     ["name"] = new(name),
                     ["groupId"] = new(groupId.ToString()),
                     ["createdAt"] = now,
                 }),
-                PutNew(TableKeys.Group(groupId), new()
+                table.PutNew(TableKeys.Group(groupId), new()
                 {
                     ["name"] = new(name),
                     ["ownerId"] = new(caller.AccountId),
                     ["createdAt"] = now,
                 }),
-                PutNew(TableKeys.Member(groupId, caller.AccountId), new()
+                table.PutNew(TableKeys.Member(groupId, caller.AccountId), new()
                 {
                     ["accountId"] = new(caller.AccountId),
                     ["membershipId"] = new(membershipId.ToString()),
@@ -148,25 +139,15 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
                     ["status"] = new(Active),
                     ["joinedAt"] = now,
                 }),
-                PutNew(TableKeys.AccountGroup(caller.AccountId, groupId), new() { ["groupId"] = new(groupId.ToString()) }),
+                table.PutNew(TableKeys.AccountGroup(caller.AccountId, groupId), new() { ["groupId"] = new(groupId.ToString()) }),
             ],
         };
-    }
-
-    private TransactWriteItem PutNew(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
-    {
-        foreach (var (name, value) in key)
-        {
-            values[name] = value;
-        }
-
-        return new() { Put = new Put { TableName = _table, Item = values, ConditionExpression = NotThereYet } };
     }
 
     private async Task<CreateGroupResult?> ReadReceiptAsync(
         Caller caller, Guid operationId, string name, CancellationToken cancellationToken)
     {
-        var receipts = await ReadAllAsync([TableKeys.Receipt(caller.AccountId, operationId)], cancellationToken);
+        var receipts = await table.ReadAllAsync([TableKeys.Receipt(caller.AccountId, operationId)], cancellationToken);
         if (receipts.Count == 0)
         {
             return null;
@@ -181,63 +162,5 @@ internal sealed class GroupStore(IAmazonDynamoDB database, IOptions<TableOptions
         return await FindAsync(caller, groupId, cancellationToken) is { } group
             ? new CreateGroupResult.Created(group)
             : new CreateGroupResult.NoLongerMember();
-    }
-
-    private async Task<List<Dictionary<string, AttributeValue>>> QueryAsync(
-        string partition, string sortPrefix, CancellationToken cancellationToken)
-    {
-        var found = new List<Dictionary<string, AttributeValue>>();
-        Dictionary<string, AttributeValue>? next = null;
-        do
-        {
-            var page = await database.QueryAsync(
-                new QueryRequest
-                {
-                    TableName = _table,
-                    KeyConditionExpression = $"{TableKeys.Partition} = :partition AND begins_with({TableKeys.Sort}, :prefix)",
-                    ExpressionAttributeValues = new() { [":partition"] = new(partition), [":prefix"] = new(sortPrefix) },
-                    ConsistentRead = true,
-                    ExclusiveStartKey = next,
-                },
-                cancellationToken);
-            found.AddRange(page.Items ?? []);
-            next = page.LastEvaluatedKey;
-        }
-        while (next is { Count: > 0 });
-        return found;
-    }
-
-    private async Task<List<Dictionary<string, AttributeValue>>> ReadAllAsync(
-        List<Dictionary<string, AttributeValue>> keys, CancellationToken cancellationToken)
-    {
-        var found = new List<Dictionary<string, AttributeValue>>();
-        foreach (var batch in keys.Chunk(KeysPerBatch))
-        {
-            var waiting = batch.ToList();
-            for (var attempt = 1; waiting.Count > 0; attempt++)
-            {
-                // DynamoDB may leave some keys for later when it is busy. A list with gaps would look like lost groups.
-                if (attempt > Attempts)
-                {
-                    throw new ProvisionedThroughputExceededException("DynamoDB didn't return every item.");
-                }
-
-                if (attempt > 1)
-                {
-                    await Task.Delay(TimeSpan.FromMilliseconds(50 * attempt), timeProvider, cancellationToken);
-                }
-
-                var answer = await database.BatchGetItemAsync(
-                    new BatchGetItemRequest
-                    {
-                        RequestItems = new() { [_table] = new KeysAndAttributes { Keys = waiting, ConsistentRead = true } },
-                    },
-                    cancellationToken);
-                found.AddRange(answer.Responses?.GetValueOrDefault(_table) ?? []);
-                waiting = answer.UnprocessedKeys?.GetValueOrDefault(_table)?.Keys ?? [];
-            }
-        }
-
-        return found;
     }
 }

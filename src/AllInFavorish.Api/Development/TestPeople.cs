@@ -11,12 +11,18 @@ internal sealed record TestGroup(Guid GroupId, string Name, string OwnerId, IRea
 /// <summary>The invented people who can use the local server. They are the 12 demo friends, and the owner of the dinner.</summary>
 /// <param name="People">Each person by account identifier.</param>
 /// <param name="Groups">The demo friends' groups.</param>
-internal sealed record TestPeople(IReadOnlyDictionary<string, Caller> People, IReadOnlyList<TestGroup> Groups)
+/// <param name="Friendships">Who is friends with whom. This doesn't follow from the groups.</param>
+/// <param name="OptedOut">Who doesn't want to be seen in friends' lists.</param>
+internal sealed record TestPeople(
+    IReadOnlyDictionary<string, Caller> People,
+    IReadOnlyList<TestGroup> Groups,
+    IReadOnlyList<(string First, string Second)> Friendships,
+    IReadOnlyList<string> OptedOut)
 {
     private const string Resource = "synthetic-ci.json";
 
     /// <summary>Reads the demo file that the app uses too.</summary>
-    /// <returns>The people and their groups.</returns>
+    /// <returns>The people, their groups and their friendships.</returns>
     public static TestPeople Read()
     {
         using var stream = typeof(TestPeople).Assembly.GetManifestResourceStream(Resource)
@@ -26,14 +32,19 @@ internal sealed record TestPeople(IReadOnlyDictionary<string, Caller> People, IR
             .Select(user => new Caller(Text(user, "id"), Text(user, "displayName")))
             .Append(new Caller("dinner", "Jordan Example"))
             .ToDictionary(person => person.AccountId, StringComparer.Ordinal);
-        var groups = file.RootElement.GetProperty("simulatedState").GetProperty("groups").EnumerateArray()
+        var state = file.RootElement.GetProperty("simulatedState");
+        var groups = state.GetProperty("groups").EnumerateArray()
             .Select(group => new TestGroup(
                 StableId(Text(group, "id")),
                 Text(group, "name"),
                 Text(group, "ownerId"),
                 [.. group.GetProperty("memberIds").EnumerateArray().Select(id => id.GetString()!)]))
             .ToList();
-        return new TestPeople(people, groups);
+        return new TestPeople(
+            people,
+            groups,
+            [.. state.GetProperty("undirectedFriendships").EnumerateArray().Select(pair => (pair[0].GetString()!, pair[1].GetString()!))],
+            [.. state.GetProperty("friendDiscoveryOptOut").EnumerateArray().Select(id => id.GetString()!)]);
     }
 
     /// <summary>Gets an identifier that is the same each time for the same text.</summary>

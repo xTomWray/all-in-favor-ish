@@ -1,3 +1,4 @@
+using AllInFavorish.Api.Friends;
 using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
 using AllInFavorish.Api.Storage;
@@ -15,7 +16,9 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 builder.Services.AddAuthorization();
 builder.Services.Configure<TableOptions>(builder.Configuration.GetSection(TableOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<Table>();
 builder.Services.AddSingleton<GroupStore>();
+builder.Services.AddSingleton<FriendStore>();
 
 // A developer's computer, and nothing else, gets invented people and a local database. Release builds lack the code.
 var isLocal = false;
@@ -40,6 +43,7 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGroups();
+app.MapFriends();
 if (isLocal)
 {
     app.MapOpenApi();

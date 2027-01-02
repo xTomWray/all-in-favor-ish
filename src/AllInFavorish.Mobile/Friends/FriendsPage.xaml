@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Friends;assembly=AllInFavorish.Contracts"
+             xmlns:friends="clr-namespace:AllInFavorish.Core.Friends;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Friends.FriendsPage"
+             x:DataType="friends:FriendsViewModel"
+             Title="Friends">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="friends-state"
+                   Margin="20,12"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="friends-retry"
+                    Margin="0,4,0,8"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Friends}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="contracts:FriendSummary">
+                        <Border Style="{StaticResource Card}">
+                            <!-- One element for a screen reader, which reads the name and says what a tap does. -->
+                            <Label AutomationId="{Binding FriendshipId, StringFormat='friend-{0:N}-open'}"
+                                   MinimumHeightRequest="48"
+                                   SemanticProperties.Hint="Shows who they know"
+                                   Style="{StaticResource Headline}"
+                                   Text="{Binding DisplayName}"
+                                   VerticalTextAlignment="Center">
+                                <Label.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnFriendTapped" />
+                                </Label.GestureRecognizers>
+                            </Label>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label AutomationId="friends-error"
+                   Margin="20,8"
+                   IsVisible="{Binding HasError}"
+                   Text="{Binding ErrorText}" />
+
+            <Grid Margin="20,16,20,0"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12"
+                  IsVisible="{Binding CanChoose}"
+                  RowDefinitions="Auto,Auto"
+                  RowSpacing="4">
+                <Label FontFamily="FigtreeBold"
+                       Text="Show me in my friends' lists"
+                       VerticalTextAlignment="Center"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Switch Grid.Column="1"
+                        AutomationId="friends-listed"
+                        IsToggled="{Binding IsListed}"
+                        SemanticProperties.Description="Show me in my friends' lists" />
+                <Label Grid.Row="1"
+                       Grid.ColumnSpan="2"
+                       Style="{StaticResource QuietText}"
+                       Text="When this is on, a friend's friends can find you in that friend's list. Your own friends always see you." />
+            </Grid>
+
+            <VerticalStackLayout Margin="20,24,20,0"
+                                 IsVisible="{Binding HasBlocked}"
+                                 Spacing="8">
+                <Label SemanticProperties.HeadingLevel="Level2"
+                       Style="{StaticResource Headline}"
+                       Text="Blocked" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Blocked}"
+                                     Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="contracts:BlockedPerson">
+                            <Grid ColumnDefinitions="*,Auto"
+                                  ColumnSpacing="12">
+                                <Label Text="{Binding DisplayName}"
+                                       VerticalTextAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Clicked="OnUnblockClicked"
+                                        SemanticProperties.Description="{Binding DisplayName, StringFormat='Unblock {0}'}"
+                                        Style="{StaticResource AnswerButton}"
+                                        Text="Unblock" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

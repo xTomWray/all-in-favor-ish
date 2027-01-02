@@ -1,6 +1,6 @@
 # Run the local server
 
-The server keeps what friends share. So far that is private groups. It runs on your own computer only: it needs no AWS
+The server keeps what friends share. So far that is private groups and friendships. It runs on your own computer only: it needs no AWS
 account, and the sign-in for real people does not exist yet.
 
 ## Start it
@@ -41,6 +41,10 @@ curl -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/v1/groups
 Taylor (`u07`) belongs to Weekend Crew, and Sam (`u01`) owns it. Robin (`u10`) is in no group, so Robin gets the same
 `404` for Weekend Crew as for a group that does not exist.
 
+Being in a group together does not make two people friends. Taylor's friends are Sam (`u01`) and Jules (`u11`). Jules also
+knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. The demo friendships are added once. One
+that you end stays ended until you start over.
+
 These identities cannot sign in anywhere else:
 
 - The server adds them only in the `Development` environment. In every other one it answers `401` to everybody, until
@@ -57,6 +61,9 @@ compares the two. After a deliberate change, run the tests once with the environ
 | --- | --- |
 | A group never exists without its owner | One DynamoDB transaction writes the group, the membership and the receipt |
 | A retry never makes a second group | The phone sends the same `operationId`, and the receipt returns the first result |
+| Only an accepted app invitation makes a friend | No route does it. GRP-02 will call the store's one method for it |
+| Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
+| A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
 | Only current members see a group | Every request reads the membership itself, not the list that points to it |
 
 The table's layout is described in `src/AllInFavorish.Api/Storage/TableKeys.cs`.
