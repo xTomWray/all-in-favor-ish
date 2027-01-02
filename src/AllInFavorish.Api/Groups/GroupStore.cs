@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllInFavorish.Api.Identity;
 using AllInFavorish.Api.Storage;
+using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Contracts.Groups;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
@@ -70,6 +71,21 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
             .OfType<GroupSummary>()
             .OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(group => group.GroupId)];
+    }
+
+    /// <summary>Lists the groups that the caller and somebody else both belong to now.</summary>
+    /// <param name="caller">The signed-in person.</param>
+    /// <param name="otherAccountId">The other person. The caller must be allowed to know about them.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The groups by name. It starts from the caller's own groups, so others can't appear.</returns>
+    public async Task<IReadOnlyList<SharedGroup>> ListSharedAsync(
+        Caller caller, string otherAccountId, CancellationToken cancellationToken)
+    {
+        var own = await ListAsync(caller, cancellationToken);
+        var others = await table.ReadAllAsync([.. own.Select(group => TableKeys.Member(group.GroupId, otherAccountId))], cancellationToken);
+        return [.. own
+            .Where(group => Table.Find(others, TableKeys.Member(group.GroupId, otherAccountId)) is { } membership && IsActive(membership))
+            .Select(group => new SharedGroup(group.GroupId, group.Name))];
     }
 
     /// <summary>Finds one group and its current members.</summary>

@@ -6,7 +6,7 @@ using AllInFavorish.Core.Shortcuts;
 namespace AllInFavorish.Core.Events;
 
 /// <summary>A session without an account, so every screen is empty.</summary>
-public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSession, IShortcutSession
+public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, ISharedEvents
 {
     /// <inheritdoc/>
     public Task<RsvpRepository?> OpenAsync(CancellationToken cancellationToken) => Task.FromResult<RsvpRepository?>(null);
@@ -19,4 +19,8 @@ public sealed class SignedOutSession : IAccountSession, IGroupSession, IFriendSe
 
     /// <inheritdoc/>
     public Task<IShortcutService?> OpenShortcutsAsync(CancellationToken cancellationToken) => Task.FromResult<IShortcutService?>(null);
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<EventSnapshot>?> ListSharedAsync(Guid friendshipId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<EventSnapshot>?>(null);
 }

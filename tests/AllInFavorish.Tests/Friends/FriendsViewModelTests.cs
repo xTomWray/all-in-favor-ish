@@ -69,6 +69,17 @@ public sealed class FriendsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task PrivateFriendsList_IsSavedWithoutChangingTheOtherChoice()
+    {
+        await _viewModel.ActivateAsync();
+
+        _viewModel.SharesList = false;
+
+        Assert.Equal(new FriendSettings(ShowInFriendsLists: true, ShareFriendsList: false), _service.Settings);
+        Assert.Single(_service.Saves);
+    }
+
+    [Fact]
     public async Task OptOut_ThatCannotBeSaved_GoesBackAndSaysSo()
     {
         await _viewModel.ActivateAsync();
@@ -90,10 +101,10 @@ public sealed class FriendsViewModelTests : IDisposable
 
         _viewModel.IsListed = false;
         _viewModel.IsListed = true;
-        Assert.Equal([false], _service.Saves);
+        Assert.Equal([new(ShowInFriendsLists: false, ShareFriendsList: true)], _service.Saves);
         gate.SetResult();
 
-        Assert.Equal([false, true], _service.Saves);
+        Assert.Equal([false, true], _service.Saves.Select(saved => saved.ShowInFriendsLists));
         Assert.True(_service.Settings.ShowInFriendsLists);
         Assert.True(_viewModel.IsListed);
     }

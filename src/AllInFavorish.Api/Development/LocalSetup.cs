@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Development;
 
-/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships to a new one.</summary>
+/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups, friendships and pictures to a new one.</summary>
 /// <param name="services">Supplies the database client, which can't be created before the database runs.</param>
 /// <param name="database">The database to start.</param>
 /// <param name="people">Who belongs to the demo groups, and who is friends with whom.</param>
@@ -41,6 +41,7 @@ internal sealed class LocalSetup(
         }
 
         await AddFriendshipsAsync(client, cancellationToken);
+        await SavePicturesAsync(client, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -48,6 +49,17 @@ internal sealed class LocalSetup(
     {
         database.Dispose();
         return Task.CompletedTask;
+    }
+
+    // Nobody can change a picture yet, so each start writes the demo file's pictures, also over those of an older file.
+    private async Task SavePicturesAsync(IAmazonDynamoDB client, CancellationToken cancellationToken)
+    {
+        foreach (var (person, picture) in people.Pictures)
+        {
+            var item = TableKeys.Profile(person);
+            item["picture"] = new(picture);
+            await client.PutItemAsync(new PutItemRequest { TableName = table.Value.Name, Item = item }, cancellationToken);
+        }
     }
 
     // The marker stays when a friendship ends, so that a restart doesn't bring the friendship back.
@@ -61,8 +73,11 @@ internal sealed class LocalSetup(
             items.Add(Put(TableKeys.Friend(second, first), Side(id, first)));
         }
 
-        items.AddRange(people.OptedOut.Select(person =>
-            Put(TableKeys.Settings(person), new() { ["isListed"] = new() { BOOL = false } })));
+        items.AddRange(people.OptedOut.Union(people.PrivateLists).Select(person => Put(TableKeys.Settings(person), new()
+        {
+            ["isListed"] = new() { BOOL = !people.OptedOut.Contains(person) },
+            ["sharesList"] = new() { BOOL = !people.PrivateLists.Contains(person) },
+        })));
         await AddNewAsync(client, items, cancellationToken);
 
         Dictionary<string, AttributeValue> Side(string id, string other) => new()

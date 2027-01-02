@@ -3,30 +3,35 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Friends;assembly=AllInFavorish.Contracts"
              xmlns:friends="clr-namespace:AllInFavorish.Core.Friends;assembly=AllInFavorish.Core"
+             xmlns:people="clr-namespace:AllInFavorish.Mobile.People"
              x:Class="AllInFavorish.Mobile.Friends.FriendPage"
              x:DataType="friends:FriendViewModel"
-             SafeAreaEdges="All"
-             Title="{Binding Name}">
+             Title="Profile">
 
-    <!-- The search stays in place while the names scroll. The page's SafeAreaEdges make room for the keyboard. -->
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <Entry AutomationId="friend-search"
-               Margin="20,8"
-               FontFamily="Figtree"
-               FontSize="16"
-               IsVisible="{Binding IsFriend}"
-               MaxLength="{x:Static contracts:FriendsOfFriend.MaxSearchLength}"
-               MinimumHeightRequest="48"
-               Placeholder="Search by name"
-               PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
-               ReturnType="Search"
-               Text="{Binding Search}"
-               TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}"
-               SemanticProperties.Description="Search by name" />
-        <VerticalStackLayout Grid.Row="1"
-                             Margin="20,4"
-                             Spacing="8">
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <Grid Padding="16,8"
+                  ColumnDefinitions="Auto,*"
+                  ColumnSpacing="16">
+                <people:PersonPictureView Diameter="80"
+                                          Person="{Binding Name}"
+                                          Picture="{Binding Picture}" />
+                <VerticalStackLayout Grid.Column="1"
+                                     Spacing="4"
+                                     VerticalOptions="Center">
+                    <Label AutomationId="friend-name"
+                           SemanticProperties.HeadingLevel="Level1"
+                           Style="{StaticResource Headline}"
+                           Text="{Binding Name}" />
+                    <Label AutomationId="friend-status"
+                           IsVisible="{Binding IsReady}"
+                           Style="{StaticResource QuietText}"
+                           Text="✓ Friends" />
+                </VerticalStackLayout>
+            </Grid>
+
             <Label AutomationId="friend-state"
+                   Margin="20,12"
                    HorizontalTextAlignment="Center"
                    IsVisible="{Binding IsNotReady}"
                    Text="{Binding StateText}" />
@@ -36,48 +41,99 @@
                     IsVisible="{Binding CanRetry}"
                     Style="{StaticResource AnswerButton}"
                     Text="Try again" />
+
+            <!-- Inviting this friend to an event belongs here, once events can be shared. -->
+
+            <VerticalStackLayout IsVisible="{Binding IsReady}">
+                <VerticalStackLayout IsVisible="{Binding KnowsEvents}">
+                    <Label Style="{StaticResource SectionTitle}"
+                           Text="You're both invited" />
+                    <Label AutomationId="friend-no-events"
+                           Margin="16,4"
+                           IsVisible="{Binding HasNoEvents}"
+                           Text="Nothing coming up together" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Events}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="friends:SharedEventItem">
+                                <VerticalStackLayout AutomationId="{Binding EventId, StringFormat='friend-event-{0:N}'}"
+                                                     Padding="16,4"
+                                                     MinimumHeightRequest="48"
+                                                     SemanticProperties.Description="{Binding Summary}"
+                                                     SemanticProperties.Hint="Opens the event">
+                                    <VerticalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnEventTapped" />
+                                    </VerticalStackLayout.GestureRecognizers>
+                                    <Label AutomationProperties.IsInAccessibleTree="False"
+                                           FontFamily="FigtreeBold"
+                                           Text="{Binding Title}" />
+                                    <Label AutomationProperties.IsInAccessibleTree="False"
+                                           FontSize="14"
+                                           Style="{StaticResource QuietText}"
+                                           Text="{Binding WhenText}" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <Label Style="{StaticResource SectionTitle}"
+                       Text="Groups you're both in" />
+                <Label AutomationId="friend-no-groups"
+                       Margin="16,4"
+                       IsVisible="{Binding HasNoGroups}"
+                       Text="No groups together" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Groups}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="contracts:SharedGroup">
+                            <Label AutomationId="{Binding GroupId, StringFormat='friend-group-{0:N}'}"
+                                   Margin="16,4"
+                                   FontFamily="FigtreeBold"
+                                   Text="{Binding Name}" />
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Style="{StaticResource SectionTitle}"
+                       Text="Their friends" />
+                <Grid Padding="16,0"
+                      ColumnDefinitions="*,Auto"
+                      ColumnSpacing="12"
+                      MinimumHeightRequest="48">
+                    <Label AutomationId="friend-count"
+                           Text="{Binding FriendCountText}"
+                           VerticalTextAlignment="Center" />
+                    <Button Grid.Column="1"
+                            AutomationId="friend-browse"
+                            Clicked="OnBrowseClicked"
+                            IsVisible="{Binding CanBrowse}"
+                            SemanticProperties.Description="See their friends"
+                            Style="{StaticResource AnswerButton}"
+                            Text="See list"
+                            VerticalOptions="Center" />
+                </Grid>
+            </VerticalStackLayout>
+
             <Label AutomationId="friend-error"
+                   Margin="16,16,16,0"
                    IsVisible="{Binding HasError}"
                    Text="{Binding ErrorText}" />
+            <Grid Margin="16,32,16,0"
+                  ColumnDefinitions="*,*"
+                  ColumnSpacing="12"
+                  IsVisible="{Binding IsFriend}">
+                <Button AutomationId="friend-remove"
+                        Clicked="OnRemoveClicked"
+                        LineBreakMode="WordWrap"
+                        Style="{StaticResource AnswerButton}"
+                        Text="Remove friend" />
+                <Button Grid.Column="1"
+                        AutomationId="friend-block"
+                        Clicked="OnBlockClicked"
+                        LineBreakMode="WordWrap"
+                        Style="{StaticResource AnswerButton}"
+                        Text="Block friend" />
+            </Grid>
         </VerticalStackLayout>
-        <CollectionView Grid.Row="2"
-                        AutomationId="friend-people"
-                        ItemsSource="{Binding People}"
-                        SelectionMode="None">
-            <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="contracts:ListedPerson">
-                    <Grid Padding="20,4"
-                          ColumnDefinitions="*,Auto"
-                          ColumnSpacing="12">
-                        <Label Text="{Binding DisplayName}"
-                               VerticalTextAlignment="Center" />
-                        <Button Grid.Column="1"
-                                Clicked="OnBlockPersonClicked"
-                                SemanticProperties.Description="{Binding DisplayName, StringFormat='Block {0}'}"
-                                Style="{StaticResource AnswerButton}"
-                                Text="Block" />
-                    </Grid>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-        <Grid Grid.Row="3"
-              Padding="20,8,20,16"
-              ColumnDefinitions="*,*"
-              ColumnSpacing="12"
-              IsVisible="{Binding IsFriend}">
-            <Button AutomationId="friend-remove"
-                    Clicked="OnRemoveClicked"
-                    LineBreakMode="WordWrap"
-                    Style="{StaticResource AnswerButton}"
-                    Text="Remove friend" />
-            <Button Grid.Column="1"
-                    AutomationId="friend-block"
-                    Clicked="OnBlockClicked"
-                    LineBreakMode="WordWrap"
-                    SemanticProperties.Description="{Binding Name, StringFormat='Block {0}'}"
-                    Style="{StaticResource AnswerButton}"
-                    Text="Block friend" />
-        </Grid>
-    </Grid>
+    </ScrollView>
 
 </ContentPage>

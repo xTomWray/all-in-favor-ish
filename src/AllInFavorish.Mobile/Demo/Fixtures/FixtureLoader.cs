@@ -91,6 +91,20 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
     public static Guid EventId(string profile, string planId) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"{profile}/{planId}")).AsSpan(0, 16));
 
+    /// <summary>Finds the plans to which the viewer and a friend are both invited.</summary>
+    /// <param name="fixture">The demo file.</param>
+    /// <param name="friendshipId">The friendship, which the local server names after the same file.</param>
+    /// <returns>The plans' event identifiers, or null when the friendship isn't in the file, such as one that was made later.</returns>
+    public static IReadOnlySet<Guid>? SharedEventIds(Fixture fixture, Guid friendshipId) =>
+        fixture.SimulatedState.UndirectedFriendships
+            .FirstOrDefault(pair => pair.Contains(fixture.ViewerId) && EventId(fixture.Profile, $"{pair[0]}/{pair[1]}") == friendshipId)
+            is { } friendship
+            ? fixture.SimulatedState.Events
+                .Where(plan => friendship.All(Audience(fixture, plan).Contains))
+                .Select(plan => EventId(fixture.Profile, plan.Id))
+                .ToHashSet()
+            : null;
+
     private async Task<LoadedFixture> OpenAsync(ReadOnlyMemory<byte> json, bool startOver, CancellationToken cancellationToken)
     {
         var fixture = FixtureReader.Read(json.Span);

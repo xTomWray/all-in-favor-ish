@@ -44,7 +44,7 @@ public sealed class ShortcutTests(LocalServer server)
     {
         var group = await CreateGroupAsync();
         var friends = server.Services.GetRequiredService<FriendStore>();
-        await friends.SaveSettingsAsync(_kim, new FriendSettings(ShowInFriendsLists: false), Token);
+        await friends.SaveSettingsAsync(_kim, new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true), Token);
         await Store.SaveChoiceAsync(_kim, ShortcutChoice.Girls, Token);
         await Store.SaveChoiceAsync(_kim, ShortcutChoice.Guys, Token);
         var corrected = await FindAsync(_host, group);

@@ -38,6 +38,7 @@ public static class MauiProgram
         builder.Services.AddTransient<GroupsPage>();
         builder.Services.AddTransient<FriendsPage>();
         builder.Services.AddTransient<FriendPage>();
+        builder.Services.AddTransient<FriendsOfFriendPage>();
         builder.Services.AddTransient<ShortcutsPage>();
         builder.Services.AddTransient<ShortcutPage>();
         builder.Services.AddTransient<EventsViewModel>();
@@ -46,6 +47,7 @@ public static class MauiProgram
         builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddTransient<FriendsViewModel>();
         builder.Services.AddTransient<FriendViewModel>();
+        builder.Services.AddTransient<FriendsOfFriendViewModel>();
         builder.Services.AddTransient<ShortcutsViewModel>();
         builder.Services.AddTransient<ShortcutViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
@@ -71,12 +73,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAccountSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IGroupSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IFriendSession>(services => services.GetRequiredService<Demo.DemoSession>());
+        builder.Services.AddSingleton<ISharedEvents>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IShortcutSession>(services => services.GetRequiredService<Demo.DemoSession>());
 #else
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
         builder.Services.AddSingleton<IGroupSession, SignedOutSession>();
         builder.Services.AddSingleton<IFriendSession, SignedOutSession>();
+        builder.Services.AddSingleton<ISharedEvents, SignedOutSession>();
         builder.Services.AddSingleton<IShortcutSession, SignedOutSession>();
 #endif
 

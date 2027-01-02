@@ -13,6 +13,7 @@ namespace AllInFavorish.Api.Storage;
 /// <item><term><c>ACCOUNT#account</c> / <c>FRIEND#other</c></term><description>One side of a friendship. Both sides are written together.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>BLOCK#other</c></term><description>Somebody whom this person blocked.</description></item>
 /// <item><term><c>ACCOUNT#account</c> / <c>SETTINGS</c></term><description>What the person changed from the defaults.</description></item>
+/// <item><term><c>ACCOUNT#account</c> / <c>PROFILE</c></term><description>The person's picture, for everybody who may see the person.</description></item>
 /// </list>
 /// </remarks>
 internal static class TableKeys
@@ -60,6 +61,9 @@ internal static class TableKeys
 
     /// <summary>Gets the key of a person's settings.</summary>
     public static Dictionary<string, AttributeValue> Settings(string accountId) => Key(AccountPartition(accountId), "SETTINGS");
+
+    /// <summary>Gets the key of what others see of a person.</summary>
+    public static Dictionary<string, AttributeValue> Profile(string accountId) => Key(AccountPartition(accountId), "PROFILE");
 
     /// <summary>Gets the key of a shortcut.</summary>
     public static Dictionary<string, AttributeValue> Shortcut(Guid groupId, Guid membershipId, Guid shortcutId) =>

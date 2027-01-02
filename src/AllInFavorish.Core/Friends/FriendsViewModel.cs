@@ -5,14 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllInFavorish.Core.Friends;
 
-/// <summary>Drives the screen with the person's friends, whom they blocked, and whether others can find them.</summary>
+/// <summary>Drives the screen with the person's friends, whom they blocked, and what others can see.</summary>
 /// <remarks>Call every member on the screen's thread. The work continues there after each answer.</remarks>
 /// <param name="session">Opens the account's friends.</param>
 public sealed partial class FriendsViewModel(IFriendSession session) : ObservableObject, IDisposable
 {
     private CancellationTokenSource? _active;
     private IFriendService? _service;
-    private bool _savedIsListed;
+    private FriendSettings _saved = new(ShowInFriendsLists: true, ShareFriendsList: true);
     private bool _isApplying;
     private bool _isSaving;
 
@@ -40,7 +40,7 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
     /// <summary>Gets a value indicating whether trying again could help.</summary>
     public bool CanRetry => State == FriendsState.Unavailable;
 
-    /// <summary>Gets a value indicating whether <see cref="IsListed"/> is the real choice and can be changed.</summary>
+    /// <summary>Gets a value indicating whether <see cref="IsListed"/> and <see cref="SharesList"/> are the real choices and can be changed.</summary>
     public bool CanChoose => State is FriendsState.Ready or FriendsState.Empty;
 
     /// <summary>Gets why there are no friends to show, or an empty string when there are.</summary>
@@ -60,6 +60,10 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
     /// <summary>Gets or sets a value indicating whether friends of friends can see this person. A change is saved at once.</summary>
     [ObservableProperty]
     public partial bool IsListed { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether friends can see whom this person knows. A change is saved at once.</summary>
+    [ObservableProperty]
+    public partial bool SharesList { get; set; }
 
     /// <summary>Gets what went wrong with the last change, or null.</summary>
     [ObservableProperty]
@@ -132,13 +136,9 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
     /// <summary>Stops waiting for answers.</summary>
     public void Dispose() => Deactivate();
 
-    partial void OnIsListedChanged(bool value)
-    {
-        if (!_isApplying && !_isSaving && _service is { } service)
-        {
-            _ = SaveIsListedAsync(service);
-        }
-    }
+    partial void OnIsListedChanged(bool value) => SaveChoices();
+
+    partial void OnSharesListChanged(bool value) => SaveChoices();
 
     // Retry must work while an earlier attempt hangs, so it may overlap and replaces that attempt.
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -163,25 +163,32 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
         }
     }
 
+    private void SaveChoices()
+    {
+        if (!_isApplying && !_isSaving && _service is { } service)
+        {
+            _ = SaveChoicesAsync(service);
+        }
+    }
+
     // One save at a time. A tap during a save is sent after it, so the last choice always wins.
-    private async Task SaveIsListedAsync(IFriendService service)
+    private async Task SaveChoicesAsync(IFriendService service)
     {
         _isSaving = true;
         ErrorText = null;
         try
         {
-            while (ReferenceEquals(service, _service) && IsListed != _savedIsListed)
+            while (ReferenceEquals(service, _service) && new FriendSettings(IsListed, SharesList) is var wanted && wanted != _saved)
             {
-                var wanted = IsListed;
-                await service.SaveSettingsAsync(new FriendSettings(wanted), CancellationToken.None);
-                _savedIsListed = wanted;
+                await service.SaveSettingsAsync(wanted, CancellationToken.None);
+                _saved = wanted;
             }
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or ObjectDisposedException)
         {
             if (ReferenceEquals(service, _service))
             {
-                Apply(_savedIsListed);
+                Apply(_saved);
                 ErrorText = "Your choice couldn't be saved. Try again when you're online.";
             }
         }
@@ -198,8 +205,8 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
         HasBlocked = blocked.Count > 0;
         if (!_isSaving)
         {
-            _savedIsListed = settings.ShowInFriendsLists;
-            Apply(_savedIsListed);
+            _saved = settings;
+            Apply(settings);
         }
 
         State = friends.Count == 0 ? FriendsState.Empty : FriendsState.Ready;
@@ -213,11 +220,12 @@ public sealed partial class FriendsViewModel(IFriendSession session) : Observabl
         State = state;
     }
 
-    // Shows a choice without saving it.
-    private void Apply(bool isListed)
+    // Shows the choices without saving them.
+    private void Apply(FriendSettings settings)
     {
         _isApplying = true;
-        IsListed = isListed;
+        IsListed = settings.ShowInFriendsLists;
+        SharesList = settings.ShareFriendsList;
         _isApplying = false;
     }
 

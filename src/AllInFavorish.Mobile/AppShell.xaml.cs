@@ -15,6 +15,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(EventPage.Route, typeof(EventPage));
         Routing.RegisterRoute(PlanPage.Route, typeof(PlanPage));
         Routing.RegisterRoute(FriendPage.Route, typeof(FriendPage));
+        Routing.RegisterRoute(FriendsOfFriendPage.Route, typeof(FriendsOfFriendPage));
         Routing.RegisterRoute(ShortcutsPage.Route, typeof(ShortcutsPage));
         Routing.RegisterRoute(ShortcutPage.Route, typeof(ShortcutPage));
     }

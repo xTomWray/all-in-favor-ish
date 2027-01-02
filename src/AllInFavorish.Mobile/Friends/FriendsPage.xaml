@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Friends;assembly=AllInFavorish.Contracts"
              xmlns:friends="clr-namespace:AllInFavorish.Core.Friends;assembly=AllInFavorish.Core"
+             xmlns:people="clr-namespace:AllInFavorish.Mobile.People"
              x:Class="AllInFavorish.Mobile.Friends.FriendsPage"
              x:DataType="friends:FriendsViewModel"
              Title="Friends">
@@ -28,19 +29,30 @@
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Friends}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="contracts:FriendSummary">
-                        <Border Style="{StaticResource Card}">
-                            <!-- One element for a screen reader, which reads the name and says what a tap does. -->
-                            <Label AutomationId="{Binding FriendshipId, StringFormat='friend-{0:N}-open'}"
-                                   MinimumHeightRequest="48"
-                                   SemanticProperties.Hint="Shows who they know"
-                                   Style="{StaticResource Headline}"
+                        <!-- One element for a screen reader, which reads the name and says what a tap does. -->
+                        <Grid AutomationId="{Binding FriendshipId, StringFormat='friend-{0:N}-open'}"
+                              Padding="16,0"
+                              ColumnDefinitions="Auto,*"
+                              ColumnSpacing="12"
+                              MinimumHeightRequest="52"
+                              SemanticProperties.Description="{Binding DisplayName}"
+                              SemanticProperties.Hint="Opens their profile">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFriendTapped" />
+                            </Grid.GestureRecognizers>
+                            <people:PersonPictureView Person="{Binding DisplayName}"
+                                                      Picture="{Binding Picture}" />
+                            <Label Grid.Column="1"
+                                   Padding="0,4"
+                                   AutomationProperties.IsInAccessibleTree="False"
+                                   FontFamily="FigtreeBold"
                                    Text="{Binding DisplayName}"
-                                   VerticalTextAlignment="Center">
-                                <Label.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnFriendTapped" />
-                                </Label.GestureRecognizers>
-                            </Label>
-                        </Border>
+                                   VerticalTextAlignment="Center" />
+                            <BoxView Grid.Column="1"
+                                     HeightRequest="1"
+                                     VerticalOptions="End"
+                                     Color="{AppThemeBinding Light={StaticResource LineLight}, Dark={StaticResource LineDark}}" />
+                        </Grid>
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
@@ -66,8 +78,30 @@
                         SemanticProperties.Description="Show me in my friends' lists" />
                 <Label Grid.Row="1"
                        Grid.ColumnSpan="2"
+                       FontSize="14"
                        Style="{StaticResource QuietText}"
                        Text="When this is on, a friend's friends can find you in that friend's list. Your own friends always see you." />
+            </Grid>
+
+            <Grid Margin="20,12,20,0"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12"
+                  IsVisible="{Binding CanChoose}"
+                  RowDefinitions="Auto,Auto"
+                  RowSpacing="4">
+                <Label FontFamily="FigtreeBold"
+                       Text="Let friends see my friends list"
+                       VerticalTextAlignment="Center"
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Switch Grid.Column="1"
+                        AutomationId="friends-shared"
+                        IsToggled="{Binding SharesList}"
+                        SemanticProperties.Description="Let friends see my friends list" />
+                <Label Grid.Row="1"
+                       Grid.ColumnSpan="2"
+                       FontSize="14"
+                       Style="{StaticResource QuietText}"
+                       Text="When this is off, your friends see neither whom you know nor how many." />
             </Grid>
 
             <VerticalStackLayout Margin="20,24,20,0"
@@ -80,11 +114,13 @@
                                      Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="contracts:BlockedPerson">
-                            <Grid ColumnDefinitions="*,Auto"
+                            <Grid ColumnDefinitions="Auto,*,Auto"
                                   ColumnSpacing="12">
-                                <Label Text="{Binding DisplayName}"
+                                <people:PersonPictureView Person="{Binding DisplayName}" />
+                                <Label Grid.Column="1"
+                                       Text="{Binding DisplayName}"
                                        VerticalTextAlignment="Center" />
-                                <Button Grid.Column="1"
+                                <Button Grid.Column="2"
                                         Clicked="OnUnblockClicked"
                                         SemanticProperties.Description="{Binding DisplayName, StringFormat='Unblock {0}'}"
                                         Style="{StaticResource AnswerButton}"

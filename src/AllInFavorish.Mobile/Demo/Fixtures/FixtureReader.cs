@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AllInFavorish.Core.People;
 
 namespace AllInFavorish.Mobile.Demo.Fixtures;
 
@@ -96,10 +97,12 @@ internal static class FixtureReader
             {
                 RequireText(user.DisplayName, $"User {user.Id}");
                 Refer(areas, [user.AreaId], $"User {user.Id}");
+                Require(user.Picture is null || PersonPicture.IsName(user.Picture), $"User {user.Id} has a picture with a wrong name.");
             }
 
             CheckFriendships(users);
             Refer(users, fixture.SimulatedState.FriendDiscoveryOptOut, "The opt-out list");
+            Refer(users, fixture.SimulatedState.PrivateFriendsLists ?? [], "The list of private friends lists");
             Require(
                 fixture.SimulatedState.DefaultUserSettings.FriendDiscovery == "visible_via_mutual_friend",
                 "The default friend discovery setting is unknown.");

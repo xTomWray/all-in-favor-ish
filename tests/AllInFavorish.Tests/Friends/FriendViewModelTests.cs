@@ -1,4 +1,6 @@
+using System.Globalization;
 using AllInFavorish.Core.Friends;
+using AllInFavorish.Core.Rsvps;
 
 namespace AllInFavorish.Tests.Friends;
 
@@ -9,73 +11,106 @@ public sealed class FriendViewModelTests : IDisposable
 
     public FriendViewModelTests()
     {
-        _viewModel = new FriendViewModel(_service, new NoWaiting());
+        _viewModel = new FriendViewModel(_service, _service, new NoonOnJanuary4());
         _viewModel.Open(StubFriendService.Jules);
     }
 
     public void Dispose() => _viewModel.Dispose();
 
     [Fact]
-    public async Task Opening_ShowsWhomTheFriendKnows()
+    public async Task Opening_ShowsTheProfileWithoutLoadingTheirFriends()
     {
-        await _viewModel.ActivateAsync();
-
         Assert.Equal("Jules Park", _viewModel.Name);
-        Assert.Equal(_service.People, _viewModel.People);
-        Assert.Equal(FriendsState.Ready, _viewModel.State);
-    }
 
-    [Fact]
-    public async Task Search_ShowsMatchesAndSaysWhenThereAreNone()
-    {
         await _viewModel.ActivateAsync();
 
-        await SearchAsync(" morgan ");
-        Assert.Equal("Morgan Reed", Assert.Single(_viewModel.People).DisplayName);
-
-        await SearchAsync("robin");
-        Assert.Empty(_viewModel.People);
-        Assert.Equal("Nobody called “robin”", _viewModel.StateText);
+        Assert.True(_viewModel.IsReady);
+        Assert.Equal("face_11", _viewModel.Picture);
+        Assert.Equal(_service.Groups, _viewModel.Groups);
+        Assert.Equal("2 friends besides you", _viewModel.FriendCountText);
+        Assert.True(_viewModel.CanBrowse);
+        Assert.Empty(_service.Searches);
     }
 
     [Fact]
-    public async Task OlderSearch_ThatAnswersLast_IsIgnored()
+    public async Task Events_AreThoseFromTodayOnThatAreNotCancelled()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        _service.Events =
+        [
+            Event("Yesterday", 3, 20), Event("This morning", 4, 9), Event("Concert", 23, 20),
+            Event("Cancelled", 24, 20) with { IsCancelled = true },
+        ];
+
+        await _viewModel.ActivateAsync();
+
+        Assert.Equal(["This morning", "Concert"], _viewModel.Events.Select(item => item.Title));
+        Assert.Equal("Concert, Sat, Jan 23, 20:00", _viewModel.Events[1].Summary);
+        Assert.False(_viewModel.HasNoEvents);
+    }
+
+    [Fact]
+    public async Task Events_AreNotCalledEmptyWhenThePhoneCannotTell()
     {
         await _viewModel.ActivateAsync();
-        var late = new TaskCompletionSource();
-        _service.Gates["ari"] = late.Task;
+        Assert.True(_viewModel.HasNoEvents);
 
-        await SearchAsync("ari");
-        await SearchAsync("morgan");
-        late.SetResult();
-        await Task.Yield();
+        _service.Events = null;
+        await _viewModel.ActivateAsync();
 
-        Assert.Equal("Morgan Reed", Assert.Single(_viewModel.People).DisplayName);
+        Assert.False(_viewModel.KnowsEvents);
+        Assert.False(_viewModel.HasNoEvents);
     }
 
     [Fact]
-    public async Task EndedFriendship_ShowsNobody()
+    public async Task PrivateList_HidesTheNumberToo()
+    {
+        _service.IsListShared = false;
+
+        await _viewModel.ActivateAsync();
+
+        Assert.Equal("Jules Park keeps this list private", _viewModel.FriendCountText);
+        Assert.False(_viewModel.CanBrowse);
+    }
+
+    [Fact]
+    public async Task NothingShared_SaysSo()
+    {
+        _service.Groups.Clear();
+        _service.People.Clear();
+
+        await _viewModel.ActivateAsync();
+
+        Assert.True(_viewModel.HasNoGroups);
+        Assert.False(_viewModel.CanBrowse);
+    }
+
+    [Fact]
+    public async Task EndedFriendship_HidesTheDetails()
     {
         await _viewModel.ActivateAsync();
         _service.Friends.Clear();
 
         await _viewModel.ActivateAsync();
 
-        Assert.Empty(_viewModel.People);
         Assert.Equal(FriendsState.Ended, _viewModel.State);
         Assert.False(_viewModel.IsFriend);
+        Assert.False(_viewModel.IsReady);
     }
 
     [Fact]
-    public async Task Offline_HidesAnOldList()
+    public async Task Offline_HidesOldDetailsUntilTheServiceAnswers()
     {
         await _viewModel.ActivateAsync();
         _service.Failure = new HttpRequestException();
 
         await _viewModel.ActivateAsync();
-
-        Assert.Empty(_viewModel.People);
+        Assert.False(_viewModel.IsReady);
         Assert.True(_viewModel.CanRetry);
+
+        _service.Failure = null;
+        await _viewModel.RetryCommand.ExecuteAsync(null);
+        Assert.True(_viewModel.IsReady);
     }
 
     [Fact]
@@ -113,34 +148,13 @@ public sealed class FriendViewModelTests : IDisposable
         Assert.Equal(FriendsState.Ended, _viewModel.State);
     }
 
-    [Fact]
-    public async Task BlockedPerson_LeavesTheList()
+    private static EventSnapshot Event(string title, int day, int hour) => new(
+        Guid.NewGuid(), title, new DateTimeOffset(2027, 1, day, hour, 0, 0, TimeSpan.Zero), "Venue", "Sam Pike", 1, 1, false, 0, null, 0);
+
+    private sealed class NoonOnJanuary4 : TimeProvider
     {
-        await _viewModel.ActivateAsync();
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 
-        await _viewModel.BlockPersonCommand.ExecuteAsync(_viewModel.People[0]);
-
-        Assert.Equal("Morgan Reed", Assert.Single(_viewModel.People).DisplayName);
-        Assert.False(_viewModel.IsDone);
-    }
-
-    // The search starts by itself. This waits until the service was asked.
-    private async Task SearchAsync(string text)
-    {
-        var before = _service.Searches.Count;
-        _viewModel.Search = text;
-        for (var turn = 0; turn < 500 && _service.Searches.Count == before; turn++)
-        {
-            await Task.Delay(1, TestContext.Current.CancellationToken);
-        }
-
-        Assert.Equal(text.Trim(), _service.Searches[^1]);
-        await Task.Delay(1, TestContext.Current.CancellationToken);
-    }
-
-    private sealed class NoWaiting : TimeProvider
-    {
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-            System.CreateTimer(callback, state, TimeSpan.Zero, period);
+        public override DateTimeOffset GetUtcNow() => new(2027, 1, 4, 12, 0, 0, TimeSpan.Zero);
     }
 }

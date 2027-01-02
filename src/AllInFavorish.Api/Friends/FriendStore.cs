@@ -14,6 +14,8 @@ namespace AllInFavorish.Api.Friends;
 internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
 {
     private const string IsListed = "isListed";
+    private const string SharesList = "sharesList";
+    private const string Picture = "picture";
     private const int Attempts = 5;
 
     /// <summary>Connects two people after one accepted the other's app invitation. Nothing else may call this.</summary>
@@ -81,11 +83,35 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
     /// <param name="caller">The signed-in person.</param>
     /// <param name="cancellationToken">Stops the read.</param>
     /// <returns>The friends by name.</returns>
-    public async Task<IReadOnlyList<FriendSummary>> ListAsync(Caller caller, CancellationToken cancellationToken) =>
-        NameText.Sort(
-            (await QueryFriendsAsync(caller.AccountId, cancellationToken)).Select(item => new FriendSummary(ReadId(item), ReadName(item))),
+    public async Task<IReadOnlyList<FriendSummary>> ListAsync(Caller caller, CancellationToken cancellationToken)
+    {
+        var friends = await QueryFriendsAsync(caller.AccountId, cancellationToken);
+        var pictures = await ReadPicturesAsync(friends, cancellationToken);
+        return NameText.Sort(
+            friends.Select(item => new FriendSummary(ReadId(item), ReadName(item), pictures.GetValueOrDefault(ReadAccount(item)))),
             friend => friend.DisplayName,
             friend => friend.FriendshipId);
+    }
+
+    /// <summary>Finds one of the caller's friends.</summary>
+    /// <param name="caller">The signed-in person.</param>
+    /// <param name="friendshipId">The friendship.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The friend, or null when the caller doesn't have this friendship.</returns>
+    public async Task<Friendship?> FindAsync(Caller caller, Guid friendshipId, CancellationToken cancellationToken)
+    {
+        if (await ReadVisibleAsync(caller, friendshipId, cancellationToken) is not { } visible)
+        {
+            return null;
+        }
+
+        var account = ReadAccount(visible.Friendship);
+        var pictures = await ReadPicturesAsync([visible.Friendship], cancellationToken);
+        return new Friendship(
+            account,
+            new FriendSummary(friendshipId, ReadName(visible.Friendship), pictures.GetValueOrDefault(account)),
+            visible.IsShared ? visible.People.Count : null);
+    }
 
     /// <summary>Ends a friendship for both people. Groups stay as they are.</summary>
     /// <param name="caller">The signed-in person.</param>
@@ -116,7 +142,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
     /// <param name="search">A part of a display name, or an empty text for everybody.</param>
     /// <param name="cancellationToken">Stops the read.</param>
     /// <returns>The people by name, or null when the caller doesn't have this friendship.</returns>
-    public async Task<IReadOnlyList<ListedPerson>?> BrowseAsync(
+    public async Task<FriendsOfFriend?> BrowseAsync(
         Caller caller, Guid friendshipId, string search, CancellationToken cancellationToken)
     {
         if (await ReadVisibleAsync(caller, friendshipId, cancellationToken) is not { } visible)
@@ -124,16 +150,20 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             return null;
         }
 
-        var people = visible.Select(item => new ListedPerson(ReadId(item), ReadName(item)));
+        var people = visible.People;
         if (!string.IsNullOrWhiteSpace(search))
         {
             // A search without a letter or digit, such as "?", finds nobody.
             var wanted = NameText.Simplify(search);
-            people = people.Where(person =>
-                wanted.Length > 0 && NameText.Simplify(person.DisplayName).Contains(wanted, StringComparison.Ordinal));
+            people = [.. people.Where(item =>
+                wanted.Length > 0 && NameText.Simplify(ReadName(item)).Contains(wanted, StringComparison.Ordinal))];
         }
 
-        return NameText.Sort(people, person => person.DisplayName, person => person.PersonId);
+        // Only now, so that nothing about a hidden person is read.
+        var pictures = await ReadPicturesAsync(people, cancellationToken);
+        return new FriendsOfFriend(
+            NameText.Sort(people.Select(item => Listed(item, pictures)), person => person.DisplayName, person => person.PersonId),
+            visible.IsShared);
     }
 
     /// <summary>Checks a choice from a friend's list again, because the list on a phone can be old.</summary>
@@ -143,8 +173,8 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
     /// <param name="cancellationToken">Stops the read.</param>
     /// <returns>The person, or null when the caller may not see them now. The reason stays secret.</returns>
     public async Task<ListedPerson?> SelectAsync(Caller caller, Guid friendshipId, Guid personId, CancellationToken cancellationToken) =>
-        FindById(await ReadVisibleAsync(caller, friendshipId, cancellationToken) ?? [], personId) is { } item
-            ? new ListedPerson(personId, ReadName(item))
+        FindById((await ReadVisibleAsync(caller, friendshipId, cancellationToken))?.People ?? [], personId) is { } item
+            ? Listed(item, await ReadPicturesAsync([item], cancellationToken))
             : null;
 
     /// <summary>Blocks a friend, or somebody in a friend's list. This ends a friendship and prevents a new one.</summary>
@@ -157,7 +187,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
         async () =>
         {
             var visible = throughFriendshipId is { } through
-                ? await ReadVisibleAsync(caller, through, cancellationToken) ?? []
+                ? (await ReadVisibleAsync(caller, through, cancellationToken))?.People ?? []
                 : await QueryFriendsAsync(caller.AccountId, cancellationToken);
             if (FindById(visible, personId) is not { } person)
             {
@@ -203,25 +233,33 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
         },
         cancellationToken);
 
-    /// <summary>Reads whether friends of the caller's friends can see the caller.</summary>
+    /// <summary>Reads who can see the caller and their friends list.</summary>
     /// <param name="caller">The signed-in person.</param>
     /// <param name="cancellationToken">Stops the read.</param>
-    /// <returns>The choice, or the default.</returns>
+    /// <returns>The choices, or the defaults.</returns>
     public async Task<FriendSettings> ReadSettingsAsync(Caller caller, CancellationToken cancellationToken)
     {
         var key = TableKeys.Settings(caller.AccountId);
-        return new FriendSettings(!HasOptedOut(Table.Find(await table.ReadAllAsync([key], cancellationToken), key)));
+        var saved = Table.Find(await table.ReadAllAsync([key], cancellationToken), key);
+        return new FriendSettings(!HasTurnedOff(saved, IsListed), !HasTurnedOff(saved, SharesList));
     }
 
-    /// <summary>Saves whether friends of the caller's friends can see the caller.</summary>
+    /// <summary>Saves who can see the caller and their friends list.</summary>
     /// <param name="caller">The signed-in person.</param>
-    /// <param name="settings">The choice.</param>
-    /// <param name="cancellationToken">Stops waiting. The choice may still have been saved.</param>
-    /// <returns>A task that completes once every later read follows the choice.</returns>
+    /// <param name="settings">Both choices.</param>
+    /// <param name="cancellationToken">Stops waiting. The choices may still have been saved.</param>
+    /// <returns>A task that completes once every later read follows the choices.</returns>
     public Task SaveSettingsAsync(Caller caller, FriendSettings settings, CancellationToken cancellationToken) => RetryAsync(
         async () =>
         {
-            await WriteAsync([table.SetFlag(TableKeys.Settings(caller.AccountId), IsListed, settings.ShowInFriendsLists)], cancellationToken);
+            await WriteAsync(
+                [
+                    table.SetFlags(
+                        TableKeys.Settings(caller.AccountId),
+                        (IsListed, settings.ShowInFriendsLists),
+                        (SharesList, settings.ShareFriendsList)),
+                ],
+                cancellationToken);
             return true;
         },
         cancellationToken);
@@ -232,8 +270,11 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
 
     private static string ReadAccount(Dictionary<string, AttributeValue> person) => person["accountId"].S;
 
-    private static bool HasOptedOut(Dictionary<string, AttributeValue>? settings) =>
-        settings?.GetValueOrDefault(IsListed) is { BOOL: false };
+    private static ListedPerson Listed(Dictionary<string, AttributeValue> person, Dictionary<string, string> pictures) =>
+        new(ReadId(person), ReadName(person), pictures.GetValueOrDefault(ReadAccount(person)));
+
+    private static bool HasTurnedOff(Dictionary<string, AttributeValue>? settings, string choice) =>
+        settings?.GetValueOrDefault(choice) is { BOOL: false };
 
     private static Dictionary<string, AttributeValue>? FindById(IReadOnlyList<Dictionary<string, AttributeValue>> people, Guid personId) =>
         people.FirstOrDefault(person => ReadId(person) == personId);
@@ -260,8 +301,19 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
     private Task<List<Dictionary<string, AttributeValue>>> QueryBlocksAsync(Caller caller, CancellationToken cancellationToken) =>
         table.QueryAsync(TableKeys.AccountPartition(caller.AccountId), TableKeys.BlockPrefix, cancellationToken);
 
+    // A person's picture is kept once, so a friendship can't hold an old one.
+    private async Task<Dictionary<string, string>> ReadPicturesAsync(
+        IReadOnlyList<Dictionary<string, AttributeValue>> people, CancellationToken cancellationToken)
+    {
+        var profiles = await table.ReadAllAsync([.. people.Select(person => TableKeys.Profile(ReadAccount(person)))], cancellationToken);
+        return people.Select(ReadAccount)
+            .Select(account => (Account: account, Picture: Table.Find(profiles, TableKeys.Profile(account))?.GetValueOrDefault(Picture)?.S))
+            .Where(person => person.Picture is not null)
+            .ToDictionary(person => person.Account, person => person.Picture!, StringComparer.Ordinal);
+    }
+
     // The one place that decides who can be seen. Browsing, searching, choosing and blocking all start here.
-    private async Task<IReadOnlyList<Dictionary<string, AttributeValue>>?> ReadVisibleAsync(
+    private async Task<Visible?> ReadVisibleAsync(
         Caller caller, Guid friendshipId, CancellationToken cancellationToken)
     {
         if (FindById(await QueryFriendsAsync(caller.AccountId, cancellationToken), friendshipId) is not { } friendship)
@@ -276,6 +328,7 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
         var rules = await table.ReadAllAsync(
             [
                 ownSide,
+                TableKeys.Settings(ReadAccount(friendship)),
                 .. people.SelectMany(person => new[]
                 {
                     TableKeys.Settings(ReadAccount(person)),
@@ -291,10 +344,15 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             return null;
         }
 
-        return [.. people.Where(person =>
-            !HasOptedOut(Table.Find(rules, TableKeys.Settings(ReadAccount(person))))
+        if (HasTurnedOff(Table.Find(rules, TableKeys.Settings(ReadAccount(friendship))), SharesList))
+        {
+            return new Visible(friendship, IsShared: false, []);
+        }
+
+        return new Visible(friendship, IsShared: true, [.. people.Where(person =>
+            !HasTurnedOff(Table.Find(rules, TableKeys.Settings(ReadAccount(person))), IsListed)
             && Table.Find(rules, TableKeys.Block(caller.AccountId, ReadAccount(person))) is null
-            && Table.Find(rules, TableKeys.Block(ReadAccount(person), caller.AccountId)) is null)];
+            && Table.Find(rules, TableKeys.Block(ReadAccount(person), caller.AccountId)) is null)]);
     }
 
     private async Task WriteAsync(List<TransactWriteItem> steps, CancellationToken cancellationToken) =>
@@ -315,4 +373,8 @@ internal sealed class FriendStore(IAmazonDynamoDB database, Table table, TimePro
             }
         }
     }
+
+    // A friend's list as one caller sees it. A private one has nobody in it.
+    private sealed record Visible(
+        Dictionary<string, AttributeValue> Friendship, bool IsShared, IReadOnlyList<Dictionary<string, AttributeValue>> People);
 }

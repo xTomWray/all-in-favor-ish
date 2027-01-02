@@ -43,15 +43,18 @@ internal sealed record FixtureSafety(
 internal sealed record FixtureArea(string Id, string Name, bool Fictional, string Precision);
 
 /// <summary>An invented person.</summary>
-internal sealed record FixtureUser(string Id, string DisplayName, IReadOnlyList<string> Aliases, string AreaId);
+/// <param name="Picture">Names one of the drawings in Demo/Pictures, or null for a person who shows initials.</param>
+internal sealed record FixtureUser(string Id, string DisplayName, IReadOnlyList<string> Aliases, string AreaId, string? Picture = null);
 
 /// <summary>The starting state, which is all that an import copies besides people and areas.</summary>
+/// <param name="PrivateFriendsLists">Who doesn't let friends see their friends list, or null for nobody. Only the server uses it.</param>
 internal sealed record FixtureState(
     FixtureSettings DefaultUserSettings,
     IReadOnlyList<string> FriendDiscoveryOptOut,
     IReadOnlyList<IReadOnlyList<string>> UndirectedFriendships,
     IReadOnlyList<FixtureGroup> Groups,
-    IReadOnlyList<FixtureEvent> Events);
+    IReadOnlyList<FixtureEvent> Events,
+    IReadOnlyList<string>? PrivateFriendsLists = null);
 
 /// <summary>The settings that every person starts with.</summary>
 internal sealed record FixtureSettings(string FriendDiscovery, bool ShareFreeBusy, bool ShareLocation, bool ExternalCalendarSync);
