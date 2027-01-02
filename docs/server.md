@@ -44,7 +44,8 @@ Taylor (`u07`) belongs to Weekend Crew, and Sam (`u01`) owns it. Robin (`u10`) i
 `404` for Weekend Crew as for a group that does not exist.
 
 Being in a group together does not make two people friends. Taylor's friends are Sam (`u01`) and Jules (`u11`). Jules also
-knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. The demo friendships are added once. One
+knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. Sam keeps the
+friends list private, so Taylor sees neither who is in it nor how many. The demo friendships are added once. One
 that you end stays ended until you start over. This request does that for everybody in the same demo file, and deletes what
 they created. The app sends it when you choose **Reset** under **Demo**:
 
@@ -70,6 +71,8 @@ compares the two. After a deliberate change, run the tests once with the environ
 | A retry never makes a second group | The phone sends the same `operationId`, and the receipt returns the first result |
 | Only an accepted app invitation makes a friend | No route does it. GRP-02 will call the store's one method for it |
 | Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
+| A private friends list tells nothing | The profile leaves out the number too, and nobody can be chosen or blocked through the list |
+| A number never gives a hidden person away | The profile counts only the people whom the list would show |
 | A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
 | Nobody is guessed into Guys or Girls | Only the person's own choice puts them there. Without one, they are in neither, and nothing tells that they didn't answer |
 | A shortcut stays private | It is stored under the stay in the group of whoever saved it, and only that person can read it |

@@ -25,9 +25,23 @@ name: friends
 - assertNotVisible:
     text: Rae Fox
 
-# Jules's list leaves out Taylor and Robin, who opted out.
+# Jules's profile shows what the two share. Whom Jules knows stays closed until somebody asks.
 - tapOn:
     text: Jules Park
+- extendedWaitUntil:
+    visible:
+      text: 4 friends besides you
+    timeout: 30000
+- assertVisible:
+    text: Weekend Crew
+- assertVisible:
+    text: Open concert, .*
+- assertNotVisible:
+    text: Morgan Reed
+
+# The list leaves out Taylor and Robin, who opted out.
+- tapOn:
+    id: friend-browse
 - extendedWaitUntil:
     visible:
       text: Morgan Reed
@@ -83,6 +97,44 @@ name: friends
     timeout: 30000
 - assertVisible:
     text: Dee Stone
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Profile|Back
+
+# The number follows the list.
+- extendedWaitUntil:
+    visible:
+      text: 3 friends besides you
+    timeout: 30000
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Friends|Back
+
+# Sam keeps the list private, so there is no number and no way to it.
+- tapOn:
+    text: Sam Pike
+- extendedWaitUntil:
+    visible:
+      text: Sam Pike keeps this list private
+    timeout: 30000
+- assertNotVisible:
+    id: friend-browse
 - runFlow:
     when:
       platform: Android
