@@ -1479,6 +1479,198 @@
           }
         }
       }
+    },
+    "/v1/groups/{groupId}/partner": {
+      "get": {
+        "tags": [
+          "Partners"
+        ],
+        "summary": "Shows whom the signed-in person chose as their partner, and the members of a group.",
+        "description": "A person has at most one choice, for all of their groups.",
+        "operationId": "GetPartner",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupPartner"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Partners"
+        ],
+        "summary": "Asks another member to be shown as partners, or accepts when that member asked first.",
+        "description": "Nobody is shown as a couple before both have sent this. Sending it again changes nothing. The answer is 409, and nothing\nis saved, when the signed-in person already chose somebody else or the member can't be chosen.",
+        "operationId": "AskPartner",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "A group that both are in.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The other member.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskPartnerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{groupId}/partner/asks/{membershipId}": {
+      "delete": {
+        "tags": [
+          "Partners"
+        ],
+        "summary": "Refuses a member who asked to be shown as the signed-in person's partner.",
+        "description": "The answer is the same when that member didn't ask.",
+        "operationId": "DeclinePartner",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "A group that both are in.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membershipId",
+            "in": "path",
+            "description": "The member who asked.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/partner": {
+      "delete": {
+        "tags": [
+          "Partners"
+        ],
+        "summary": "Takes back the signed-in person's choice. Partners are then no longer shown together anywhere.",
+        "description": "The answer is the same when there was no choice.",
+        "operationId": "EndPartner",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1510,6 +1702,20 @@
           "allMembers"
         ],
         "description": "Who may offer a group together with an invitation to the app."
+      },
+      "AskPartnerRequest": {
+        "required": [
+          "membershipId"
+        ],
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "description": "Another current member of the group.",
+            "format": "uuid"
+          }
+        },
+        "description": "Names the member whom the signed-in person wants to be shown with."
       },
       "BlockedPerson": {
         "required": [
@@ -1716,7 +1922,7 @@
             "items": {
               "$ref": "#/components/schemas/GroupMember"
             },
-            "description": "The current members by name, including the signed-in person."
+            "description": "The current members by name, including the signed-in person. Partners stand next to each other."
           }
         },
         "description": "A group with the people who belong to it now."
@@ -1762,9 +1968,51 @@
           "isYou": {
             "type": "boolean",
             "description": "Whether this is the signed-in person."
+          },
+          "partnerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The membership of this member's partner in the same group, or null. Both agreed to be shown together.",
+            "format": "uuid"
+          },
+          "asksYou": {
+            "type": "boolean",
+            "description": "Whether this member asked to be shown as the signed-in person's partner. Nobody else can see that.",
+            "default": false
           }
         },
         "description": "A current member, as the other members see them."
+      },
+      "GroupPartner": {
+        "required": [
+          "chosenName",
+          "isConfirmed",
+          "members"
+        ],
+        "type": "object",
+        "properties": {
+          "chosenName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The chosen person's name, also when they aren't in this group. Null without a choice."
+          },
+          "isConfirmed": {
+            "type": "boolean",
+            "description": "Whether the two are partners. False while the other person hasn't accepted."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "description": "The group's current members, as the group itself lists them."
+          }
+        },
+        "description": "Whom the signed-in person chose as their partner, and the members of one group whom they could ask."
       },
       "GroupRole": {
         "enum": [
@@ -2231,6 +2479,9 @@
     },
     {
       "name": "Invitations"
+    },
+    {
+      "name": "Partners"
     }
   ]
 }

@@ -4,12 +4,14 @@ using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
 using AllInFavorish.Core.Invitations;
+using AllInFavorish.Core.Partners;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Core.Shortcuts;
 using AllInFavorish.Local;
 using AllInFavorish.Local.Friends;
 using AllInFavorish.Local.Groups;
 using AllInFavorish.Local.Invitations;
+using AllInFavorish.Local.Partners;
 using AllInFavorish.Local.Rsvps;
 using AllInFavorish.Local.Shortcuts;
 using AllInFavorish.Mobile.Demo.Fixtures;
@@ -20,7 +22,7 @@ namespace AllInFavorish.Mobile.Demo;
 /// <param name="databases">Opens the encrypted stores.</param>
 /// <param name="clock">Stands still while a demo file is open.</param>
 internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock)
-    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession, IDisposable
+    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession, IPartnerSession, IDisposable
 {
     private const string DinnerAccount = "synthetic-demo-account";
     private const string OpenFile = "demo.open-file";
@@ -46,6 +48,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     private FriendClient? _friends;
     private ShortcutClient? _shortcuts;
     private InvitationClient? _invitations;
+    private PartnerClient? _partners;
 
     /// <summary>The file with the 12 friends.</summary>
     public const string TwelveFriends = "synthetic-ci.json";
@@ -73,6 +76,10 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     /// <inheritdoc/>
     public Task<IInvitationService?> OpenInvitationsAsync(CancellationToken cancellationToken) =>
         OpenedAsync<IInvitationService?>(() => _invitations, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<IPartnerService?> OpenPartnersAsync(CancellationToken cancellationToken) =>
+        OpenedAsync<IPartnerService?>(() => _partners, cancellationToken);
 
     /// <summary>Shows a demo file. Answers that were given in it earlier are kept.</summary>
     /// <param name="file">One of this class's two files.</param>
@@ -175,6 +182,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         _friends = null;
         _shortcuts = null;
         _invitations = null;
+        _partners = null;
         _http?.Dispose();
         _groupStore?.Dispose();
         _repository = null;
@@ -212,6 +220,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         _friends = new FriendClient(_http);
         _shortcuts = new ShortcutClient(_http);
         _invitations = new InvitationClient(_http);
+        _partners = new PartnerClient(_http);
         _groups = new GroupRepository(_groupStore, new GroupClient(_http));
     }
 

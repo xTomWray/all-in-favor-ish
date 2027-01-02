@@ -14,6 +14,12 @@ internal sealed class ShortcutStore(GroupStore groups, Table table)
 {
     private const string Choice = "shortcut";
 
+    /// <summary>Reads the choice from a person's settings.</summary>
+    /// <param name="settings">The settings, or null when the person never changed any.</param>
+    /// <returns>The choice.</returns>
+    public static ShortcutChoice ReadChoice(Dictionary<string, AttributeValue>? settings) =>
+        settings?.GetValueOrDefault(Choice)?.S is { } choice ? Enum.Parse<ShortcutChoice>(choice) : ShortcutChoice.None;
+
     /// <summary>Reads a group's ready-made shortcuts and the caller's own ones.</summary>
     /// <param name="caller">The signed-in person.</param>
     /// <param name="groupId">The group.</param>
@@ -108,9 +114,6 @@ internal sealed class ShortcutStore(GroupStore groups, Table table)
     /// <returns>A task that completes once every later read follows the choice.</returns>
     public Task SaveChoiceAsync(Caller caller, ShortcutChoice choice, CancellationToken cancellationToken) => table.SetTextAsync(
         TableKeys.Settings(caller.AccountId), Choice, choice == ShortcutChoice.None ? null : choice.ToString(), cancellationToken);
-
-    private static ShortcutChoice ReadChoice(Dictionary<string, AttributeValue>? settings) =>
-        settings?.GetValueOrDefault(Choice)?.S is { } choice ? Enum.Parse<ShortcutChoice>(choice) : ShortcutChoice.None;
 
     // A person who leaves and returns gets a new membership, and with it no old shortcuts.
     private static Guid OwnMembership(IReadOnlyList<Membership> members) => members.Single(item => item.Member.IsYou).Member.MembershipId;

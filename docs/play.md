@@ -39,6 +39,8 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
   invite people without the group.
 - **Leave, remove or hand over.** The same **Settings** page lets every member leave. As Sam Pike, it also lists the others
   with **Remove** and **Make owner**, and Sam can only leave after making somebody else the owner.
+- **See a couple.** In Weekend Crew, a line connects Blake and Dee. Choose **Shortcuts > Girls** and go back: Dee now comes
+  first. Under **Your partner** you can answer Jules, who asks to be shown with you.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
 - **Turn on dark mode.** It is in the same place, or under **Settings > Display**.
 

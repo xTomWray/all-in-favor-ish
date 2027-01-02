@@ -69,11 +69,32 @@
                                                      IsVisible="{Binding IsCurrent}"
                                                      Spacing="6">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String">
-                                            <Label Text="{Binding .}" />
+                                        <!-- A light line connects two partners. A screen reader hears the first label say both names. -->
+                                        <DataTemplate x:DataType="groups:MemberRow">
+                                            <Grid ColumnDefinitions="Auto,*"
+                                                  RowDefinitions="Auto,Auto">
+                                                <BoxView Grid.RowSpan="2"
+                                                         Margin="0,3,10,3"
+                                                         CornerRadius="1"
+                                                         IsVisible="{Binding IsCouple}"
+                                                         WidthRequest="2"
+                                                         Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                                <Label Grid.Column="1"
+                                                       SemanticProperties.Description="{Binding Summary}"
+                                                       Text="{Binding First}" />
+                                                <Label Grid.Row="1"
+                                                       Grid.Column="1"
+                                                       AutomationProperties.IsInAccessibleTree="False"
+                                                       IsVisible="{Binding IsCouple}"
+                                                       Text="{Binding Second}" />
+                                            </Grid>
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </VerticalStackLayout>
+                                <Label AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-ask'}"
+                                       FontFamily="FigtreeBold"
+                                       IsVisible="{Binding HasAsk}"
+                                       Text="{Binding AskText}" />
                                 <FlexLayout IsVisible="{Binding IsCurrent}"
                                             Wrap="Wrap">
                                     <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-shortcuts'}"
@@ -94,6 +115,12 @@
                                             SemanticProperties.Description="{Binding Group.Name, StringFormat='Settings of {0}'}"
                                             Style="{StaticResource AnswerButton}"
                                             Text="Settings" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-partner'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnPartnerClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Your partner in {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Your partner" />
                                 </FlexLayout>
                             </VerticalStackLayout>
                         </Border>

@@ -50,6 +50,25 @@ public sealed class GroupStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Partners_AreKeptAfterARestartInTheirOrder()
+    {
+        var (tom, kaleigh) = (Guid.NewGuid(), Guid.NewGuid());
+        var couple = Crew with
+        {
+            Members =
+            [
+                new(tom, "Tom", GroupRole.Member, true, PartnerId: kaleigh),
+                new(kaleigh, "Kaleigh", GroupRole.Owner, false, PartnerId: tom),
+                new(Guid.NewGuid(), "Alex", GroupRole.Member, false, AsksYou: true),
+            ],
+        };
+        _store.Replace([couple]);
+        await RestartAsync();
+
+        Assert.Equal(couple.Members, Assert.Single(_store.Read().Groups).Group.Members);
+    }
+
+    [Fact]
     public async Task FormerGroupAndMember_AreGoneFromTheFile()
     {
         _store.Replace([Crew, Chess]);

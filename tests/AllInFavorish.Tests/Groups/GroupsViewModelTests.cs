@@ -33,8 +33,31 @@ public sealed class GroupsViewModelTests : IDisposable
         Assert.Equal(GroupsState.Ready, _viewModel.State);
         Assert.Equal(["Chess", "Weekend Crew"], _viewModel.Items.Select(item => item.Group.Name));
         Assert.Equal(["You own this group", "You're a member"], _viewModel.Items.Select(item => item.RoleText));
-        Assert.Equal(["Taylor North (you)", "Sam Pike (owner)"], _viewModel.Items[1].Members);
+        Assert.Equal(["Taylor North (you)", "Sam Pike (owner)"], _viewModel.Items[1].Members.Select(row => row.Summary));
         Assert.False(_viewModel.IsOutdated);
+    }
+
+    [Fact]
+    public async Task Partners_ShareARowInTheOrderOfTheService()
+    {
+        var (tom, kaleigh) = (Guid.NewGuid(), Guid.NewGuid());
+        _service.Groups =
+        [
+            Group(
+                "Couples",
+                GroupRole.Member,
+                new(tom, "Tom", GroupRole.Owner, false, PartnerId: kaleigh),
+                new(kaleigh, "Kaleigh", GroupRole.Member, false, PartnerId: tom),
+                new(Guid.NewGuid(), "Zoe", GroupRole.Member, false, AsksYou: true)),
+        ];
+
+        await _viewModel.ActivateAsync();
+
+        var item = Assert.Single(_viewModel.Items);
+        Assert.Equal([new("Taylor North (you)", null), new("Tom (owner)", "Kaleigh"), new("Zoe", null)], item.Members);
+        Assert.Equal("Tom (owner) and Kaleigh, partners", item.Members[1].Summary);
+        Assert.Equal("Zoe asks to be shown as your partner", item.AskText);
+        Assert.Equal(item.IsCurrent, item.HasAsk);
     }
 
     [Fact]

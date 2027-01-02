@@ -2,6 +2,7 @@ using AllInFavorish.Mobile.Events;
 using AllInFavorish.Mobile.Friends;
 using AllInFavorish.Mobile.Groups;
 using AllInFavorish.Mobile.Invitations;
+using AllInFavorish.Mobile.Partners;
 using AllInFavorish.Mobile.Plans;
 using AllInFavorish.Mobile.Shortcuts;
 
@@ -25,5 +26,6 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(ShareInvitationPage.Route, typeof(ShareInvitationPage));
         Routing.RegisterRoute(ReceivedInvitationPage.Route, typeof(ReceivedInvitationPage));
         Loaded += (_, _) => IncomingLink.BecomeReady();
+        Routing.RegisterRoute(PartnerPage.Route, typeof(PartnerPage));
     }
 }

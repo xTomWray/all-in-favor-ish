@@ -57,10 +57,10 @@ name: shortcuts
     timeout: 30000
 - assertVisible:
     id: shortcuts-people-Guys
-    text: Taylor North \(you\)
+    text: Blake Elm, Taylor North \(you\)
 - assertVisible:
     id: shortcuts-people-Girls
-    text: Nobody has chosen this yet
+    text: Dee Stone
 
 # A shortcut starts from Guys and gets Sam by hand.
 - scrollUntilVisible:
@@ -97,7 +97,7 @@ name: shortcuts
       text: Comedy Crew
     timeout: 30000
 - assertVisible:
-    text: Sam Pike, Taylor North \(you\)
+    text: Blake Elm, Sam Pike, Taylor North \(you\)
 
 # It can be renamed, and the change holds after a restart.
 - tapOn:
