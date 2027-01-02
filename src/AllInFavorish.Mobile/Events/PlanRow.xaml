@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:events="clr-namespace:AllInFavorish.Core.Events;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Events.PlanRow"
+             x:DataType="events:EventItemViewModel">
+
+    <Grid ColumnDefinitions="6,48,*,Auto"
+          ColumnSpacing="4"
+          MinimumHeightRequest="60">
+        <Grid.Triggers>
+            <DataTrigger TargetType="Grid" Binding="{Binding IsHighlighted}" Value="True">
+                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HighlightLight}, Dark={StaticResource HighlightDark}}" />
+            </DataTrigger>
+        </Grid.Triggers>
+
+        <BoxView Grid.ColumnSpan="4"
+                 HeightRequest="1"
+                 VerticalOptions="Start"
+                 Color="{AppThemeBinding Light={StaticResource LineLight}, Dark={StaticResource LineDark}}" />
+
+        <!-- The bar shows the picked day without relying on the fill's color. -->
+        <BoxView IsVisible="{Binding IsHighlighted}"
+                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+
+        <VerticalStackLayout Grid.Column="1"
+                             VerticalOptions="Center"
+                             AutomationProperties.ExcludedWithChildren="True">
+            <Label FontSize="12"
+                   HorizontalTextAlignment="Center"
+                   Style="{StaticResource QuietText}"
+                   Text="{Binding WeekdayText}" />
+            <Label FontFamily="FigtreeBold"
+                   FontSize="20"
+                   HorizontalTextAlignment="Center"
+                   Text="{Binding DayText}"
+                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+        </VerticalStackLayout>
+
+        <VerticalStackLayout Grid.Column="2"
+                             AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-open'}"
+                             Padding="0,8"
+                             VerticalOptions="Center"
+                             SemanticProperties.Description="{Binding Summary}"
+                             SemanticProperties.Hint="Opens the event">
+            <VerticalStackLayout.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnOpenTapped" />
+            </VerticalStackLayout.GestureRecognizers>
+            <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-title'}"
+                   FontFamily="FigtreeBold"
+                   Text="{Binding Event.Title}" />
+            <Label FontSize="14"
+                   Style="{StaticResource QuietText}"
+                   Text="{Binding TimeAndVenueText}" />
+            <Label AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-pending'}"
+                   FontSize="14"
+                   IsVisible="{Binding IsPending}"
+                   Style="{StaticResource QuietText}"
+                   Text="Sends when you're online" />
+        </VerticalStackLayout>
+
+        <Button Grid.Column="3"
+                AutomationId="{Binding Event.EventId, StringFormat='agenda-{0:N}-answer'}"
+                Margin="0,0,12,0"
+                FontSize="14"
+                Padding="14,0"
+                VerticalOptions="Center"
+                Style="{StaticResource AnswerButton}"
+                Text="{Binding AnswerText}"
+                Clicked="OnAnswerClicked"
+                SemanticProperties.Description="{Binding AnswerDescription}"
+                SemanticProperties.Hint="Opens Going, Maybe and Can't go">
+            <Button.Triggers>
+                <DataTrigger TargetType="Button" Binding="{Binding IsGoing}" Value="True">
+                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                </DataTrigger>
+            </Button.Triggers>
+        </Button>
+    </Grid>
+
+</ContentView>

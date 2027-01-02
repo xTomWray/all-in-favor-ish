@@ -41,6 +41,7 @@ public static class MauiProgram
         builder.Services.AddTransient<ShortcutsPage>();
         builder.Services.AddTransient<ShortcutPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<AgendaViewModel>();
         builder.Services.AddTransient<PlanViewModel>();
         builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddTransient<FriendsViewModel>();

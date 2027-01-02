@@ -98,6 +98,10 @@ public sealed partial class RsvpViewModel(RsvpRepository repository, IUiDispatch
     /// <summary>Stops following the event.</summary>
     public void Dispose() => Deactivate();
 
+    /// <summary>Creates an inactive view model for the same account, so that two controls can show one event.</summary>
+    /// <returns>The new view model. The caller disposes it.</returns>
+    internal RsvpViewModel CreateSibling() => new(repository, dispatcher, timeProvider);
+
     // While two answers wait for a decision, neither is highlighted.
     private RsvpAnswer? LatestAnswer => NeedsReview ? null : Current?.LocalAnswer ?? Current?.Event.ConfirmedAnswer;
 

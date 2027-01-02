@@ -36,4 +36,76 @@ public partial class EventPage : ContentPage, IQueryAttributable
 
     private async void OnEditClicked(object? sender, EventArgs e) =>
         await Shell.Current.GoToAsync($"{Plans.PlanPage.Route}?{IdParameter}={_eventId}");
+
+    private async void OnShareClicked(object? sender, EventArgs e)
+    {
+        if (BindingContext is EventsViewModel { First: { } item })
+        {
+            await Share.Default.RequestAsync(new ShareTextRequest(item.ShareText, item.Event.Title)
+            {
+                // An iPad shows the choices in a bubble that needs a place to point at.
+                PresentationSourceBounds = new Rect(Width - 48, 0, 48, 1),
+            });
+        }
+    }
+
+    private async void OnCopyClicked(object? sender, EventArgs e)
+    {
+        if (BindingContext is not EventsViewModel { First: { } item })
+        {
+            return;
+        }
+
+        PlaceError.IsVisible = false;
+        try
+        {
+            await Clipboard.Default.SetTextAsync(item.Event.Address);
+        }
+#pragma warning disable CA1031 // Any failure means the same for the person: the address was not copied.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            ShowPlaceError("The address couldn't be copied.");
+            return;
+        }
+
+        // This stays until the page is opened again, so nobody has to read it in time.
+        Copy.Text = "Copied";
+        SemanticScreenReader.Announce("Address copied");
+    }
+
+    // The address may have changed while the edit page was open.
+    private void OnPageAppearing(object? sender, EventArgs e) => Copy.Text = "Copy address";
+
+    private async void OnDirectionsClicked(object? sender, EventArgs e)
+    {
+        if (BindingContext is not EventsViewModel { First: { } item })
+        {
+            return;
+        }
+
+        PlaceError.IsVisible = false;
+        try
+        {
+            if (await Map.Default.TryOpenAsync(new Placemark { Thoroughfare = item.Event.Address }))
+            {
+                return;
+            }
+        }
+#pragma warning disable CA1031 // Any failure means the same for the person: no map opened.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            // The message below covers it.
+        }
+
+        ShowPlaceError("No maps app could open this address. You can copy it instead.");
+    }
+
+    private void ShowPlaceError(string text)
+    {
+        PlaceError.Text = text;
+        PlaceError.IsVisible = true;
+        SemanticScreenReader.Announce(text);
+    }
 }

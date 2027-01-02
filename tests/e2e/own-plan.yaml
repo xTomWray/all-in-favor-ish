@@ -25,15 +25,19 @@ onFlowComplete:
 
 # It is on the agenda after a restart without a network, and its maker is going. The dinner has no answer, so only the
 # plan can match.
-- assertVisible:
-    text: Movie night
+- scrollUntilVisible:
+    element:
+      text: Movie night
 - stopApp
 - launchApp:
     stopApp: false
 - runFlow: shared/wait-for-agenda.yaml
+- scrollUntilVisible:
+    element:
+      text: Movie night
 - assertVisible:
-    id: agenda-[0-9a-f]+-rsvp-status
-    text: You.re going
+    id: agenda-[0-9a-f]+-answer
+    text: .*Going
 - tapOn:
     text: Movie night
 - assertVisible:
