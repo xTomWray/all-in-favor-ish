@@ -1,6 +1,9 @@
+using System.Security.Claims;
+using AllInFavorish.Api.Identity;
 using Amazon.DynamoDBv2;
 using Amazon.Runtime;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace AllInFavorish.Api.Development;
 
@@ -36,6 +39,15 @@ internal static class LocalServices
                 new ProcessWatch(processId, services.GetRequiredService<IHostApplicationLifetime>()));
         }
 
-        builder.Services.AddHostedService<LocalSetup>();
+        builder.Services.AddSingleton<LocalSetup>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<LocalSetup>());
     }
+
+    /// <summary>Adds the request with which the app starts the signed-in person's demo over. It is no part of the service.</summary>
+    /// <param name="routes">The application's routes.</param>
+    public static void MapReset(IEndpointRouteBuilder routes) => routes
+        .MapPost("/development/demo/reset", async Task<Results<NoContent, NotFound>> (ClaimsPrincipal user, LocalSetup setup) =>
+            await setup.ResetAsync(Caller.From(user).AccountId) ? TypedResults.NoContent() : TypedResults.NotFound())
+        .RequireAuthorization()
+        .ExcludeFromDescription();
 }

@@ -1,17 +1,22 @@
 appId: com.example.allinfavorish
 name: partner
 ---
-# Jules's question can be answered only once, so this flow needs a server that has just started, as every CI run has.
 - launchApp:
     clearState: true
 - runFlow: shared/wait-for-agenda.yaml
 - tapOn:
     text: Demo
+
+# Jules's question can be answered only once. The reset brings it back, also on the server.
 - tapOn:
-    id: demo-load
-- assertVisible:
-    id: demo-status
-    text: Showing the 12 friends as Taylor North
+    id: demo-reset
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as Taylor North
+    timeout: 30000
+- assertNotVisible:
+    id: demo-problem
 - runFlow: shared/back.yaml
 - tapOn:
     text: Groups

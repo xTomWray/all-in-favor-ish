@@ -59,4 +59,11 @@ if (isLocal)
     app.MapOpenApi();
 }
 
+#if DEBUG
+if (isLocal)
+{
+    AllInFavorish.Api.Development.LocalServices.MapReset(app);
+}
+#endif
+
 await app.RunAsync();
