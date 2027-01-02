@@ -557,6 +557,267 @@
           }
         }
       }
+    },
+    "/v1/groups/{groupId}/shortcuts": {
+      "get": {
+        "tags": [
+          "Shortcuts"
+        ],
+        "summary": "Shows who chose Guys or Girls in a group, and the signed-in person's own shortcuts there.",
+        "description": "Guys and Girls hold only people who chose that themselves. Everybody else is in neither, and nothing tells whether\nthey answered. A person who has left the group is in no shortcut.",
+        "operationId": "GetShortcuts",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupShortcuts"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/groups/{groupId}/shortcuts/{shortcutId}": {
+      "put": {
+        "tags": [
+          "Shortcuts"
+        ],
+        "summary": "Saves, renames or changes one of the signed-in person's own shortcuts.",
+        "description": "Choose a new shortcutId for a new shortcut. Sending the request again changes nothing. The answer is 409, and nothing\nis saved, when somebody in it isn't in the group any more.",
+        "operationId": "SaveShortcut",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "shortcutId",
+            "in": "path",
+            "description": "The shortcut.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The name and the people.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveShortcutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Shortcuts"
+        ],
+        "summary": "Deletes one of the signed-in person's own shortcuts.",
+        "description": "Nobody leaves the group. The answer is the same when there was no such shortcut.",
+        "operationId": "DeleteShortcut",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "description": "The group.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "shortcutId",
+            "in": "path",
+            "description": "The shortcut.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/v1/settings/shortcut": {
+      "get": {
+        "tags": [
+          "Shortcuts"
+        ],
+        "summary": "Shows which ready-made shortcut includes the signed-in person.",
+        "operationId": "GetShortcutSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortcutSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Shortcuts"
+        ],
+        "summary": "Saves which ready-made shortcut includes the signed-in person, in all of their groups.",
+        "operationId": "SaveShortcutSettings",
+        "requestBody": {
+          "description": "The choice. It can be changed or taken back at any time.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShortcutSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -780,6 +1041,48 @@
         ],
         "description": "What a person may do in a group."
       },
+      "GroupShortcuts": {
+        "required": [
+          "members",
+          "guys",
+          "girls",
+          "custom"
+        ],
+        "type": "object",
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "description": "The current members by name. The other lists name them by membershipId."
+          },
+          "guys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who chose Guys themselves."
+          },
+          "girls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who chose Girls themselves."
+          },
+          "custom": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Shortcut"
+            },
+            "description": "The person's own shortcuts by name."
+          }
+        },
+        "description": "Everything that helps the signed-in person choose people of one group."
+      },
       "GroupSummary": {
         "required": [
           "groupId",
@@ -907,6 +1210,77 @@
             ]
           }
         }
+      },
+      "SaveShortcutRequest": {
+        "required": [
+          "name",
+          "membershipIds"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name, up to 50 characters. Spaces around it are removed."
+          },
+          "membershipIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "At least one current member of the group."
+          }
+        },
+        "description": "A shortcut's complete content. It replaces any earlier one."
+      },
+      "Shortcut": {
+        "required": [
+          "shortcutId",
+          "name",
+          "membershipIds"
+        ],
+        "type": "object",
+        "properties": {
+          "shortcutId": {
+            "type": "string",
+            "description": "Identifies the shortcut.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name, for example \"Board games\"."
+          },
+          "membershipIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The people who are still in the group. Empty when all of them left."
+          }
+        },
+        "description": "People of one group whom the signed-in person saved under a name. Nobody else sees it."
+      },
+      "ShortcutChoice": {
+        "enum": [
+          "none",
+          "guys",
+          "girls"
+        ],
+        "description": "Which ready-made shortcut a person wants to be in. Only that person can choose it."
+      },
+      "ShortcutSettings": {
+        "required": [
+          "choice"
+        ],
+        "type": "object",
+        "properties": {
+          "choice": {
+            "description": "The shortcut that includes them.",
+            "$ref": "#/components/schemas/ShortcutChoice"
+          }
+        },
+        "description": "What the signed-in person decided about the ready-made shortcuts. It holds for all of their groups."
       }
     }
   },
@@ -916,6 +1290,9 @@
     },
     {
       "name": "Friends"
+    },
+    {
+      "name": "Shortcuts"
     }
   ]
 }

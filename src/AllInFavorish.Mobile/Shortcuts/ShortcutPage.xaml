@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Shortcuts;assembly=AllInFavorish.Contracts"
+             xmlns:shortcuts="clr-namespace:AllInFavorish.Core.Shortcuts;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Shortcuts.ShortcutPage"
+             x:DataType="shortcuts:ShortcutViewModel"
+             SafeAreaEdges="All"
+             Title="{Binding Heading}">
+
+    <!-- Save stays in place while the names scroll. The page's SafeAreaEdges make room for the keyboard. -->
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="20"
+                                 Spacing="8">
+                <ActivityIndicator IsRunning="{Binding IsLoading}"
+                                   IsVisible="{Binding IsLoading}"
+                                   SemanticProperties.Description="Loading" />
+                <Label AutomationId="shortcut-state"
+                       HorizontalTextAlignment="Center"
+                       IsVisible="{Binding IsNotReady}"
+                       Text="{Binding StateText}" />
+                <Button AutomationId="shortcut-retry"
+                        Command="{Binding RetryCommand}"
+                        HorizontalOptions="Center"
+                        IsVisible="{Binding CanRetry}"
+                        Style="{StaticResource AnswerButton}"
+                        Text="Try again" />
+
+                <VerticalStackLayout IsVisible="{Binding IsReady}"
+                                     Spacing="8">
+                    <Label Style="{StaticResource QuietText}"
+                           Text="Name"
+                           AutomationProperties.IsInAccessibleTree="False" />
+                    <Entry AutomationId="shortcut-name"
+                           FontFamily="Figtree"
+                           FontSize="16"
+                           MaxLength="{x:Static contracts:SaveShortcutRequest.MaxNameLength}"
+                           MinimumHeightRequest="48"
+                           Placeholder="Comedy Crew"
+                           PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
+                           ReturnType="Done"
+                           SemanticProperties.Description="Name of the shortcut"
+                           Text="{Binding Name}"
+                           TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                    <Label Margin="0,8,0,0"
+                           Style="{StaticResource QuietText}"
+                           Text="Add people from" />
+                    <FlexLayout Wrap="Wrap">
+                        <FlexLayout.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource AnswerButton}">
+                                <Setter Property="Margin" Value="0,0,8,8" />
+                            </Style>
+                        </FlexLayout.Resources>
+                        <Button AutomationId="shortcut-add-everyone"
+                                Command="{Binding AddEveryoneCommand}"
+                                SemanticProperties.Description="Add everyone"
+                                Text="Everyone" />
+                        <Button AutomationId="shortcut-add-guys"
+                                Command="{Binding AddGuysCommand}"
+                                SemanticProperties.Description="Add Guys"
+                                Text="Guys" />
+                        <Button AutomationId="shortcut-add-girls"
+                                Command="{Binding AddGirlsCommand}"
+                                SemanticProperties.Description="Add Girls"
+                                Text="Girls" />
+                    </FlexLayout>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding People}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="shortcuts:PersonChoice">
+                                <Grid ColumnDefinitions="*,Auto"
+                                      ColumnSpacing="12"
+                                      MinimumHeightRequest="48">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnPersonTapped" />
+                                    </Grid.GestureRecognizers>
+                                    <Label AutomationProperties.IsInAccessibleTree="False"
+                                           Text="{Binding Name}"
+                                           VerticalTextAlignment="Center" />
+                                    <CheckBox Grid.Column="1"
+                                              AutomationId="{Binding Name, StringFormat='shortcut-person-{0}'}"
+                                              IsChecked="{Binding IsChosen}"
+                                              SemanticProperties.Description="{Binding Name}"
+                                              VerticalOptions="Center"
+                                              Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Button AutomationId="shortcut-delete"
+                            Margin="0,16,0,0"
+                            Clicked="OnDeleteClicked"
+                            HorizontalOptions="Center"
+                            IsVisible="{Binding CanDelete}"
+                            Style="{StaticResource AnswerButton}"
+                            Text="Delete shortcut" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+        <VerticalStackLayout Grid.Row="1"
+                             Padding="20,8,20,16"
+                             IsVisible="{Binding IsReady}"
+                             Spacing="8">
+            <Label AutomationId="shortcut-error"
+                   IsVisible="{Binding HasError}"
+                   Text="{Binding ErrorText}" />
+            <Button AutomationId="shortcut-save"
+                    Command="{Binding SaveCommand}"
+                    Text="Save" />
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>

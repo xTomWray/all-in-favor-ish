@@ -85,19 +85,32 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
             return null;
         }
 
+        // The caller can be removed between the two reads.
+        return await ReadMembersAsync(caller, groupId, cancellationToken) is { } members
+            ? new GroupDetails(groupId, group.Name, group.Role, [.. members.Select(item => item.Member)])
+            : null;
+    }
+
+    /// <summary>Reads the current members of one group.</summary>
+    /// <param name="caller">The signed-in person.</param>
+    /// <param name="groupId">The group.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The members by name, or null when the caller isn't one of them.</returns>
+    public async Task<IReadOnlyList<Membership>?> ReadMembersAsync(Caller caller, Guid groupId, CancellationToken cancellationToken)
+    {
         var members = (await table.QueryAsync(TableKeys.GroupPartition(groupId), TableKeys.MemberPrefix, cancellationToken))
             .Where(IsActive)
-            .Select(item => new GroupMember(
-                Guid.Parse(item["membershipId"].S, CultureInfo.InvariantCulture),
-                item["displayName"].S,
-                ReadRole(item),
-                item["accountId"].S == caller.AccountId))
-            .OrderBy(member => member.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(member => member.MembershipId)
+            .Select(item => new Membership(
+                item["accountId"].S,
+                new GroupMember(
+                    Guid.Parse(item["membershipId"].S, CultureInfo.InvariantCulture),
+                    item["displayName"].S,
+                    ReadRole(item),
+                    item["accountId"].S == caller.AccountId)))
+            .OrderBy(item => item.Member.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(item => item.Member.MembershipId)
             .ToList();
-
-        // The caller can be removed between the two reads.
-        return members.Any(member => member.IsYou) ? new GroupDetails(groupId, group.Name, group.Role, members) : null;
+        return members.Exists(item => item.Member.IsYou) ? members : null;
     }
 
     private static GroupSummary? Summarize(

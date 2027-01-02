@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Shortcuts;assembly=AllInFavorish.Contracts"
+             xmlns:shortcuts="clr-namespace:AllInFavorish.Core.Shortcuts;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Shortcuts.ShortcutsPage"
+             x:DataType="shortcuts:ShortcutsViewModel"
+             Title="{Binding GroupName, StringFormat='Shortcuts in {0}'}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="shortcuts-state"
+                   Margin="20,12"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="shortcuts-retry"
+                    Margin="0,4,0,8"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ReadyMade}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="shortcuts:ShortcutItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Style="{StaticResource Headline}"
+                                       Text="{Binding Name}" />
+                                <Label AutomationId="{Binding Name, StringFormat='shortcuts-people-{0}'}"
+                                       Style="{StaticResource QuietText}"
+                                       Text="{Binding PeopleText}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Margin="20,12"
+                                 IsVisible="{Binding IsReady}"
+                                 Spacing="8">
+                <Label FontFamily="FigtreeBold"
+                       Text="Which one should include you?" />
+                <Label AutomationId="shortcuts-choice"
+                       Text="{Binding ChoiceText}" />
+                <FlexLayout Wrap="Wrap">
+                    <FlexLayout.Resources>
+                        <Style TargetType="Button" BasedOn="{StaticResource AnswerButton}">
+                            <Setter Property="Margin" Value="0,0,8,8" />
+                        </Style>
+                    </FlexLayout.Resources>
+                    <Button AutomationId="shortcuts-choose-guys"
+                            Command="{Binding ChooseCommand}"
+                            CommandParameter="{x:Static contracts:ShortcutChoice.Guys}"
+                            SemanticProperties.Description="Put me in Guys"
+                            Text="Guys">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsGuys}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button AutomationId="shortcuts-choose-girls"
+                            Command="{Binding ChooseCommand}"
+                            CommandParameter="{x:Static contracts:ShortcutChoice.Girls}"
+                            SemanticProperties.Description="Put me in Girls"
+                            Text="Girls">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsGirls}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                    <Button AutomationId="shortcuts-choose-none"
+                            Command="{Binding ChooseCommand}"
+                            CommandParameter="{x:Static contracts:ShortcutChoice.None}"
+                            SemanticProperties.Description="Put me in neither"
+                            Text="Neither">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsNeither}" Value="True">
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </FlexLayout>
+                <Label AutomationId="shortcuts-error"
+                       IsVisible="{Binding HasError}"
+                       Text="{Binding ErrorText}" />
+                <Label Style="{StaticResource QuietText}"
+                       Text="You don't have to choose, and you can change this at any time. Everyone in your groups can see who is in Guys and Girls." />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding IsReady}">
+                <Label Margin="20,12,20,4"
+                       SemanticProperties.HeadingLevel="Level2"
+                       Style="{StaticResource Headline}"
+                       Text="Your own shortcuts" />
+                <Label Margin="20,0,20,4"
+                       Style="{StaticResource QuietText}"
+                       Text="Only you can see these." />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Own}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="shortcuts:ShortcutItem">
+                            <Border Style="{StaticResource Card}">
+                                <VerticalStackLayout MinimumHeightRequest="48"
+                                                     SemanticProperties.Hint="Opens this shortcut so that you can change it"
+                                                     Spacing="4">
+                                    <VerticalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnShortcutTapped" />
+                                    </VerticalStackLayout.GestureRecognizers>
+                                    <Label Style="{StaticResource Headline}"
+                                           Text="{Binding Name}" />
+                                    <Label Style="{StaticResource QuietText}"
+                                           Text="{Binding PeopleText}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button AutomationId="shortcuts-new"
+                        Margin="20,12,20,0"
+                        Clicked="OnNewClicked"
+                        Text="New shortcut" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

@@ -1,0 +1,173 @@
+appId: com.example.allinfavorish
+name: shortcuts
+---
+- launchApp:
+    clearState: true
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Demo
+- tapOn:
+    id: demo-load
+- assertVisible:
+    id: demo-status
+    text: Showing the 12 friends as Taylor North
+- runFlow: shared/back.yaml
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+
+# The groups flow uses the same server and can have left another group, which then comes first.
+- tapOn:
+    text: Weekend Crew
+- scrollUntilVisible:
+    element:
+      text: Shortcuts in Weekend Crew
+- tapOn:
+    text: Shortcuts in Weekend Crew
+
+# A run that stopped halfway can have left a choice behind, so this one starts by taking it back.
+- extendedWaitUntil:
+    visible:
+      id: shortcuts-choice
+    timeout: 30000
+- tapOn:
+    id: shortcuts-choose-none
+- extendedWaitUntil:
+    visible:
+      text: You.re in neither
+    timeout: 30000
+- assertNotVisible:
+    text: .*Taylor North \(you\).*
+
+# Only Taylor's own choice puts Taylor into Guys, and a second choice corrects the first.
+- tapOn:
+    id: shortcuts-choose-girls
+- extendedWaitUntil:
+    visible:
+      text: You.re in Girls
+    timeout: 30000
+- tapOn:
+    id: shortcuts-choose-guys
+- extendedWaitUntil:
+    visible:
+      text: You.re in Guys
+    timeout: 30000
+- assertVisible:
+    id: shortcuts-people-Guys
+    text: Taylor North \(you\)
+- assertVisible:
+    id: shortcuts-people-Girls
+    text: Nobody has chosen this yet
+
+# A shortcut starts from Guys and gets Sam by hand.
+- scrollUntilVisible:
+    element:
+      id: shortcuts-new
+- tapOn:
+    id: shortcuts-new
+- extendedWaitUntil:
+    visible:
+      id: shortcut-name
+    timeout: 30000
+- tapOn:
+    id: shortcut-save
+- assertVisible:
+    id: shortcut-error
+    text: Give your shortcut a name.
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: shortcut-name
+      TEXT: Comedy Crew
+- hideKeyboard
+- tapOn:
+    id: shortcut-add-guys
+- scrollUntilVisible:
+    element:
+      id: shortcut-person-Sam Pike
+- tapOn:
+    id: shortcut-person-Sam Pike
+- tapOn:
+    id: shortcut-save
+- scrollUntilVisible:
+    element:
+      text: Comedy Crew
+    timeout: 30000
+- assertVisible:
+    text: Sam Pike, Taylor North \(you\)
+
+# It can be renamed, and the change holds after a restart.
+- tapOn:
+    text: Comedy Crew
+- extendedWaitUntil:
+    visible:
+      id: shortcut-name
+      text: Comedy Crew
+    timeout: 30000
+- tapOn:
+    id: shortcut-name
+- eraseText
+- runFlow:
+    file: shared/type-text.yaml
+    env:
+      FIELD: shortcut-name
+      TEXT: Stand-up night
+- hideKeyboard
+- tapOn:
+    id: shortcut-save
+- scrollUntilVisible:
+    element:
+      text: Stand-up night
+    timeout: 30000
+- stopApp
+- launchApp:
+    stopApp: false
+- runFlow: shared/wait-for-agenda.yaml
+- tapOn:
+    text: Groups
+- extendedWaitUntil:
+    visible:
+      text: Weekend Crew
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: Shortcuts in Weekend Crew
+- tapOn:
+    text: Shortcuts in Weekend Crew
+- scrollUntilVisible:
+    element:
+      text: Stand-up night
+    timeout: 30000
+- assertNotVisible:
+    text: Comedy Crew
+
+# Deleting asks first. The choice is taken back, so that the next run starts like this one.
+- tapOn:
+    text: Stand-up night
+- scrollUntilVisible:
+    element:
+      id: shortcut-delete
+    timeout: 30000
+- tapOn:
+    id: shortcut-delete
+- tapOn:
+    text: (?i)delete
+- scrollUntilVisible:
+    element:
+      id: shortcuts-new
+    timeout: 30000
+- assertNotVisible:
+    text: Stand-up night
+- scrollUntilVisible:
+    element:
+      id: shortcuts-choose-none
+    direction: UP
+- tapOn:
+    id: shortcuts-choose-none
+- extendedWaitUntil:
+    visible:
+      text: You.re in neither
+    timeout: 30000

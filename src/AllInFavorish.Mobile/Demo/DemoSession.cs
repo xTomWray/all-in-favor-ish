@@ -3,10 +3,12 @@ using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
 using AllInFavorish.Core.Rsvps;
+using AllInFavorish.Core.Shortcuts;
 using AllInFavorish.Local;
 using AllInFavorish.Local.Friends;
 using AllInFavorish.Local.Groups;
 using AllInFavorish.Local.Rsvps;
+using AllInFavorish.Local.Shortcuts;
 using AllInFavorish.Mobile.Demo.Fixtures;
 
 namespace AllInFavorish.Mobile.Demo;
@@ -15,7 +17,7 @@ namespace AllInFavorish.Mobile.Demo;
 /// <param name="databases">Opens the encrypted stores.</param>
 /// <param name="clock">Stands still while a demo file is open.</param>
 internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock)
-    : IAccountSession, IGroupSession, IFriendSession, IDisposable
+    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IDisposable
 {
     private const string DinnerAccount = "synthetic-demo-account";
     private const string FixtureResource = "synthetic-ci.json";
@@ -36,6 +38,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     private GroupStore? _groupStore;
     private GroupRepository? _groups;
     private FriendClient? _friends;
+    private ShortcutClient? _shortcuts;
 
     /// <summary>Gets the open demo file, or null while the dinner is shown.</summary>
     public LoadedFixture? Loaded { get; private set; }
@@ -49,6 +52,10 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     /// <inheritdoc/>
     public Task<IFriendService?> OpenFriendsAsync(CancellationToken cancellationToken) =>
         OpenedAsync<IFriendService?>(() => _friends, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<IShortcutService?> OpenShortcutsAsync(CancellationToken cancellationToken) =>
+        OpenedAsync<IShortcutService?>(() => _shortcuts, cancellationToken);
 
     /// <summary>Shows the demo file. Answers that were given in it earlier are kept.</summary>
     /// <returns>A task that completes once it is open.</returns>
@@ -121,6 +128,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     {
         _groups = null;
         _friends = null;
+        _shortcuts = null;
         _http?.Dispose();
         _groupStore?.Dispose();
         _repository = null;
@@ -154,10 +162,11 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
 
         // Groups have a connection of their own, because each store runs its transactions independently.
         _groupStore = await OpenGroupStoreAsync(Loaded?.Account ?? DinnerAccount).ConfigureAwait(false);
-        _http = new HttpClient { BaseAddress = LocalServer, Timeout = TimeSpan.FromSeconds(10) };
+        _http = new HttpClient(new FailureLog(new HttpClientHandler())) { BaseAddress = LocalServer, Timeout = TimeSpan.FromSeconds(10) };
         _http.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", $"test-{Loaded?.Fixture.ViewerId ?? DinnerPerson}");
         _friends = new FriendClient(_http);
+        _shortcuts = new ShortcutClient(_http);
         _groups = new GroupRepository(_groupStore, new GroupClient(_http));
     }
 

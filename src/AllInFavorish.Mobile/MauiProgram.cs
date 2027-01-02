@@ -3,11 +3,13 @@ using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
 using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
+using AllInFavorish.Core.Shortcuts;
 using AllInFavorish.Local;
 using AllInFavorish.Mobile.Events;
 using AllInFavorish.Mobile.Friends;
 using AllInFavorish.Mobile.Groups;
 using AllInFavorish.Mobile.Plans;
+using AllInFavorish.Mobile.Shortcuts;
 #if DEBUG
 using Microsoft.Extensions.Logging;
 #endif
@@ -36,12 +38,16 @@ public static class MauiProgram
         builder.Services.AddTransient<GroupsPage>();
         builder.Services.AddTransient<FriendsPage>();
         builder.Services.AddTransient<FriendPage>();
+        builder.Services.AddTransient<ShortcutsPage>();
+        builder.Services.AddTransient<ShortcutPage>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<AgendaViewModel>();
         builder.Services.AddTransient<PlanViewModel>();
         builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddTransient<FriendsViewModel>();
         builder.Services.AddTransient<FriendViewModel>();
+        builder.Services.AddTransient<ShortcutsViewModel>();
+        builder.Services.AddTransient<ShortcutViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
         // Both folders stay out of device backups, so a key and its database never travel separately.
@@ -65,11 +71,13 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAccountSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IGroupSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IFriendSession>(services => services.GetRequiredService<Demo.DemoSession>());
+        builder.Services.AddSingleton<IShortcutSession>(services => services.GetRequiredService<Demo.DemoSession>());
 #else
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IAccountSession, SignedOutSession>();
         builder.Services.AddSingleton<IGroupSession, SignedOutSession>();
         builder.Services.AddSingleton<IFriendSession, SignedOutSession>();
+        builder.Services.AddSingleton<IShortcutSession, SignedOutSession>();
 #endif
 
         return builder.Build();

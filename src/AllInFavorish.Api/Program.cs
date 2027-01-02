@@ -1,6 +1,7 @@
 using AllInFavorish.Api.Friends;
 using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Shortcuts;
 using AllInFavorish.Api.Storage;
 using Amazon.DynamoDBv2;
 using Microsoft.AspNetCore.Authentication;
@@ -14,11 +15,15 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 builder.Services.AddAuthorization();
+
+// Without this, unreadable JSON gets 500 in Development and 400 everywhere else.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.Configure<TableOptions>(builder.Configuration.GetSection(TableOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Table>();
 builder.Services.AddSingleton<GroupStore>();
 builder.Services.AddSingleton<FriendStore>();
+builder.Services.AddSingleton<ShortcutStore>();
 
 // A developer's computer, and nothing else, gets invented people and a local database. Release builds lack the code.
 var isLocal = false;
@@ -44,6 +49,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapGroups();
 app.MapFriends();
+app.MapShortcuts();
 if (isLocal)
 {
     app.MapOpenApi();

@@ -73,6 +73,41 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
         },
     };
 
+    /// <summary>Saves an item in place of any earlier one.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="values">Everything but the key.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been saved.</param>
+    /// <returns>A task that completes once every later read finds it.</returns>
+    public Task SaveAsync(
+        Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values, CancellationToken cancellationToken) =>
+        database.PutItemAsync(new PutItemRequest { TableName = _table, Item = Merge(key, values) }, cancellationToken);
+
+    /// <summary>Removes an item, whether it exists or not.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been removed.</param>
+    /// <returns>A task that completes once no later read finds it.</returns>
+    public Task DeleteAsync(Dictionary<string, AttributeValue> key, CancellationToken cancellationToken) =>
+        database.DeleteItemAsync(new DeleteItemRequest { TableName = _table, Key = key }, cancellationToken);
+
+    /// <summary>Changes or removes one text. The item's other values stay, and a missing item is created.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="name">The text's name.</param>
+    /// <param name="text">The text, or null to remove it.</param>
+    /// <param name="cancellationToken">Stops waiting. The change may still have been saved.</param>
+    /// <returns>A task that completes once every later read finds the change.</returns>
+    public Task SetTextAsync(
+        Dictionary<string, AttributeValue> key, string name, string? text, CancellationToken cancellationToken) =>
+        database.UpdateItemAsync(
+            new UpdateItemRequest
+            {
+                TableName = _table,
+                Key = key,
+                UpdateExpression = text is null ? "REMOVE #name" : "SET #name = :text",
+                ExpressionAttributeNames = new() { ["#name"] = name },
+                ExpressionAttributeValues = text is null ? null : new() { [":text"] = new(text) },
+            },
+            cancellationToken);
+
     /// <summary>Reads every item of a partition whose sort key starts with a text.</summary>
     /// <param name="partition">The partition.</param>
     /// <param name="sortPrefix">The start of the sort keys.</param>
