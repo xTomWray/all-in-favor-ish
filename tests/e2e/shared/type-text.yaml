@@ -1,5 +1,6 @@
 # A keyboard that has just opened can be slow, and Android then types a letter twice. So this checks what the field
-# holds, and types once more if it is wrong. Set FIELD to the field's id and TEXT to the text.
+# holds, and types once more if it is wrong. Android puts the field's description in front of its text, as in "Search by
+# name, dash". Set FIELD to the field's id and TEXT to the text.
 appId: com.example.allinfavorish
 ---
 - tapOn:
@@ -10,10 +11,10 @@ appId: com.example.allinfavorish
     when:
       notVisible:
         id: ${FIELD}
-        text: ${TEXT}
+        text: "(.*, )?${TEXT}"
     commands:
       - eraseText
       - inputText: ${TEXT}
 - assertVisible:
     id: ${FIELD}
-    text: ${TEXT}
+    text: "(.*, )?${TEXT}"
