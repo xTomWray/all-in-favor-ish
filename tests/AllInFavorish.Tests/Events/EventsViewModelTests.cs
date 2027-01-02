@@ -11,12 +11,13 @@ public sealed class EventsViewModelTests : IDisposable
 
     private readonly ListStore _store = new();
     private readonly StubSession _session = new();
+    private readonly ScreenQueue _screen = new();
     private readonly EventsViewModel _viewModel;
 
     public EventsViewModelTests()
     {
         _session.Repository = new RsvpRepository(_store, new RsvpSynchronizer(_store, new OfflineService()));
-        _viewModel = new EventsViewModel(_session, new DirectDispatcher(), new PlusTwoHours());
+        _viewModel = new EventsViewModel(_session, _screen, new PlusTwoHours());
     }
 
     public void Dispose() => _viewModel.Dispose();
@@ -26,7 +27,7 @@ public sealed class EventsViewModelTests : IDisposable
     {
         _store.Items = [Item("Dinner", SevenPm), Item("Picnic", SevenPm.AddDays(1))];
 
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal(EventsState.Ready, _viewModel.State);
         Assert.Equal(["Dinner", "Picnic"], _viewModel.Items.Select(item => item.Event.Title));
@@ -39,7 +40,7 @@ public sealed class EventsViewModelTests : IDisposable
         var picnic = Item("Picnic", SevenPm.AddDays(1));
         _store.Items = [Item("Dinner", SevenPm), picnic];
 
-        await _viewModel.ActivateAsync(picnic.Event.EventId);
+        await ShowAsync(picnic.Event.EventId);
 
         Assert.Equal("Picnic", Assert.Single(_viewModel.Items).Event.Title);
         Assert.Same(_viewModel.Items[0], _viewModel.First);
@@ -48,7 +49,7 @@ public sealed class EventsViewModelTests : IDisposable
     [Fact]
     public async Task EventScreen_SaysWhenItsEventIsGone()
     {
-        await _viewModel.ActivateAsync(Guid.NewGuid());
+        await ShowAsync(Guid.NewGuid());
 
         Assert.Equal(EventsState.Empty, _viewModel.State);
         Assert.Equal("This event is no longer on this phone", _viewModel.StateText);
@@ -59,7 +60,7 @@ public sealed class EventsViewModelTests : IDisposable
     {
         _session.Repository = null;
 
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
 
         Assert.Equal(EventsState.Empty, _viewModel.State);
         Assert.Equal("Nothing on your agenda yet", _viewModel.StateText);
@@ -70,13 +71,13 @@ public sealed class EventsViewModelTests : IDisposable
     {
         var dinner = Item("Dinner", SevenPm);
         _store.Items = [dinner];
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
         var first = Assert.Single(_viewModel.Items);
         _viewModel.Deactivate();
 
         var other = new ListStore { Items = [dinner] };
         _session.Repository = new RsvpRepository(other, new RsvpSynchronizer(other, new OfflineService()));
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
 
         // The old item would send answers to the first account's store.
         Assert.NotSame(first, Assert.Single(_viewModel.Items));
@@ -87,12 +88,13 @@ public sealed class EventsViewModelTests : IDisposable
     {
         _store.Items = [Item("Dinner", SevenPm)];
         _session.Failure = new IOException("locked");
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
         Assert.Equal(EventsState.Locked, _viewModel.State);
         Assert.True(_viewModel.IsNotReady);
 
         _session.Failure = null;
         await _viewModel.RetryCommand.ExecuteAsync(null);
+        _screen.Run();
 
         Assert.Equal(EventsState.Ready, _viewModel.State);
         Assert.Single(_viewModel.Items);
@@ -109,6 +111,7 @@ public sealed class EventsViewModelTests : IDisposable
 
         _session.Hang = false;
         await _viewModel.RetryCommand.ExecuteAsync(null);
+        _screen.Run();
         await hanging;
 
         Assert.Equal(EventsState.Ready, _viewModel.State);
@@ -120,7 +123,7 @@ public sealed class EventsViewModelTests : IDisposable
         var dinner = Item("Dinner", SevenPm);
         var picnic = Item("Picnic", SevenPm.AddDays(1));
         _store.Items = [dinner, picnic];
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
         var card = _viewModel.Items[0];
 
         // The dinner moves to after the picnic, and gets a new title.
@@ -137,7 +140,7 @@ public sealed class EventsViewModelTests : IDisposable
     {
         var dinner = Item("Dinner", SevenPm);
         _store.Items = [dinner, Item("Picnic", SevenPm.AddDays(1))];
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
 
         _store.Items = [dinner];
         await _session.Repository!.SyncAsync(TestContext.Current.CancellationToken);
@@ -150,13 +153,17 @@ public sealed class EventsViewModelTests : IDisposable
     public async Task AClosedScreen_IgnoresChangesAndKeepsItsEvents()
     {
         _store.Items = [Item("Dinner", SevenPm)];
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
+
+        // The attempt to send reads once more.
+        await WaitUntilAsync(() => _store.Reads == 2);
         _viewModel.Deactivate();
         var reads = _store.Reads;
 
         _store.Items = [];
         await _session.Repository!.SyncAsync(TestContext.Current.CancellationToken);
 
+        _screen.Run();
         Assert.Equal(reads, _store.Reads);
         Assert.Single(_viewModel.Items);
     }
@@ -169,11 +176,30 @@ public sealed class EventsViewModelTests : IDisposable
         var culture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
         _store.Items = [Item("Dinner", SevenPm.AddHours(4))];
 
-        await _viewModel.ActivateAsync();
+        await ShowAsync();
 
         // 23:00 UTC on the 15th is 01:00 on the 16th two hours further east.
         var expected = new DateTime(2030, 1, 16, 1, 0, 0).ToString("f", culture);
         Assert.Equal(expected, _viewModel.First?.StartsAtText);
+    }
+
+    [Theory]
+    [InlineData("The Example Kitchen", "1 Sample Street", true)]
+    [InlineData("", "1 Sample Street", true)]
+    [InlineData("The Example Kitchen", "", true)]
+    [InlineData("", "", false)]
+    public async Task SharedText_HasOnlyTheNameTheTimeAndThePlace(string venue, string address, bool hasPlace)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+        var dinner = Item("Dinner", SevenPm);
+        _store.Items = [dinner with { Event = dinner.Event with { Venue = venue, Address = address, Notes = "Bring cake", GoingCount = 4 } }];
+
+        await ShowAsync();
+
+        var shown = _viewModel.First!;
+        string[] expected = [.. new[] { "Dinner", shown.StartsAtText, venue, address }.Where(line => line.Length > 0)];
+        Assert.Equal(expected, shown.ShareText.Split(Environment.NewLine));
+        Assert.Equal(hasPlace, shown.HasPlace);
     }
 
     private static LocalRsvp Item(string title, DateTimeOffset startsAt) => new(
@@ -183,11 +209,18 @@ public sealed class EventsViewModelTests : IDisposable
         null,
         null);
 
-    private static async Task WaitUntilAsync(Func<bool> done)
+    private async Task ShowAsync(Guid? eventId = null)
+    {
+        await _viewModel.ActivateAsync(eventId);
+        _screen.Run();
+    }
+
+    private async Task WaitUntilAsync(Func<bool> done)
     {
         for (var attempt = 0; attempt < 200 && !done(); attempt++)
         {
             await Task.Delay(10, TestContext.Current.CancellationToken);
+            _screen.Run();
         }
 
         Assert.True(done(), "The change was not shown in time.");
@@ -241,19 +274,6 @@ public sealed class EventsViewModelTests : IDisposable
         public RsvpCommand? TakeNext(IReadOnlySet<Guid> skip) => null;
 
         public void Complete(RsvpCommand command, RsvpOutcome outcome) => throw new NotSupportedException();
-    }
-
-    private sealed class DirectDispatcher : IUiDispatcher
-    {
-        private readonly Lock _gate = new();
-
-        public void Post(Action action)
-        {
-            lock (_gate)
-            {
-                action();
-            }
-        }
     }
 
     private sealed class OfflineService : IRsvpService

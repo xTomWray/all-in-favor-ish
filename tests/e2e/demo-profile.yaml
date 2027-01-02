@@ -32,8 +32,11 @@ env:
 - tapOn:
     id: agenda-${CONCERT}-rsvp-going
 - assertVisible:
-    id: agenda-${CONCERT}-rsvp-status
-    text: You.re going .* Sends when you.re online
+    id: agenda-${CONCERT}-answer
+    text: .*Going
+- assertVisible:
+    id: agenda-${CONCERT}-pending
+    text: Sends when you.re online
 
 # The profile and the answer survive a restart and a second load.
 - stopApp
@@ -49,8 +52,11 @@ env:
     text: Showing the 12 friends as Taylor North
 - runFlow: shared/back.yaml
 - assertVisible:
-    id: agenda-${CONCERT}-rsvp-status
-    text: You.re going .* Sends when you.re online
+    id: agenda-${CONCERT}-answer
+    text: .*Going
+- assertVisible:
+    id: agenda-${CONCERT}-pending
+    text: Sends when you.re online
 
 # A reset clears the answer.
 - tapOn:
@@ -62,8 +68,9 @@ env:
     text: 12 people, 7 areas, 10 group members, 3 plans.*
 - runFlow: shared/back.yaml
 - assertVisible:
-    id: agenda-${CONCERT}-rsvp-status
-    text: You haven.t replied yet
+    id: agenda-${CONCERT}-rsvp-going
+- assertNotVisible:
+    id: agenda-${CONCERT}-answer
 
 # The dinner is a separate account and comes back unchanged.
 - tapOn:

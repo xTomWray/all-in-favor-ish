@@ -33,6 +33,7 @@ public static class MauiProgram
         builder.Services.AddTransient<PlanPage>();
         builder.Services.AddTransient<GroupsPage>();
         builder.Services.AddTransient<EventsViewModel>();
+        builder.Services.AddTransient<AgendaViewModel>();
         builder.Services.AddTransient<PlanViewModel>();
         builder.Services.AddTransient<GroupsViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
