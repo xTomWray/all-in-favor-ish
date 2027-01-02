@@ -57,6 +57,28 @@ public sealed class LargeFixtureTests : IDisposable
     }
 
     [Fact]
+    public void SharedEvents_NeedBothPeopleInTheAudience()
+    {
+        var fixture = FixtureReader.Read(Large);
+        var people = fixture.SimulatedState.UndirectedFriendships
+            .Where(pair => pair.Contains(fixture.ViewerId))
+            .Select(pair => (Id: FixtureLoader.EventId(Profile, $"{pair[0]}/{pair[1]}"), Friend: pair.Single(id => id != fixture.ViewerId)));
+
+        foreach (var (id, friend) in people)
+        {
+            var expected = fixture.SimulatedState.Events
+                .Where(plan => (plan.MemberAudience.MemberIds
+                    ?? fixture.SimulatedState.Groups.Single(group => group.Id == plan.GroupId).MemberIds) is var invited
+                    && invited.Contains(friend) && invited.Contains(fixture.ViewerId))
+                .Select(plan => FixtureLoader.EventId(Profile, plan.Id));
+            Assert.Equal(expected.Order(), FixtureLoader.SharedEventIds(fixture, id)!.Order());
+        }
+
+        // Nobody can tell for a friendship that was made later.
+        Assert.Null(FixtureLoader.SharedEventIds(fixture, Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task SomebodyElse_HasTheirOwnPlansAndStore()
     {
         using var alex = (await _loader.LoadAsync(Large, Token)).Store;

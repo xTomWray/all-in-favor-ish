@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AllInFavorish.Core.People;
 
 namespace AllInFavorish.Mobile.Demo.Fixtures;
 
@@ -95,8 +96,8 @@ internal static class FixtureReader
             foreach (var user in fixture.Users)
             {
                 RequireText(user.DisplayName, $"User {user.Id}");
-                RequireTextOrNull(user.Picture, $"The picture of user {user.Id}");
                 Refer(areas, [user.AreaId], $"User {user.Id}");
+                Require(user.Picture is null || PersonPicture.IsName(user.Picture), $"User {user.Id} has a picture with a wrong name.");
             }
 
             CheckFriendships(users);

@@ -3,6 +3,7 @@ using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
 using AllInFavorish.Api.Invitations;
 using AllInFavorish.Api.Storage;
+using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Contracts.Groups;
 using AllInFavorish.Contracts.Invitations;
 using Microsoft.Extensions.DependencyInjection;
@@ -326,7 +327,7 @@ public sealed class InvitationStoreTests(LocalServer server) : IAsyncLifetime
         var open = await InviteNewAsync(_crew);
         var waiting = await InviteNewAsync(_crew);
         await AcceptAsync(_morgan, waiting, join: true);
-        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.Single().PersonId;
+        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.People.Single().PersonId;
         await Friends.BlockAsync(_taylor, person, _julesFriendship, Token);
 
         Assert.Null(await Store.OpenAsync(_morgan, known.Code, Token));
@@ -337,6 +338,16 @@ public sealed class InvitationStoreTests(LocalServer server) : IAsyncLifetime
         Assert.IsType<CreateInvitationResult.PersonNotFound>(
             await CreateAsync(_taylor, new CreateInvitationRequest(null, null, _julesFriendship, person)));
         await AssertNothingHappenedAsync();
+    }
+
+    [Fact]
+    public async Task PrivateList_StopsAnInvitationToSomebodyInIt()
+    {
+        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.People.Single().PersonId;
+        await Friends.SaveSettingsAsync(_jules, new FriendSettings(ShowInFriendsLists: true, ShareFriendsList: false), Token);
+
+        Assert.IsType<CreateInvitationResult.PersonNotFound>(
+            await CreateAsync(_taylor, new CreateInvitationRequest(null, null, _julesFriendship, person)));
     }
 
     [Fact]
@@ -356,7 +367,7 @@ public sealed class InvitationStoreTests(LocalServer server) : IAsyncLifetime
     public async Task SamePersonAndGroup_CanHaveOneUnfinishedInvitation()
     {
         var sent = await InviteMorganAsync(_crew);
-        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.Single().PersonId;
+        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.People.Single().PersonId;
         var again = new CreateInvitationRequest(_crew, null, _julesFriendship, person);
 
         Assert.IsType<CreateInvitationResult.AlreadyInvited>(await CreateAsync(_taylor, again));
@@ -379,7 +390,7 @@ public sealed class InvitationStoreTests(LocalServer server) : IAsyncLifetime
     // Taylor finds Morgan in Jules's list, so the invitation is for Morgan's account.
     private async Task<SentInvitation> InviteMorganAsync(Guid? groupId)
     {
-        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.Single();
+        var person = (await Friends.BrowseAsync(_taylor, _julesFriendship, "Morgan", Token))!.People.Single();
         var request = new CreateInvitationRequest(groupId, null, _julesFriendship, person.PersonId);
         return Assert.IsType<CreateInvitationResult.Created>(await CreateAsync(_taylor, request)).Invitation;
     }

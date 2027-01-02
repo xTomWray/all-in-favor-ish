@@ -24,8 +24,9 @@ public sealed class FriendClientTests(LocalServer server)
         var client = new FriendClient(http);
 
         var friendship = (await client.ListAsync(Token)).Single(item => item.DisplayName == "Alex & Co").FriendshipId;
-        var person = Assert.Single((await client.BrowseAsync(friendship, "zoe + k", Token))!);
-        Assert.Empty((await client.BrowseAsync(friendship, "&", Token))!);
+        var person = Assert.Single((await client.BrowseAsync(friendship, "zoe + k", Token))!.People);
+        Assert.Empty((await client.BrowseAsync(friendship, "&", Token))!.People);
+        Assert.Equal(1, (await client.FindAsync(friendship, Token))!.FriendCount);
 
         Assert.True(await client.BlockAsync(person.PersonId, friendship, Token));
         Assert.False(await client.BlockAsync(Guid.NewGuid(), friendship, Token));
@@ -33,12 +34,13 @@ public sealed class FriendClientTests(LocalServer server)
         await client.UnblockAsync(person.PersonId, Token);
         Assert.Empty(await client.ListBlocksAsync(Token));
 
-        await client.SaveSettingsAsync(new FriendSettings(ShowInFriendsLists: false), Token);
+        await client.SaveSettingsAsync(new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true), Token);
         Assert.False((await client.ReadSettingsAsync(Token)).ShowInFriendsLists);
-        await client.SaveSettingsAsync(new FriendSettings(ShowInFriendsLists: true), Token);
+        await client.SaveSettingsAsync(new FriendSettings(ShowInFriendsLists: true, ShareFriendsList: true), Token);
 
         await client.RemoveAsync(friendship, Token);
         Assert.Null(await client.BrowseAsync(friendship, string.Empty, Token));
+        Assert.Null(await client.FindAsync(friendship, Token));
     }
 
     [Theory]
@@ -54,7 +56,7 @@ public sealed class FriendClientTests(LocalServer server)
         await Assert.ThrowsAsync<HttpRequestException>(() => client.ListAsync(Token));
         await Assert.ThrowsAsync<HttpRequestException>(() => client.RemoveAsync(Guid.NewGuid(), Token));
         await Assert.ThrowsAsync<HttpRequestException>(() => client.BlockAsync(Guid.NewGuid(), null, Token));
-        await Assert.ThrowsAsync<HttpRequestException>(() => client.SaveSettingsAsync(new FriendSettings(false), Token));
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.SaveSettingsAsync(new FriendSettings(false, false), Token));
     }
 
     private sealed class FixedAnswer(HttpStatusCode status) : HttpMessageHandler

@@ -482,6 +482,58 @@
       }
     },
     "/v1/friends/{friendshipId}": {
+      "get": {
+        "tags": [
+          "Friends"
+        ],
+        "summary": "Shows a friend and the groups that both people belong to.",
+        "description": "Only the signed-in person's own groups are looked at, so a group of only the friend's stays unknown.",
+        "operationId": "GetFriend",
+        "parameters": [
+          {
+            "name": "friendshipId",
+            "in": "path",
+            "description": "The friendship.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Friends"
@@ -524,7 +576,7 @@
           "Friends"
         ],
         "summary": "Lists or searches the friends of a direct friend.",
-        "description": "The signed-in person, people who opted out and people with a block in either direction are left out before the\nsearch, and nothing in the answer tells that somebody was.",
+        "description": "The signed-in person, people who opted out and people with a block in either direction are left out before the\nsearch, and nothing in the answer tells that somebody was. When the friend keeps the list private, it is empty and\nsays so.",
         "operationId": "ListFriendsOfFriend",
         "parameters": [
           {
@@ -783,7 +835,7 @@
         "tags": [
           "Friends"
         ],
-        "summary": "Shows whether friends of friends can see the signed-in person.",
+        "summary": "Shows who can see the signed-in person and their friends list.",
         "operationId": "GetFriendSettings",
         "responses": {
           "401": {
@@ -812,10 +864,10 @@
         "tags": [
           "Friends"
         ],
-        "summary": "Saves whether friends of friends can see the signed-in person.",
+        "summary": "Saves who can see the signed-in person and their friends list.",
         "operationId": "SaveFriendSettings",
         "requestBody": {
-          "description": "The choice.",
+          "description": "Both choices.",
           "content": {
             "application/json": {
               "schema": {
@@ -1847,22 +1899,60 @@
         },
         "description": "Every friend of the signed-in person."
       },
+      "FriendProfile": {
+        "required": [
+          "friend",
+          "sharedGroups",
+          "friendCount"
+        ],
+        "type": "object",
+        "properties": {
+          "friend": {
+            "description": "The friend.",
+            "$ref": "#/components/schemas/FriendSummary"
+          },
+          "sharedGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedGroup"
+            },
+            "description": "The groups of both people by name. A group of only the friend's is never mentioned."
+          },
+          "friendCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "How many people the signed-in person can find in the friend's list, or null when the friend keeps the list private.\nIt doesn't count people who are left out of the list, because a difference would give them away.",
+            "format": "int32"
+          }
+        },
+        "description": "What the signed-in person sees when they open a friend."
+      },
       "FriendSettings": {
         "required": [
-          "showInFriendsLists"
+          "showInFriendsLists",
+          "shareFriendsList"
         ],
         "type": "object",
         "properties": {
           "showInFriendsLists": {
             "type": "boolean",
             "description": "Whether friends of this person's friends can see them in those friends' lists. This is on until the person turns it off.\nDirect friends see each other either way."
+          },
+          "shareFriendsList": {
+            "type": "boolean",
+            "description": "Whether this person's friends can see whom this person knows, and how many."
           }
         },
         "description": "What the signed-in person decided about being found."
       },
       "FriendsOfFriend": {
         "required": [
-          "people"
+          "people",
+          "isShared"
         ],
         "type": "object",
         "properties": {
@@ -1872,6 +1962,10 @@
               "$ref": "#/components/schemas/ListedPerson"
             },
             "description": "The people by name. Nothing tells whether somebody was left out."
+          },
+          "isShared": {
+            "type": "boolean",
+            "description": "Whether the friend lets friends see this list. When it is false, there is never anybody in it."
           }
         },
         "description": "The people whom a direct friend knows and whom the signed-in person may see."
@@ -1891,6 +1985,13 @@
           "displayName": {
             "type": "string",
             "description": "The name this person chose to show. Never an email address."
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Names a picture that the app has, or null when this person has none."
           }
         },
         "description": "Somebody who accepted to be the signed-in person's friend. Being in the same group doesn't make a friend."
@@ -2194,6 +2295,13 @@
           "displayName": {
             "type": "string",
             "description": "The name this person chose to show. Never an email address."
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Names a picture that the app has, or null when this person has none."
           }
         },
         "description": "A friend of a friend, as far as the signed-in person may see them."
@@ -2401,6 +2509,25 @@
           }
         },
         "description": "An invitation, as its sender sees it."
+      },
+      "SharedGroup": {
+        "required": [
+          "groupId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "description": "Identifies the group. Knowing it gives no access.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The group's name."
+          }
+        },
+        "description": "A group that the signed-in person and a friend both belong to now."
       },
       "Shortcut": {
         "required": [

@@ -84,6 +84,20 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
     public Task<LoadedFixture> ResetAsync(ReadOnlyMemory<byte> json, CancellationToken cancellationToken = default) =>
         OpenAsync(json, startOver: true, viewerId: null, cancellationToken);
 
+    /// <summary>Finds the plans to which the viewer and a friend are both invited.</summary>
+    /// <param name="fixture">The demo file.</param>
+    /// <param name="friendshipId">The friendship, which the local server names after the same file.</param>
+    /// <returns>The plans' event identifiers, or null when the friendship isn't in the file, such as one that was made later.</returns>
+    public static IReadOnlySet<Guid>? SharedEventIds(Fixture fixture, Guid friendshipId) =>
+        fixture.SimulatedState.UndirectedFriendships
+            .FirstOrDefault(pair => pair.Contains(fixture.ViewerId) && EventId(fixture.Profile, $"{pair[0]}/{pair[1]}") == friendshipId)
+            is { } friendship
+            ? fixture.SimulatedState.Events
+                .Where(plan => friendship.All(Audience(fixture, plan).Contains))
+                .Select(plan => EventId(fixture.Profile, plan.Id))
+                .ToHashSet()
+            : null;
+
     /// <summary>Opens the store that one person in the file has on their phone. Each person has their own.</summary>
     /// <param name="json">The whole file as UTF-8.</param>
     /// <param name="startOver">Whether to delete an earlier store first.</param>

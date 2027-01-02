@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Friends;assembly=AllInFavorish.Contracts"
+             xmlns:people="clr-namespace:AllInFavorish.Mobile.People"
+             xmlns:friends="clr-namespace:AllInFavorish.Core.Friends;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Friends.FriendsOfFriendPage"
+             x:DataType="friends:FriendsOfFriendViewModel"
+             SafeAreaEdges="All"
+             Title="Their friends">
+
+    <!-- The search stays in place while the names scroll. The page's SafeAreaEdges make room for the keyboard. -->
+    <Grid RowDefinitions="Auto,Auto,*">
+        <Entry AutomationId="friend-search"
+               Margin="20,8"
+               FontFamily="Figtree"
+               FontSize="16"
+               IsVisible="{Binding CanSearch}"
+               MaxLength="{x:Static contracts:FriendsOfFriend.MaxSearchLength}"
+               MinimumHeightRequest="48"
+               Placeholder="Search by name"
+               PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
+               ReturnType="Search"
+               Text="{Binding Search}"
+               TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}"
+               SemanticProperties.Description="Search by name" />
+        <VerticalStackLayout Grid.Row="1"
+                             Margin="20,4"
+                             Spacing="8">
+            <Label AutomationId="friend-state"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="friend-retry"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+            <Label AutomationId="friend-error"
+                   IsVisible="{Binding HasError}"
+                   Text="{Binding ErrorText}" />
+        </VerticalStackLayout>
+        <CollectionView Grid.Row="2"
+                        AutomationId="friend-people"
+                        ItemsSource="{Binding People}"
+                        SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="contracts:ListedPerson">
+                    <Grid Padding="20,2"
+                          ColumnDefinitions="Auto,*,Auto"
+                          ColumnSpacing="12">
+                        <people:PersonPictureView Person="{Binding DisplayName}"
+                                                  Picture="{Binding Picture}" />
+                        <Label Grid.Column="1"
+                               Text="{Binding DisplayName}"
+                               VerticalTextAlignment="Center" />
+                        <Button Grid.Column="2"
+                                Clicked="OnBlockPersonClicked"
+                                SemanticProperties.Description="{Binding DisplayName, StringFormat='Block {0}'}"
+                                Style="{StaticResource AnswerButton}"
+                                Text="Block" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace AllInFavorish.Api.Development;
 
-/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships and partners to a new one.</summary>
+/// <summary>Starts the local database before the first request, and adds the table, the demo friends' groups and their friendships, partners and pictures to a new one.</summary>
 /// <param name="services">Supplies the database client, which can't be created before the database runs.</param>
 /// <param name="database">The database to start.</param>
 /// <param name="people">Who belongs to the demo groups, and who is friends with whom.</param>
@@ -134,6 +134,18 @@ internal sealed class LocalSetup(
 
         await AddFriendshipsAsync(client, set, cancellationToken);
         await AddCouplesAsync(client, set, cancellationToken);
+        await SavePicturesAsync(client, set, cancellationToken);
+    }
+
+    // Nobody can change a picture yet, so each start writes the demo file's pictures, also over those of an older file.
+    private async Task SavePicturesAsync(IAmazonDynamoDB client, TestSet set, CancellationToken cancellationToken)
+    {
+        foreach (var (person, picture) in set.Pictures)
+        {
+            var item = TableKeys.Profile(person);
+            item["picture"] = new(picture);
+            await client.PutItemAsync(new PutItemRequest { TableName = table.Value.Name, Item = item }, cancellationToken);
+        }
     }
 
     // The marker stays when a friendship ends, so that a restart doesn't bring the friendship back. It is written last, so
@@ -156,12 +168,17 @@ internal sealed class LocalSetup(
             items.Add(Put(TableKeys.Friend(second, first), Side(id, first)));
         }
 
-        foreach (var person in set.OptedOut.Union(set.ShortcutChoices.Keys))
+        foreach (var person in set.OptedOut.Union(set.PrivateLists).Union(set.ShortcutChoices.Keys))
         {
             var settings = new Dictionary<string, AttributeValue>();
             if (set.OptedOut.Contains(person))
             {
                 settings["isListed"] = new() { BOOL = false };
+            }
+
+            if (set.PrivateLists.Contains(person))
+            {
+                settings["sharesList"] = new() { BOOL = false };
             }
 
             if (set.ShortcutChoices.TryGetValue(person, out var choice))

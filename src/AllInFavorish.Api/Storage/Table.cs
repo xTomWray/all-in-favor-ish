@@ -44,20 +44,20 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     public TransactWriteItem Delete(Dictionary<string, AttributeValue> key) =>
         new() { Delete = new Delete { TableName = _table, Key = key } };
 
-    /// <summary>Prepares a change of one value. The item's other values stay, and a missing item is created.</summary>
+    /// <summary>Prepares a change of some values. The item's other values stay, and a missing item is created.</summary>
     /// <param name="key">The item's key.</param>
-    /// <param name="name">The value's name.</param>
-    /// <param name="value">The value.</param>
+    /// <param name="flags">Each value and its name.</param>
     /// <returns>One step of a transaction.</returns>
-    public TransactWriteItem SetFlag(Dictionary<string, AttributeValue> key, string name, bool value) => new()
+    public TransactWriteItem SetFlags(Dictionary<string, AttributeValue> key, params (string Name, bool Value)[] flags) => new()
     {
         Update = new Update
         {
             TableName = _table,
             Key = key,
-            UpdateExpression = "SET #name = :value",
-            ExpressionAttributeNames = new() { ["#name"] = name },
-            ExpressionAttributeValues = new() { [":value"] = new() { BOOL = value } },
+            UpdateExpression = "SET " + string.Join(", ", flags.Select((_, index) => $"#name{index} = :value{index}")),
+            ExpressionAttributeNames = flags.Index().ToDictionary(flag => $"#name{flag.Index}", flag => flag.Item.Name),
+            ExpressionAttributeValues = flags.Index().ToDictionary(
+                flag => $":value{flag.Index}", flag => new AttributeValue { BOOL = flag.Item.Value }),
         },
     };
 

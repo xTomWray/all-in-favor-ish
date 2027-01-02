@@ -65,19 +65,22 @@
       "id": "u01",
       "displayName": "Sam Pike",
       "aliases": [],
-      "areaId": "a01"
+      "areaId": "a01",
+      "picture": "face_01"
     },
     {
       "id": "u02",
       "displayName": "Rae Fox",
       "aliases": [],
-      "areaId": "a01"
+      "areaId": "a01",
+      "picture": "face_02"
     },
     {
       "id": "u03",
       "displayName": "Jamie Lake",
       "aliases": [],
-      "areaId": "a02"
+      "areaId": "a02",
+      "picture": "face_03"
     },
     {
       "id": "u04",
@@ -85,49 +88,57 @@
       "aliases": [
         "Dash"
       ],
-      "areaId": "a02"
+      "areaId": "a02",
+      "picture": "face_04"
     },
     {
       "id": "u05",
       "displayName": "Dee Stone",
       "aliases": [],
-      "areaId": "a03"
+      "areaId": "a03",
+      "picture": "face_05"
     },
     {
       "id": "u06",
       "displayName": "Blake Elm",
       "aliases": [],
-      "areaId": "a03"
+      "areaId": "a03",
+      "picture": "face_06"
     },
     {
       "id": "u07",
       "displayName": "Taylor North",
       "aliases": [],
-      "areaId": "a04"
+      "areaId": "a04",
+      "picture": "face_07"
     },
     {
       "id": "u08",
       "displayName": "Sid Vale",
       "aliases": [],
-      "areaId": "a05"
+      "areaId": "a05",
+      "picture": "face_08"
     },
     {
       "id": "u09",
       "displayName": "Ari Finch",
       "aliases": [],
-      "areaId": "a06"
+      "areaId": "a06",
+      "picture": "face_09"
     },
     {
       "id": "u10",
       "displayName": "Robin Brook",
       "aliases": [],
-      "areaId": "a06"
+      "areaId": "a06",
+      "picture": "face_10"
     },
     {
       "id": "u11",
       "displayName": "Jules Park",
       "aliases": [],
-      "areaId": "a07"
+      "areaId": "a07",
+      "picture": "face_11"
     },
     {
       "id": "u12",
@@ -154,6 +165,9 @@
     },
     "friendDiscoveryOptOut": [
       "u10"
+    ],
+    "privateFriendsLists": [
+      "u01"
     ],
     "undirectedFriendships": [
       [

@@ -22,7 +22,7 @@ namespace AllInFavorish.Mobile.Demo;
 /// <param name="databases">Opens the encrypted stores.</param>
 /// <param name="clock">Stands still while a demo file is open.</param>
 internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock)
-    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession, IPartnerSession, IDisposable
+    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession, IPartnerSession, ISharedEvents, IDisposable
 {
     private const string DinnerAccount = "synthetic-demo-account";
     private const string OpenFile = "demo.open-file";
@@ -72,6 +72,14 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     /// <inheritdoc/>
     public Task<IShortcutService?> OpenShortcutsAsync(CancellationToken cancellationToken) =>
         OpenedAsync<IShortcutService?>(() => _shortcuts, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<EventSnapshot>?> ListSharedAsync(Guid friendshipId, CancellationToken cancellationToken) =>
+        OpenedAsync<IReadOnlyList<EventSnapshot>?>(
+            () => Loaded is { } loaded && FixtureLoader.SharedEventIds(loaded.Fixture, friendshipId) is { } shared
+                ? [.. loaded.Store.List().Select(saved => saved.Event).Where(item => shared.Contains(item.EventId))]
+                : null,
+            cancellationToken);
 
     /// <inheritdoc/>
     public Task<IInvitationService?> OpenInvitationsAsync(CancellationToken cancellationToken) =>

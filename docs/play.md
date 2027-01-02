@@ -29,6 +29,8 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
   the start.
 - **Meet the large group.** Choose **Demo**, then **Load the large group**. You are Alex, with 36 people, 24 friends, eight
   groups and plans from December to March. Use it to see how the app looks when a lot is going on.
+- **Look at a friend.** Load the large group, open the **Friends** tab and choose somebody. Their profile shows the plans and
+  groups you have together. **See list** shows their friends, unless they keep the list private, as Priya does.
 - **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
   see Weekend Crew and its members.
 - **Invite somebody.** With the 12 friends loaded, open **Groups**, scroll to **Invite** on Weekend Crew, type a name and choose

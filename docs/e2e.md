@@ -7,7 +7,7 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | --- | --- |
 | `calendar` | The arrows change the month, an empty month says so, and a double tap or the answer button opens the day's answers |
 | `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The large group loads and resets, also on the server. The dinner stays separate |
-| `friends` | Friends are not the group's members. A friend's list and its search leave out the viewer, somebody who opted out and somebody blocked |
+| `friends` | Friends are not the group's members. A friend's profile shows the shared group and event, and opens their list only when asked, unless it is private. That list and its search leave out the viewer, somebody who opted out and somebody blocked |
 | `groups` | A member sees a group's name, their role and its members, creates a second group, switches between the two, and finds both after an offline restart |
 | `invitations` | A member offers a group and sees what accepting does. The recipient finds a cleared Join still cleared, accepts, and joins only after the sender confirms who it is |
 | `membership` | A member leaves and no longer sees the group. Its owner can't leave before making somebody else the owner, and then can |

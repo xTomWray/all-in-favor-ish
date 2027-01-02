@@ -13,17 +13,21 @@ internal sealed record TestGroup(Guid GroupId, string Name, string OwnerId, IRea
 /// <summary>The invented people of one demo file, and how they know each other at first.</summary>
 /// <param name="Profile">The file's profile name.</param>
 /// <param name="People">Everybody in the file. Nobody is in two files.</param>
+/// <param name="Pictures">The names of their pictures, by account identifier. Some people have none.</param>
 /// <param name="Groups">Their groups.</param>
 /// <param name="Friendships">Who is friends with whom. This doesn't follow from the groups.</param>
 /// <param name="OptedOut">Who doesn't want to be seen in friends' lists.</param>
+/// <param name="PrivateLists">Who doesn't let friends see their own friends list.</param>
 /// <param name="Couples">Who is a couple. A person has at most one partner.</param>
 /// <param name="ShortcutChoices">Who chose to be in Guys or Girls. Everybody else chose neither.</param>
 internal sealed record TestSet(
     string Profile,
     IReadOnlyList<Caller> People,
+    IReadOnlyDictionary<string, string> Pictures,
     IReadOnlyList<TestGroup> Groups,
     IReadOnlyList<(string First, string Second)> Friendships,
     IReadOnlyList<string> OptedOut,
+    IReadOnlyList<string> PrivateLists,
     IReadOnlyList<(string First, string Second)> Couples,
     IReadOnlyDictionary<string, ShortcutChoice> ShortcutChoices);
 
@@ -78,6 +82,8 @@ internal sealed record TestPeople(IReadOnlyDictionary<string, Caller> People, IR
         return new TestSet(
             profile,
             [.. file.RootElement.GetProperty("users").EnumerateArray().Select(user => new Caller(Text(user, "id"), Text(user, "displayName")))],
+            file.RootElement.GetProperty("users").EnumerateArray().Where(user => user.TryGetProperty("picture", out _))
+                .ToDictionary(user => Text(user, "id"), user => Text(user, "picture"), StringComparer.Ordinal),
             [.. state.GetProperty("groups").EnumerateArray().Select(group => new TestGroup(
                 StableId(profile, Text(group, "id")),
                 Text(group, "name"),
@@ -86,6 +92,7 @@ internal sealed record TestPeople(IReadOnlyDictionary<string, Caller> People, IR
                 Text(group, "appInvitePolicy") == "all_members" ? AppInvitePolicy.AllMembers : AppInvitePolicy.OwnerOnly))],
             Pairs(state.GetProperty("undirectedFriendships")),
             Texts(state.GetProperty("friendDiscoveryOptOut")),
+            state.TryGetProperty("privateFriendsLists", out var lists) ? Texts(lists) : [],
             state.TryGetProperty("couples", out var couples) ? Pairs(couples) : [],
             choices);
     }

@@ -32,6 +32,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <EmbeddedResource Include="Demo\Fixtures\synthetic-*.json" LogicalName="%(Filename)%(Extension)" />
+    <MauiImage Include="Demo\Pictures\*.svg" BaseSize="96,96" />
     <!-- build/play.ps1 chooses another port, so that playing and testing can't meet on one server. -->
     <AssemblyMetadata Include="LocalServerPort" Value="$([MSBuild]::ValueOrDefault('$(LocalServerPort)', '5080'))" />
   </ItemGroup>

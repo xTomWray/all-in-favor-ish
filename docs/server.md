@@ -43,10 +43,11 @@ curl -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/v1/groups
 Taylor (`u07`) belongs to Weekend Crew, and Sam (`u01`) owns it. Robin (`u10`) is in no group, so Robin gets the same
 `404` for Weekend Crew as for a group that does not exist.
 
-Being in a group together does not make two people friends. Taylor's friends are Sam (`u01`) and Jules (`u11`). Jules also
-knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. The demo friendships are added once. One
-that you end stays ended until you start over. This request does that for everybody in the same demo file, and deletes what
-they created. The app sends it when you choose **Reset** under **Demo**:
+Being in a group together does not make two people friends. Taylor's friends are Sam (`u01`) and Jules (`u11`). Jules
+also knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. Sam keeps the friends list
+private, so Taylor sees neither who is in it nor how many. The demo friendships are added once. One that you end stays
+ended until you start over. This request does that for everybody in the same demo file, and deletes what they created.
+The app sends it when you choose **Reset** under **Demo**:
 
 ```shell
 curl -X POST -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/development/demo/reset
@@ -78,6 +79,8 @@ compares the two. After a deliberate change, run the tests once with the environ
 | A link that reaches the wrong person does nothing by itself | An invitation for a known account works only for that account. For somebody new, the first person to accept waits until the sender confirms them |
 | A link preview uses nothing up | The code travels in the body of a `POST`. Opening an invitation changes nothing, and every unusable one gets the same `404` |
 | Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
+| A private friends list tells nothing | The profile leaves out the number too, and nobody can be chosen or blocked through the list |
+| A number never gives a hidden person away | The profile counts only the people whom the list would show |
 | A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
 | Nobody is guessed into Guys or Girls | Only the person's own choice puts them there. Without one, they are in neither, and nothing tells that they didn't answer |
 | Nobody is made somebody's partner | Two people are a couple only while each chose the other. One choice alone is a question that only the asked person sees |
