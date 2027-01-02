@@ -164,7 +164,7 @@ function Invoke-AndroidSuite {
 
 function Invoke-EndToEndSuite {
     # The report must contain exactly these flows, so a flow that is dropped or not run fails the suite.
-    $expectedFlows = 'calendar', 'demo-profile', 'friends', 'groups', 'offline-rsvp', 'open-event', 'own-plan', 'partner', 'shortcuts'
+    $expectedFlows = 'calendar', 'demo-profile', 'friends', 'groups', 'invitations', 'offline-rsvp', 'open-event', 'own-plan', 'partner', 'shortcuts'
     $maestroVersion = '2.14.0'
     $appId = 'com.example.allinfavorish'
     $port = 5580

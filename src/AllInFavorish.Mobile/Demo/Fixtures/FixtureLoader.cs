@@ -74,7 +74,7 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
     /// <returns>The open store.</returns>
     /// <exception cref="FixtureRejectedException">The file is invalid. No store was opened or changed.</exception>
     public Task<LoadedFixture> LoadAsync(ReadOnlyMemory<byte> json, CancellationToken cancellationToken = default) =>
-        OpenAsync(json, startOver: false, cancellationToken);
+        OpenAsync(json, startOver: false, viewerId: null, cancellationToken);
 
     /// <summary>Deletes this file's store, with any answers, and imports the file again. Other stores are not touched.</summary>
     /// <param name="json">The whole file as UTF-8.</param>
@@ -82,20 +82,27 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
     /// <returns>The open store. An earlier one for the same file must be closed before this call.</returns>
     /// <exception cref="FixtureRejectedException">The file is invalid. No store was opened or changed.</exception>
     public Task<LoadedFixture> ResetAsync(ReadOnlyMemory<byte> json, CancellationToken cancellationToken = default) =>
-        OpenAsync(json, startOver: true, cancellationToken);
+        OpenAsync(json, startOver: true, viewerId: null, cancellationToken);
 
-    /// <summary>Gets the event identifier that the app uses for a plan. It is the same after every import.</summary>
-    /// <param name="profile">The file's profile name.</param>
-    /// <param name="planId">The plan's identifier in the file.</param>
-    /// <returns>An identifier that no other profile shares.</returns>
-    public static Guid EventId(string profile, string planId) =>
-        new(SHA256.HashData(Encoding.UTF8.GetBytes($"{profile}/{planId}")).AsSpan(0, 16));
-
-    private async Task<LoadedFixture> OpenAsync(ReadOnlyMemory<byte> json, bool startOver, CancellationToken cancellationToken)
+    /// <summary>Opens the store that one person in the file has on their phone. Each person has their own.</summary>
+    /// <param name="json">The whole file as UTF-8.</param>
+    /// <param name="startOver">Whether to delete an earlier store first.</param>
+    /// <param name="viewerId">Whose phone this is, or null for the person whom the file names.</param>
+    /// <param name="cancellationToken">Stops before the store is opened.</param>
+    /// <returns>The open store. An earlier one for the same person must be closed before this call.</returns>
+    /// <exception cref="FixtureRejectedException">The file is invalid. No store was opened or changed.</exception>
+    public async Task<LoadedFixture> OpenAsync(
+        ReadOnlyMemory<byte> json, bool startOver, string? viewerId, CancellationToken cancellationToken = default)
     {
         var fixture = FixtureReader.Read(json.Span);
         var hash = Convert.ToHexStringLower(SHA256.HashData(json.Span));
         var account = $"synthetic-fixture-{fixture.Profile}";
+        if (viewerId is not null && viewerId != fixture.ViewerId)
+        {
+            fixture = fixture with { ViewerId = fixture.Users.Single(user => user.Id == viewerId).Id };
+            account += $"-{viewerId}";
+        }
+
         var connection = await databases.OpenAsync(account, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -122,6 +129,13 @@ internal sealed class FixtureLoader(AccountDatabaseFactory databases)
             throw;
         }
     }
+
+    /// <summary>Gets the event identifier that the app uses for a plan. It is the same after every import.</summary>
+    /// <param name="profile">The file's profile name.</param>
+    /// <param name="planId">The plan's identifier in the file.</param>
+    /// <returns>An identifier that no other profile shares.</returns>
+    public static Guid EventId(string profile, string planId) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes($"{profile}/{planId}")).AsSpan(0, 16));
 
     private static void Delete(SqliteConnection connection)
     {

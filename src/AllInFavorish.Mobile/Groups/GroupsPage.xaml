@@ -8,6 +8,12 @@
              SafeAreaEdges="All"
              Title="Groups">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem AutomationId="groups-invitations"
+                     Clicked="OnInvitationsClicked"
+                     Text="Invitations" />
+    </ContentPage.ToolbarItems>
+
     <!-- A person has a few groups, so a plain list is enough. The name field would lose its focus in a recycled one. -->
     <!-- The page's SafeAreaEdges make room for the keyboard, so that Create group can be scrolled into view. -->
     <ScrollView>
@@ -97,6 +103,18 @@
                                             SemanticProperties.Description="{Binding Group.Name, StringFormat='Shortcuts in {0}'}"
                                             Style="{StaticResource AnswerButton}"
                                             Text="Shortcuts" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-invite'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnInviteClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Invite somebody to {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Invite" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-settings'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnSettingsClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Settings of {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Settings" />
                                     <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-partner'}"
                                             Margin="0,0,8,8"
                                             Clicked="OnPartnerClicked"

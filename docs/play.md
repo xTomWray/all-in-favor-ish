@@ -31,6 +31,12 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
   groups and plans from December to March. Use it to see how the app looks when a lot is going on.
 - **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
   see Weekend Crew and its members.
+- **Invite somebody.** With the 12 friends loaded, open **Groups**, scroll to **Invite** on Weekend Crew, type a name and choose
+  **Make invitation**. Then **Copy** the message. Choose **Demo > Use the app as somebody else** on the Agenda tab and pick
+  Morgan Reed. Under **Groups > Invitations**, paste the message and accept. Switch back to Taylor and confirm under
+  **Invitations**. Morgan is now in the group.
+- **Decide who may invite.** As Sam Pike, open **Settings** on Weekend Crew and turn off the switch. Taylor can then only
+  invite people without the group.
 - **See a couple.** In Weekend Crew, a line connects Blake and Dee. Choose **Shortcuts > Girls** and go back: Dee now comes
   first. Under **Your partner** you can answer Jules, who asks to be shown with you.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.

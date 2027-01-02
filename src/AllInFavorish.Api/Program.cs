@@ -1,6 +1,7 @@
 using AllInFavorish.Api.Friends;
 using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Invitations;
 using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Shortcuts;
 using AllInFavorish.Api.Storage;
@@ -24,7 +25,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Table>();
 builder.Services.AddSingleton<Couples>();
 builder.Services.AddSingleton<GroupStore>();
+builder.Services.AddSingleton<GroupInviteRules>();
 builder.Services.AddSingleton<FriendStore>();
+builder.Services.AddSingleton<InvitationStore>();
 builder.Services.AddSingleton<ShortcutStore>();
 builder.Services.AddSingleton<PartnerStore>();
 
@@ -51,8 +54,10 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGroups();
+app.MapGroupSettings();
 app.MapFriends();
 app.MapShortcuts();
+app.MapInvitations();
 app.MapPartners();
 if (isLocal)
 {

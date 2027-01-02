@@ -1,6 +1,6 @@
 # Run the local server
 
-The server keeps what friends share. So far that is private groups, friendships, shortcuts and couples. It runs on your own computer only: it needs no AWS
+The server keeps what friends share. So far that is private groups, friendships, shortcuts, couples and invitations to the app. It runs on your own computer only: it needs no AWS
 account, and the sign-in for real people does not exist yet.
 
 ## Start it
@@ -71,7 +71,10 @@ compares the two. After a deliberate change, run the tests once with the environ
 | --- | --- |
 | A group never exists without its owner | One DynamoDB transaction writes the group, the membership and the receipt |
 | A retry never makes a second group | The phone sends the same `operationId`, and the receipt returns the first result |
-| Only an accepted app invitation makes a friend | No route does it. GRP-02 will call the store's one method for it |
+| Only an accepted app invitation makes a friend | One transaction marks the invitation as used, writes both sides of the friendship and, if the recipient wants it, the one membership |
+| An invitation offers only what its sender may offer | The group's owner decides whether members may. The server checks it when the invitation is made and again, in the transaction, when it takes effect |
+| A link that reaches the wrong person does nothing by itself | An invitation for a known account works only for that account. For somebody new, the first person to accept waits until the sender confirms them |
+| A link preview uses nothing up | The code travels in the body of a `POST`. Opening an invitation changes nothing, and every unusable one gets the same `404` |
 | Hidden people cannot be found | Listing, searching, choosing and blocking use the same filter. It applies opt-outs and blocks in both directions before the search |
 | A block and a new friendship never both win | The transaction that connects two people also checks that neither blocked the other |
 | Nobody is guessed into Guys or Girls | Only the person's own choice puts them there. Without one, they are in neither, and nothing tells that they didn't answer |

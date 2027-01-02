@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:invitations="clr-namespace:AllInFavorish.Core.Invitations;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Invitations.ReceivedInvitationPage"
+             x:DataType="invitations:ReceivedInvitationViewModel"
+             Title="Invitation">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20"
+                             Spacing="12">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="invitation-state"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="invitation-retry"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout IsVisible="{Binding IsReady}"
+                                 Spacing="12">
+                <Label AutomationId="invitation-heading"
+                       SemanticProperties.HeadingLevel="Level1"
+                       Style="{StaticResource Headline}"
+                       Text="{Binding Heading}" />
+                <VerticalStackLayout IsVisible="{Binding CanAccept}"
+                                     Spacing="12">
+                    <Label AutomationId="invitation-offer"
+                           Text="{Binding OfferText}" />
+                    <Grid ColumnDefinitions="Auto,*"
+                          ColumnSpacing="12"
+                          IsVisible="{Binding OffersJoin}"
+                          MinimumHeightRequest="48">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnJoinTapped" />
+                        </Grid.GestureRecognizers>
+                        <CheckBox AutomationId="invitation-join"
+                                  IsChecked="{Binding JoinsGroup}"
+                                  SemanticProperties.Description="{Binding JoinText}"
+                                  VerticalOptions="Center"
+                                  Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                        <Label Grid.Column="1"
+                               AutomationProperties.IsInAccessibleTree="False"
+                               Text="{Binding JoinText}"
+                               VerticalTextAlignment="Center" />
+                    </Grid>
+                    <Label AutomationId="invitation-error"
+                           IsVisible="{Binding HasError}"
+                           Text="{Binding ErrorText}" />
+                    <Button AutomationId="invitation-accept"
+                            Command="{Binding AcceptCommand}"
+                            Text="{Binding AcceptText}" />
+                    <Button AutomationId="invitation-later"
+                            Clicked="OnCloseClicked"
+                            Style="{StaticResource AnswerButton}"
+                            Text="Not now" />
+                </VerticalStackLayout>
+                <VerticalStackLayout IsVisible="{Binding HasResult}"
+                                     Spacing="12">
+                    <Label AutomationId="invitation-result"
+                           Text="{Binding ResultText}" />
+                    <Button AutomationId="invitation-done"
+                            Clicked="OnCloseClicked"
+                            Text="Done" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

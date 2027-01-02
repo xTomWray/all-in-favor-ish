@@ -1,6 +1,7 @@
 using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
+using AllInFavorish.Core.Invitations;
 using AllInFavorish.Core.Partners;
 using AllInFavorish.Core.Plans;
 using AllInFavorish.Core.Rsvps;
@@ -9,11 +10,15 @@ using AllInFavorish.Local;
 using AllInFavorish.Mobile.Events;
 using AllInFavorish.Mobile.Friends;
 using AllInFavorish.Mobile.Groups;
+using AllInFavorish.Mobile.Invitations;
 using AllInFavorish.Mobile.Partners;
 using AllInFavorish.Mobile.Plans;
 using AllInFavorish.Mobile.Shortcuts;
 #if DEBUG
 using Microsoft.Extensions.Logging;
+#endif
+#if IOS
+using Microsoft.Maui.LifecycleEvents;
 #endif
 
 namespace AllInFavorish.Mobile;
@@ -31,6 +36,11 @@ public static class MauiProgram
             .AddFont("Figtree-Bold.ttf", "FigtreeBold"));
 #if ANDROID
         EntryLine.FollowTheme();
+#elif IOS
+        // A link can start the app or reach it while it runs. Android's activity does the same.
+        builder.ConfigureLifecycleEvents(events => events.AddiOS(ios => ios
+            .SceneWillConnect((_, _, options) => Receive(options.UrlContexts))
+            .SceneOpenUrl((_, contexts) => Receive(contexts))));
 #endif
 
         builder.Services.AddTransient<AppShell>();
@@ -42,6 +52,11 @@ public static class MauiProgram
         builder.Services.AddTransient<FriendPage>();
         builder.Services.AddTransient<ShortcutsPage>();
         builder.Services.AddTransient<ShortcutPage>();
+        builder.Services.AddTransient<GroupSettingsPage>();
+        builder.Services.AddTransient<InvitationsPage>();
+        builder.Services.AddTransient<InvitePage>();
+        builder.Services.AddTransient<ShareInvitationPage>();
+        builder.Services.AddTransient<ReceivedInvitationPage>();
         builder.Services.AddTransient<PartnerPage>();
         builder.Services.AddTransient<EventsViewModel>();
         builder.Services.AddTransient<AgendaViewModel>();
@@ -51,6 +66,13 @@ public static class MauiProgram
         builder.Services.AddTransient<FriendViewModel>();
         builder.Services.AddTransient<ShortcutsViewModel>();
         builder.Services.AddTransient<ShortcutViewModel>();
+        builder.Services.AddTransient<GroupSettingsViewModel>();
+        builder.Services.AddTransient<InvitationsViewModel>();
+        builder.Services.AddTransient<InviteViewModel>();
+        builder.Services.AddTransient<ShareInvitationViewModel>();
+        builder.Services.AddTransient<ReceivedInvitationViewModel>();
+        builder.Services.AddSingleton<IMessageComposer, MessageComposer>();
+        builder.Services.AddSingleton<IJoinChoices, JoinChoices>();
         builder.Services.AddTransient<PartnerViewModel>();
         builder.Services.AddSingleton<IUiDispatcher, UiDispatcher>();
 
@@ -76,6 +98,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IGroupSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IFriendSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IShortcutSession>(services => services.GetRequiredService<Demo.DemoSession>());
+        builder.Services.AddSingleton<IInvitationSession>(services => services.GetRequiredService<Demo.DemoSession>());
         builder.Services.AddSingleton<IPartnerSession>(services => services.GetRequiredService<Demo.DemoSession>());
 #else
         builder.Services.AddSingleton(TimeProvider.System);
@@ -83,9 +106,19 @@ public static class MauiProgram
         builder.Services.AddSingleton<IGroupSession, SignedOutSession>();
         builder.Services.AddSingleton<IFriendSession, SignedOutSession>();
         builder.Services.AddSingleton<IShortcutSession, SignedOutSession>();
+        builder.Services.AddSingleton<IInvitationSession, SignedOutSession>();
         builder.Services.AddSingleton<IPartnerSession, SignedOutSession>();
 #endif
 
         return builder.Build();
     }
+
+#if IOS
+    private static bool Receive(Foundation.NSSet<UIKit.UIOpenUrlContext>? contexts)
+    {
+        var link = contexts?.ToArray<UIKit.UIOpenUrlContext>().FirstOrDefault()?.Url.AbsoluteString;
+        IncomingLink.Receive(link);
+        return link is not null;
+    }
+#endif
 }

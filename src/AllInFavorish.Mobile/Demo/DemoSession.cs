@@ -3,12 +3,14 @@ using System.Reflection;
 using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
+using AllInFavorish.Core.Invitations;
 using AllInFavorish.Core.Partners;
 using AllInFavorish.Core.Rsvps;
 using AllInFavorish.Core.Shortcuts;
 using AllInFavorish.Local;
 using AllInFavorish.Local.Friends;
 using AllInFavorish.Local.Groups;
+using AllInFavorish.Local.Invitations;
 using AllInFavorish.Local.Partners;
 using AllInFavorish.Local.Rsvps;
 using AllInFavorish.Local.Shortcuts;
@@ -20,12 +22,13 @@ namespace AllInFavorish.Mobile.Demo;
 /// <param name="databases">Opens the encrypted stores.</param>
 /// <param name="clock">Stands still while a demo file is open.</param>
 internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock clock)
-    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IPartnerSession, IDisposable
+    : IAccountSession, IGroupSession, IFriendSession, IShortcutSession, IInvitationSession, IPartnerSession, IDisposable
 {
     private const string DinnerAccount = "synthetic-demo-account";
     private const string OpenFile = "demo.open-file";
+    private const string OpenPerson = "demo.open-person";
 
-    // The local server's names for the two people whose phone this can be. docs/server.md lists them.
+    // The local server's name for the person whose phone shows the dinner. docs/server.md lists everybody.
     private const string DinnerPerson = "dinner";
 
     private static readonly string ServerPort = typeof(DemoSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -44,6 +47,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     private GroupRepository? _groups;
     private FriendClient? _friends;
     private ShortcutClient? _shortcuts;
+    private InvitationClient? _invitations;
     private PartnerClient? _partners;
 
     /// <summary>The file with the 12 friends.</summary>
@@ -70,6 +74,10 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         OpenedAsync<IShortcutService?>(() => _shortcuts, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<IInvitationService?> OpenInvitationsAsync(CancellationToken cancellationToken) =>
+        OpenedAsync<IInvitationService?>(() => _invitations, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<IPartnerService?> OpenPartnersAsync(CancellationToken cancellationToken) =>
         OpenedAsync<IPartnerService?>(() => _partners, cancellationToken);
 
@@ -77,6 +85,14 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     /// <param name="file">One of this class's two files.</param>
     /// <returns>A task that completes once it is open.</returns>
     public Task LoadFixtureAsync(string file) => ChangeAsync(file, startOver: false);
+
+    /// <summary>Makes this the phone of somebody else in the open demo file, to try both sides of an invitation.</summary>
+    /// <remarks>Their plans start over each time. Friends, groups and invitations are on the local server and stay.</remarks>
+    /// <param name="personId">The person's identifier in the file.</param>
+    /// <returns>A task that completes once it is open. Nothing happens while the dinner is shown.</returns>
+    public Task UseAsAsync(string personId) => Loaded is { } loaded
+        ? ChangeAsync(loaded.Fixture.Profile + ".json", startOver: personId != loaded.Fixture.ActorId, personId)
+        : Task.CompletedTask;
 
     /// <summary>Shows a demo file as it was at first, also on the local server. The other file and the dinner are not touched.</summary>
     /// <param name="file">One of this class's two files.</param>
@@ -123,11 +139,12 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         }
     }
 
-    private Task<bool> ChangeAsync(string? file, bool startOver) => ExclusivelyAsync(
+    private Task<bool> ChangeAsync(string? file, bool startOver, string? personId = null) => ExclusivelyAsync(
         async () =>
         {
-            await SwitchAsync(file, startOver).ConfigureAwait(false);
+            await SwitchAsync(file, personId, startOver).ConfigureAwait(false);
             Preferences.Set(OpenFile, file);
+            Preferences.Set(OpenPerson, personId);
             return true;
         },
         CancellationToken.None);
@@ -152,7 +169,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
             // The last choice also holds after a restart.
             if (_repository is null || _groups is null)
             {
-                await SwitchAsync(Preferences.Get(OpenFile, null), startOver: false).ConfigureAwait(false);
+                await SwitchAsync(Preferences.Get(OpenFile, null), Preferences.Get(OpenPerson, null), startOver: false).ConfigureAwait(false);
             }
 
             return result();
@@ -164,6 +181,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         _groups = null;
         _friends = null;
         _shortcuts = null;
+        _invitations = null;
         _partners = null;
         _http?.Dispose();
         _groupStore?.Dispose();
@@ -174,7 +192,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         _store = null;
     }
 
-    private async Task SwitchAsync(string? file, bool startOver)
+    private async Task SwitchAsync(string? file, string? personId, bool startOver)
     {
         Close();
         Loaded = null;
@@ -183,9 +201,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
         if (file is not null)
         {
             var json = await ReadFixtureAsync(file).ConfigureAwait(false);
-            Loaded = startOver
-                ? await _loader.ResetAsync(json).ConfigureAwait(false)
-                : await _loader.LoadAsync(json).ConfigureAwait(false);
+            Loaded = await _loader.OpenAsync(json, startOver, personId).ConfigureAwait(false);
             _store = Loaded.Store;
             clock.Stop(Loaded.Fixture.Clock);
         }
@@ -203,6 +219,7 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
             new AuthenticationHeaderValue("Bearer", $"test-{Loaded?.Fixture.ViewerId ?? DinnerPerson}");
         _friends = new FriendClient(_http);
         _shortcuts = new ShortcutClient(_http);
+        _invitations = new InvitationClient(_http);
         _partners = new PartnerClient(_http);
         _groups = new GroupRepository(_groupStore, new GroupClient(_http));
     }

@@ -21,9 +21,19 @@ internal sealed record Fixture(
     JsonElement Walkthrough,
     JsonElement AppInvitationScenarios)
 {
+    private readonly string? _viewerId;
+
+    /// <summary>Gets the person whose phone the demo shows at first.</summary>
+    [JsonIgnore]
+    public string ActorId => Walkthrough.GetProperty("actorId").GetString()!;
+
     /// <summary>Gets the person whose phone the demo shows. It gives no access to anything.</summary>
     [JsonIgnore]
-    public string ViewerId => Walkthrough.GetProperty("actorId").GetString()!;
+    public string ViewerId
+    {
+        get => _viewerId ?? ActorId;
+        init => _viewerId = value;
+    }
 }
 
 /// <summary>The moment at which the demo stands still.</summary>

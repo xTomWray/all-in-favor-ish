@@ -11,6 +11,8 @@ internal sealed class DemoPage : ContentPage
     private readonly Label _problem = new() { AutomationId = "demo-problem", IsVisible = false };
     private readonly VerticalStackLayout _choices = new() { Spacing = 12, HorizontalOptions = LayoutOptions.Center };
 
+    private readonly Button _person;
+
     private DemoPage(DemoSession session)
     {
         _session = session;
@@ -19,6 +21,7 @@ internal sealed class DemoPage : ContentPage
         AddChoice("demo-reset", "Reset the 12 friends", () => ResetAsync(DemoSession.TwelveFriends));
         AddChoice("demo-load-large", "Load the large group", () => session.LoadFixtureAsync(DemoSession.LargeGroup));
         AddChoice("demo-reset-large", "Reset the large group", () => ResetAsync(DemoSession.LargeGroup));
+        _person = AddChoice("demo-person", "Use the app as somebody else", ChoosePersonAsync);
         AddChoice("demo-dinner", "Show the one dinner", session.ShowDinnerAsync);
         Content = new ScrollView
         {
@@ -37,11 +40,22 @@ internal sealed class DemoPage : ContentPage
         page.ToolbarItems.Add(open);
     }
 
-    private void AddChoice(string id, string text, Func<Task> action)
+    private Button AddChoice(string id, string text, Func<Task> action)
     {
         var button = new Button { AutomationId = id, Text = text };
         button.Clicked += async (_, _) => await RunAsync(action);
         _choices.Add(button);
+        return button;
+    }
+
+    private async Task ChoosePersonAsync()
+    {
+        var people = _session.Loaded!.Fixture.Users;
+        var name = await DisplayActionSheetAsync("Use the app as", "Cancel", null, [.. people.Select(user => user.DisplayName)]);
+        if (people.FirstOrDefault(user => user.DisplayName == name) is { } person)
+        {
+            await _session.UseAsAsync(person.Id);
+        }
     }
 
     private async Task ResetAsync(string file)
@@ -75,6 +89,7 @@ internal sealed class DemoPage : ContentPage
 
     private void Describe()
     {
+        _person.IsVisible = _session.Loaded is not null;
         if (_session.Loaded is not { } loaded)
         {
             _status.Text = "Showing the one dinner";

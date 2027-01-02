@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:invitations="clr-namespace:AllInFavorish.Core.Invitations;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Invitations.InvitationsPage"
+             x:DataType="invitations:InvitationsViewModel"
+             SafeAreaEdges="All"
+             Title="Invitations">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="invitations-state"
+                   Margin="20,12"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding HasStateText}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="invitations-retry"
+                    Margin="0,4,0,8"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+            <Label AutomationId="invitations-error"
+                   Margin="20,4"
+                   IsVisible="{Binding HasError}"
+                   Text="{Binding ErrorText}" />
+
+            <Label IsVisible="{Binding HasReceived}"
+                   Style="{StaticResource SectionTitle}"
+                   Text="For you" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Received}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="invitations:ReceivedInvitationItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label FontFamily="FigtreeBold"
+                                       Text="{Binding Title}" />
+                                <Label Text="{Binding Detail}" />
+                                <Button Clicked="OnReceivedClicked"
+                                        HorizontalOptions="Start"
+                                        IsVisible="{Binding IsOpen}"
+                                        SemanticProperties.Description="{Binding Title, StringFormat='Open the invitation {0}'}"
+                                        Style="{StaticResource AnswerButton}"
+                                        Text="Open" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label IsVisible="{Binding HasSent}"
+                   Style="{StaticResource SectionTitle}"
+                   Text="From you" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sent}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="invitations:SentInvitationItem">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label FontFamily="FigtreeBold"
+                                       Text="{Binding Name}" />
+                                <Label AutomationId="{Binding Name, StringFormat='sent-{0}-detail'}"
+                                       Text="{Binding Detail}" />
+                                <FlexLayout Wrap="Wrap">
+                                    <FlexLayout.Resources>
+                                        <Style TargetType="Button" BasedOn="{StaticResource AnswerButton}">
+                                            <Setter Property="Margin" Value="0,0,8,8" />
+                                        </Style>
+                                    </FlexLayout.Resources>
+                                    <Button AutomationId="{Binding Name, StringFormat='sent-{0}-confirm'}"
+                                            Clicked="OnConfirmClicked"
+                                            IsVisible="{Binding IsWaiting}"
+                                            SemanticProperties.Description="{Binding Name, StringFormat='Yes, this is {0}'}"
+                                            Text="Yes, confirm" />
+                                    <Button AutomationId="{Binding Name, StringFormat='sent-{0}-share'}"
+                                            Clicked="OnShareClicked"
+                                            IsVisible="{Binding IsOpen}"
+                                            SemanticProperties.Description="{Binding Name, StringFormat='Share the invitation for {0}'}"
+                                            Text="Share" />
+                                    <Button AutomationId="{Binding Name, StringFormat='sent-{0}-refuse'}"
+                                            Clicked="OnWithdrawClicked"
+                                            IsVisible="{Binding IsWaiting}"
+                                            SemanticProperties.Description="{Binding Name, StringFormat='No, this is not {0}'}"
+                                            Text="No, refuse" />
+                                    <Button AutomationId="{Binding Name, StringFormat='sent-{0}-withdraw'}"
+                                            Clicked="OnWithdrawClicked"
+                                            IsVisible="{Binding IsOpen}"
+                                            SemanticProperties.Description="{Binding Name, StringFormat='Withdraw the invitation for {0}'}"
+                                            Text="Withdraw" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Margin="20,16,20,0"
+                                 Spacing="8">
+                <Button AutomationId="invitations-new"
+                        Clicked="OnNewClicked"
+                        Text="Invite somebody" />
+                <Label Margin="0,16,0,0"
+                       Style="{StaticResource QuietText}"
+                       Text="Did you get a message whose link doesn't open? Paste it here."
+                       AutomationProperties.IsInAccessibleTree="False" />
+                <Entry AutomationId="invitations-paste"
+                       FontFamily="Figtree"
+                       FontSize="16"
+                       MinimumHeightRequest="48"
+                       Placeholder="Message or link"
+                       PlaceholderColor="{AppThemeBinding Light={StaticResource QuietTextOnLight}, Dark={StaticResource QuietTextOnDark}}"
+                       Completed="OnPasteClicked"
+                       ReturnType="Go"
+                       SemanticProperties.Description="Message or link with an invitation"
+                       Text="{Binding Pasted}"
+                       TextColor="{AppThemeBinding Light={StaticResource TextOnLight}, Dark={StaticResource TextOnDark}}" />
+                <Button AutomationId="invitations-open"
+                        Clicked="OnPasteClicked"
+                        Style="{StaticResource AnswerButton}"
+                        Text="Open invitation" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
