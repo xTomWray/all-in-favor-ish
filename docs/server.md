@@ -33,8 +33,8 @@ when the server stops. A script can add `--StopWithProcess` and its own process 
 
 ## Sign in as an invented person
 
-A local server accepts the 12 demo friends from `synthetic-ci.json`, and `dinner`, who owns the app's one dinner. Name one
-in the request. There is no password.
+A local server accepts the 12 demo friends from `synthetic-ci.json` (`u01` to `u12`), the 36 people of the large group from
+`synthetic-large.json` (`f01` to `f36`), and `dinner`, who owns the app's one dinner. Name one in the request. There is no password.
 
 ```shell
 curl -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/v1/groups
@@ -45,7 +45,12 @@ Taylor (`u07`) belongs to Weekend Crew, and Sam (`u01`) owns it. Robin (`u10`) i
 
 Being in a group together does not make two people friends. Taylor's friends are Sam (`u01`) and Jules (`u11`). Jules also
 knows Robin, who opted out of friends' lists, so Taylor does not find Robin there. The demo friendships are added once. One
-that you end stays ended until you start over.
+that you end stays ended until you start over. This request does that for everybody in the same demo file, and deletes what
+they created. The app sends it when you choose **Reset** under **Demo**:
+
+```shell
+curl -X POST -H "Authorization: Bearer test-u07" http://127.0.0.1:5080/development/demo/reset
+```
 
 These identities cannot sign in anywhere else:
 

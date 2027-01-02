@@ -15,6 +15,8 @@ namespace AllInFavorish.Api.Development;
 internal sealed class LocalSetup(
     IServiceProvider services, LocalDatabase database, TestPeople people, IOptions<TableOptions> table) : IHostedService
 {
+    private const int ItemsPerTransaction = 100; // DynamoDB's limit.
+
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -35,12 +37,68 @@ internal sealed class LocalSetup(
                 cancellationToken);
         }
 
-        foreach (var group in people.Groups)
+        foreach (var set in people.Sets)
         {
-            await AddAsync(client, group, cancellationToken);
+            await AddAsync(client, set, cancellationToken);
+        }
+    }
+
+    /// <summary>Deletes everything that the people of one demo file have, and adds what they had at first.</summary>
+    /// <remarks>A group that somebody else joined disappears for them too. Nobody outside the file loses anything else.</remarks>
+    /// <param name="accountId">Anybody in that file.</param>
+    /// <returns>True once it is done, or false when no demo file has this person.</returns>
+    public async Task<bool> ResetAsync(string accountId)
+    {
+        if (people.Sets.SingleOrDefault(set => set.People.Any(person => person.AccountId == accountId)) is not { } found)
+        {
+            return false;
         }
 
-        await AddFriendshipsAsync(client, cancellationToken);
+        // The marker goes first. If the server stops halfway, its next start adds everything again.
+        var client = services.GetRequiredService<IAmazonDynamoDB>();
+        var groups = new HashSet<string>(StringComparer.Ordinal);
+        var keys = new HashSet<(string Partition, string Sort)> { Marker(found) };
+        foreach (var partition in found.People.Select(person => TableKeys.AccountPartition(person.AccountId)))
+        {
+            foreach (var sort in await ReadSortKeysAsync(client, partition))
+            {
+                keys.Add((partition, sort));
+                if (sort.StartsWith(TableKeys.GroupPrefix, StringComparison.Ordinal))
+                {
+                    groups.Add(sort);
+                }
+                else if (sort.StartsWith(TableKeys.FriendPrefix, StringComparison.Ordinal))
+                {
+                    var friend = TableKeys.AccountPartition(sort[TableKeys.FriendPrefix.Length..]);
+                    keys.Add((friend, TableKeys.FriendPrefix + partition[TableKeys.AccountPartition(string.Empty).Length..]));
+                }
+            }
+        }
+
+        // Everybody may have left one of the first groups, and then nobody's list leads to it.
+        groups.UnionWith(found.Groups.Select(group => TableKeys.GroupPartition(group.GroupId)));
+        foreach (var group in groups)
+        {
+            foreach (var sort in await ReadSortKeysAsync(client, group))
+            {
+                keys.Add((group, sort));
+                if (sort.StartsWith(TableKeys.MemberPrefix, StringComparison.Ordinal))
+                {
+                    keys.Add((TableKeys.AccountPartition(sort[TableKeys.MemberPrefix.Length..]), group));
+                }
+            }
+        }
+
+        foreach (var batch in keys.Chunk(ItemsPerTransaction))
+        {
+            await client.TransactWriteItemsAsync(new TransactWriteItemsRequest
+            {
+                TransactItems = [.. batch.Select(key => new TransactWriteItem { Delete = new() { TableName = table.Value.Name, Key = Key(key) } })],
+            });
+        }
+
+        await AddAsync(client, found, CancellationToken.None);
+        return true;
     }
 
     /// <inheritdoc/>
@@ -50,20 +108,61 @@ internal sealed class LocalSetup(
         return Task.CompletedTask;
     }
 
-    // The marker stays when a friendship ends, so that a restart doesn't bring the friendship back.
-    private async Task AddFriendshipsAsync(IAmazonDynamoDB client, CancellationToken cancellationToken)
+    // The first file's marker has no profile, because databases from before the second file have it like that.
+    private static (string Partition, string Sort) Marker(TestSet set) =>
+        ("DEMO", set.Profile == "synthetic-ci" ? "FRIENDSHIPS" : $"FRIENDSHIPS#{set.Profile}");
+
+    private async Task AddAsync(IAmazonDynamoDB client, TestSet set, CancellationToken cancellationToken)
     {
-        var items = new List<TransactWriteItem> { Put(new() { [TableKeys.Partition] = new("DEMO"), [TableKeys.Sort] = new("FRIENDSHIPS") }, []) };
-        foreach (var (first, second) in people.Friendships)
+        foreach (var group in set.Groups)
         {
-            var id = TestPeople.StableId($"{first}/{second}").ToString();
+            await AddAsync(client, set.Profile, group, cancellationToken);
+        }
+
+        await AddFriendshipsAsync(client, set, cancellationToken);
+    }
+
+    // The marker stays when a friendship ends, so that a restart doesn't bring the friendship back. It is written last, so
+    // an interrupted start is repeated in full.
+    private async Task AddFriendshipsAsync(IAmazonDynamoDB client, TestSet set, CancellationToken cancellationToken)
+    {
+        var marker = Key(Marker(set));
+        var found = await client.GetItemAsync(
+            new GetItemRequest { TableName = table.Value.Name, Key = marker, ConsistentRead = true }, cancellationToken);
+        if (found.Item is { Count: > 0 })
+        {
+            return;
+        }
+
+        var items = new List<TransactWriteItem>();
+        foreach (var (first, second) in set.Friendships)
+        {
+            var id = TestPeople.StableId(set.Profile, $"{first}/{second}").ToString();
             items.Add(Put(TableKeys.Friend(first, second), Side(id, second)));
             items.Add(Put(TableKeys.Friend(second, first), Side(id, first)));
         }
 
-        items.AddRange(people.OptedOut.Select(person =>
-            Put(TableKeys.Settings(person), new() { ["isListed"] = new() { BOOL = false } })));
-        await AddNewAsync(client, items, cancellationToken);
+        foreach (var person in set.OptedOut.Union(set.ShortcutChoices.Keys))
+        {
+            var settings = new Dictionary<string, AttributeValue>();
+            if (set.OptedOut.Contains(person))
+            {
+                settings["isListed"] = new() { BOOL = false };
+            }
+
+            if (set.ShortcutChoices.TryGetValue(person, out var choice))
+            {
+                settings["shortcut"] = new(choice.ToString());
+            }
+
+            items.Add(Put(TableKeys.Settings(person), settings));
+        }
+
+        items.Add(Put(marker, []));
+        foreach (var batch in items.Chunk(ItemsPerTransaction))
+        {
+            await client.TransactWriteItemsAsync(new TransactWriteItemsRequest { TransactItems = [.. batch] }, cancellationToken);
+        }
 
         Dictionary<string, AttributeValue> Side(string id, string other) => new()
         {
@@ -75,12 +174,12 @@ internal sealed class LocalSetup(
     }
 
     // A group that is already there stays as it is, with any later change to its members.
-    private async Task AddAsync(IAmazonDynamoDB client, TestGroup group, CancellationToken cancellationToken)
+    private async Task AddAsync(IAmazonDynamoDB client, string profile, TestGroup group, CancellationToken cancellationToken)
     {
         var joined = LongAgo();
         var items = new List<TransactWriteItem>
         {
-            Put(TableKeys.Group(group.GroupId), new()
+            PutNew(TableKeys.Group(group.GroupId), new()
             {
                 ["name"] = new(group.Name), ["ownerId"] = new(group.OwnerId), ["createdAt"] = joined,
             }),
@@ -90,7 +189,7 @@ internal sealed class LocalSetup(
             items.Add(Put(TableKeys.Member(group.GroupId, member), new()
             {
                 ["accountId"] = new(member),
-                ["membershipId"] = new(TestPeople.StableId($"{group.GroupId}/{member}").ToString()),
+                ["membershipId"] = new(TestPeople.StableId(profile, $"{group.GroupId}/{member}").ToString()),
                 ["displayName"] = new(people.People[member].DisplayName),
                 ["role"] = new(member == group.OwnerId ? nameof(GroupRole.Owner) : nameof(GroupRole.Member)),
                 ["status"] = new("active"),
@@ -116,6 +215,31 @@ internal sealed class LocalSetup(
         }
     }
 
+    private static Dictionary<string, AttributeValue> Key((string Partition, string Sort) key) =>
+        new() { [TableKeys.Partition] = new(key.Partition), [TableKeys.Sort] = new(key.Sort) };
+
+    private async Task<List<string>> ReadSortKeysAsync(IAmazonDynamoDB client, string partition)
+    {
+        var found = new List<string>();
+        Dictionary<string, AttributeValue>? next = null;
+        do
+        {
+            var page = await client.QueryAsync(new QueryRequest
+            {
+                TableName = table.Value.Name,
+                KeyConditionExpression = $"{TableKeys.Partition} = :partition",
+                ExpressionAttributeValues = new() { [":partition"] = new(partition) },
+                ProjectionExpression = TableKeys.Sort,
+                ConsistentRead = true,
+                ExclusiveStartKey = next,
+            });
+            found.AddRange((page.Items ?? []).Select(item => item[TableKeys.Sort].S));
+            next = page.LastEvaluatedKey;
+        }
+        while (next is { Count: > 0 });
+        return found;
+    }
+
     private TransactWriteItem Put(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
     {
         foreach (var (name, value) in key)
@@ -123,14 +247,13 @@ internal sealed class LocalSetup(
             values[name] = value;
         }
 
-        return new()
-        {
-            Put = new()
-            {
-                TableName = table.Value.Name,
-                Item = values,
-                ConditionExpression = $"attribute_not_exists({TableKeys.Partition})",
-            },
-        };
+        return new() { Put = new() { TableName = table.Value.Name, Item = values } };
+    }
+
+    private TransactWriteItem PutNew(Dictionary<string, AttributeValue> key, Dictionary<string, AttributeValue> values)
+    {
+        var item = Put(key, values);
+        item.Put.ConditionExpression = $"attribute_not_exists({TableKeys.Partition})";
+        return item;
     }
 }

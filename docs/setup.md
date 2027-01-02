@@ -78,12 +78,18 @@ Debug builds sign in one synthetic account with one fictional dinner. Answers to
 they stay pending. Groups come from the [local server](server.md): start it on the same computer, or the Groups tab works
 offline with what the phone saved last.
 
-**Demo** on the agenda opens a page that switches to 12 fictional friends, from
-`src/AllInFavorish.Mobile/Demo/Fixtures/synthetic-ci.json`:
+**Demo** on the agenda opens a page that switches to one of two sets of invented people, from
+`src/AllInFavorish.Mobile/Demo/Fixtures`:
+
+- `synthetic-ci.json` has 12 friends, one group and three plans. The tests depend on it, so don't add to it.
+- `synthetic-large.json` has 36 people, nine groups, couples, and plans from December to March. Extend this one for demos.
+
+Both work the same way:
 
 - **Load** checks the whole file, then imports it into an encrypted store of its own. Loading again keeps your answers.
-- **Reset** deletes only that store and imports the file again. The dinner keeps its own store.
-- While the friends are shown, the app's clock stands at the time in the file. The choice holds after a restart.
+- **Reset** deletes only that store and imports the file again. It also starts these people over on the local server. The other
+  set and the dinner keep what they have.
+- While a set is shown, the app's clock stands at the time in the file. The choice holds after a restart.
 - The app shows the plans that the walkthrough's person can see and that have a date. The open poll is imported, but not
   shown yet. The walkthroughs and their expected results are checked, but never imported.
 
