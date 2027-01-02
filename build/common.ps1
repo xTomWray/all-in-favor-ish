@@ -16,6 +16,10 @@ function New-EmulatorSettingsFolder {
     New-Item -ItemType Directory -Force $settings | Out-Null
 }
 
+function Test-Server([string] $Address) {
+    try { (Invoke-WebRequest $Address -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
+}
+
 # Jenkins fetches only the branch that it builds, but some checks compare it with main. Without a network, an older copy of
 # main has to do.
 function Update-Main([string] $Repository) {

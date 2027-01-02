@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Reflection;
 using AllInFavorish.Core.Events;
 using AllInFavorish.Core.Friends;
 using AllInFavorish.Core.Groups;
@@ -26,8 +27,11 @@ internal sealed class DemoSession(AccountDatabaseFactory databases, DemoClock cl
     // The local server's names for the two people whose phone this can be. docs/server.md lists them.
     private const string DinnerPerson = "dinner";
 
+    private static readonly string ServerPort = typeof(DemoSession).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(data => data.Key == "LocalServerPort").Value!;
+
     // An Android virtual phone reaches the computer it runs on at this address. An iPhone simulator shares its network.
-    private static readonly Uri LocalServer = new(DeviceInfo.Platform == DevicePlatform.Android ? "http://10.0.2.2:5080" : "http://localhost:5080");
+    private static readonly Uri LocalServer = new(DeviceInfo.Platform == DevicePlatform.Android ? $"http://10.0.2.2:{ServerPort}" : $"http://localhost:{ServerPort}");
     private static readonly Guid DinnerId = new("0b9a7c52-3f0e-4d53-9a51-6f1f0f5b7d10");
 
     private readonly SemaphoreSlim _gate = new(1, 1);
