@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using AllInFavorish.Api.Groups;
 using AllInFavorish.Api.Identity;
 using AllInFavorish.Contracts.Friends;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -16,6 +17,7 @@ internal static class FriendEndpoints
         var all = routes.MapGroup("/v1").WithTags("Friends").RequireAuthorization()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
         all.MapGet("/friends", ListAsync).WithName("ListFriends");
+        all.MapGet("/friends/{friendshipId:guid}", FindAsync).WithName("GetFriend").ProducesProblem(StatusCodes.Status404NotFound);
         all.MapDelete("/friends/{friendshipId:guid}", RemoveAsync).WithName("RemoveFriend");
         all.MapGet("/friends/{friendshipId:guid}/friends", BrowseAsync).WithName("ListFriendsOfFriend")
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -36,6 +38,24 @@ internal static class FriendEndpoints
     public static async Task<Ok<FriendList>> ListAsync(ClaimsPrincipal user, FriendStore store, CancellationToken cancellationToken) =>
         TypedResults.Ok(new FriendList(await store.ListAsync(Caller.From(user), cancellationToken)));
 
+    /// <summary>Shows a friend and the groups that both people belong to.</summary>
+    /// <remarks>Only the signed-in person's own groups are looked at, so a group of only the friend's stays unknown.</remarks>
+    /// <param name="friendshipId">The friendship.</param>
+    /// <param name="user">The signed-in person.</param>
+    /// <param name="friends">Keeps the friendships.</param>
+    /// <param name="groups">Keeps the groups.</param>
+    /// <param name="cancellationToken">Stops waiting for the answer.</param>
+    /// <returns>The friend.</returns>
+    public static async Task<Results<Ok<FriendProfile>, ProblemHttpResult>> FindAsync(
+        Guid friendshipId, ClaimsPrincipal user, FriendStore friends, GroupStore groups, CancellationToken cancellationToken)
+    {
+        var caller = Caller.From(user);
+        return await friends.FindAsync(caller, friendshipId, cancellationToken) is { } found
+            ? TypedResults.Ok(new FriendProfile(
+                found.Friend, await groups.ListSharedAsync(caller, found.AccountId, cancellationToken), found.FriendCount))
+            : NotFound();
+    }
+
     /// <summary>Ends a friendship for both people.</summary>
     /// <remarks>Shared groups stay as they are. The answer is the same when the friendship had already ended.</remarks>
     /// <param name="friendshipId">The friendship.</param>
@@ -53,7 +73,8 @@ internal static class FriendEndpoints
     /// <summary>Lists or searches the friends of a direct friend.</summary>
     /// <remarks>
     /// The signed-in person, people who opted out and people with a block in either direction are left out before the
-    /// search, and nothing in the answer tells that somebody was.
+    /// search, and nothing in the answer tells that somebody was. When the friend keeps the list private, it is empty and
+    /// says so.
     /// </remarks>
     /// <param name="friendshipId">The friendship with the direct friend.</param>
     /// <param name="search">A part of a display name. Case, accents and punctuation don't matter. Empty for everybody.</param>
@@ -70,8 +91,8 @@ internal static class FriendEndpoints
                 new Dictionary<string, string[]> { ["search"] = [$"Use at most {FriendsOfFriend.MaxSearchLength} characters."] });
         }
 
-        return await store.BrowseAsync(Caller.From(user), friendshipId, search ?? string.Empty, cancellationToken) is { } people
-            ? TypedResults.Ok(new FriendsOfFriend(people))
+        return await store.BrowseAsync(Caller.From(user), friendshipId, search ?? string.Empty, cancellationToken) is { } found
+            ? TypedResults.Ok(found)
             : NotFound();
     }
 
@@ -128,21 +149,21 @@ internal static class FriendEndpoints
         return TypedResults.NoContent();
     }
 
-    /// <summary>Shows whether friends of friends can see the signed-in person.</summary>
+    /// <summary>Shows who can see the signed-in person and their friends list.</summary>
     /// <param name="user">The signed-in person.</param>
     /// <param name="store">Keeps the choice.</param>
     /// <param name="cancellationToken">Stops waiting for the answer.</param>
-    /// <returns>The choice. It is on until the person turns it off.</returns>
+    /// <returns>The choices. Both are on until the person turns them off.</returns>
     public static async Task<Ok<FriendSettings>> ReadSettingsAsync(
         ClaimsPrincipal user, FriendStore store, CancellationToken cancellationToken) =>
         TypedResults.Ok(await store.ReadSettingsAsync(Caller.From(user), cancellationToken));
 
-    /// <summary>Saves whether friends of friends can see the signed-in person.</summary>
+    /// <summary>Saves who can see the signed-in person and their friends list.</summary>
     /// <param name="user">The signed-in person.</param>
     /// <param name="store">Keeps the choice.</param>
     /// <param name="cancellationToken">Stops waiting for the answer.</param>
-    /// <param name="settings">The choice.</param>
-    /// <returns>Nothing. Every later list and search follows the choice.</returns>
+    /// <param name="settings">Both choices.</param>
+    /// <returns>Nothing. Every later list and search follows the choices.</returns>
     public static async Task<NoContent> SaveSettingsAsync(
         FriendSettings settings, ClaimsPrincipal user, FriendStore store, CancellationToken cancellationToken)
     {

@@ -27,8 +27,22 @@ Click where you would tap, and drag to scroll. Your keyboard types on the phone.
 - **Close the app and open it again.** Drag up from the bottom edge, then find the app's icon. Your answer is still there.
 - **Meet the 12 friends.** Choose **Demo** at the top, then **Load the 12 friends**. **Show the one dinner** returns to
   the start.
+- **Meet the large group.** Choose **Demo**, then **Load the large group**. You are Alex, with 36 people, 24 friends, eight
+  groups and plans from December to March. Use it to see how the app looks when a lot is going on.
+- **Look at a friend.** Load the large group, open the **Friends** tab and choose somebody. Their profile shows the plans and
+  groups you have together. **See list** shows their friends, unless they keep the list private, as Priya does.
 - **Make a group.** Open the **Groups** tab, type a name and choose **Create group**. With the 12 friends loaded, you also
   see Weekend Crew and its members.
+- **Invite somebody.** With the 12 friends loaded, open **Groups**, scroll to **Invite** on Weekend Crew, type a name and choose
+  **Make invitation**. Then **Copy** the message. Choose **Demo > Use the app as somebody else** on the Agenda tab and pick
+  Morgan Reed. Under **Groups > Invitations**, paste the message and accept. Switch back to Taylor and confirm under
+  **Invitations**. Morgan is now in the group.
+- **Decide who may invite.** As Sam Pike, open **Settings** on Weekend Crew and turn off the switch. Taylor can then only
+  invite people without the group.
+- **Leave, remove or hand over.** The same **Settings** page lets every member leave. As Sam Pike, it also lists the others
+  with **Remove** and **Make owner**, and Sam can only leave after making somebody else the owner.
+- **See a couple.** In Weekend Crew, a line connects Blake and Dee. Choose **Shortcuts > Girls** and go back: Dee now comes
+  first. Under **Your partner** you can answer Jules, who asks to be shown with you.
 - **Turn on airplane mode.** Drag down twice from the top of the phone and choose **Airplane mode**. Everything still works.
 - **Turn on dark mode.** It is in the same place, or under **Settings > Display**.
 
@@ -42,7 +56,8 @@ the next time.
 ## Start fresh
 
 - **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
-- **The 12 friends:** choose **Demo > Reset the 12 friends**.
+- **The 12 friends, or the large group:** choose **Demo > Reset the 12 friends** or **Reset the large group**. This brings back
+  the plans, and also the friends, blocks and groups on the server. The other one stays as it is.
 - **The groups:** close the phone, then delete the folder that [server.md](server.md#start-it) names.
 
 ## How this differs from the tests

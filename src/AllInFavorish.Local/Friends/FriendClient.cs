@@ -14,13 +14,22 @@ public sealed class FriendClient(HttpClient http) : IFriendService
         (await GetAsync<FriendList>("friends", cancellationToken).ConfigureAwait(false)).Friends;
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<ListedPerson>?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken)
+    public async Task<FriendProfile?> FindAsync(Guid friendshipId, CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(Address($"friends/{friendshipId}"), cancellationToken).ConfigureAwait(false);
+        return response.StatusCode == HttpStatusCode.NotFound
+            ? null
+            : await ServiceAnswer.ReadAsync<FriendProfile>(response, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<FriendsOfFriend?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken)
     {
         var address = Address($"friends/{friendshipId}/friends?search={Uri.EscapeDataString(search)}");
         using var response = await http.GetAsync(address, cancellationToken).ConfigureAwait(false);
         return response.StatusCode == HttpStatusCode.NotFound
             ? null
-            : (await ServiceAnswer.ReadAsync<FriendsOfFriend>(response, cancellationToken).ConfigureAwait(false)).People;
+            : await ServiceAnswer.ReadAsync<FriendsOfFriend>(response, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

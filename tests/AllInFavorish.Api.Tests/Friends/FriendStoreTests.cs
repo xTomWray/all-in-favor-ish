@@ -107,13 +107,26 @@ public sealed class FriendStoreTests(LocalServer server)
     {
         var (friendship, person) = await FindMorganAsync();
 
-        await Store.SaveSettingsAsync(_morgan, new FriendSettings(ShowInFriendsLists: false), Token);
+        await Store.SaveSettingsAsync(_morgan, new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true), Token);
 
         await AssertHiddenAsync(friendship, person);
         Assert.Contains(await Store.ListAsync(_jules, Token), friend => friend.DisplayName == "Morgan Reed");
 
-        await Store.SaveSettingsAsync(_morgan, new FriendSettings(ShowInFriendsLists: true), Token);
+        await Store.SaveSettingsAsync(_morgan, new FriendSettings(ShowInFriendsLists: true, ShareFriendsList: true), Token);
         Assert.NotNull(await Store.SelectAsync(_taylor, friendship, person, Token));
+    }
+
+    [Fact]
+    public async Task PrivateList_AfterItWasShown_HidesEverybodyInIt()
+    {
+        var (friendship, person) = await FindMorganAsync();
+        Assert.Equal(1, (await Store.FindAsync(_taylor, friendship, Token))!.FriendCount);
+
+        await Store.SaveSettingsAsync(_jules, new FriendSettings(ShowInFriendsLists: true, ShareFriendsList: false), Token);
+
+        Assert.Null((await Store.FindAsync(_taylor, friendship, Token))!.FriendCount);
+        Assert.False((await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!.IsShared);
+        await AssertHiddenAsync(friendship, person);
     }
 
     [Fact]
@@ -121,7 +134,7 @@ public sealed class FriendStoreTests(LocalServer server)
     {
         Assert.True((await Store.ReadSettingsAsync(_taylor, Token)).ShowInFriendsLists);
 
-        await Store.SaveSettingsAsync(_taylor, new FriendSettings(ShowInFriendsLists: false), Token);
+        await Store.SaveSettingsAsync(_taylor, new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true), Token);
 
         Assert.False((await Store.ReadSettingsAsync(_taylor, Token)).ShowInFriendsLists);
         Assert.True((await Store.ReadSettingsAsync(_jules, Token)).ShowInFriendsLists);
@@ -132,12 +145,12 @@ public sealed class FriendStoreTests(LocalServer server)
     {
         var (friendship, person) = await FindMorganAsync();
         var morgansView = Assert.Single(await Store.ListAsync(_morgan, Token)).FriendshipId;
-        Assert.Single((await Store.BrowseAsync(_morgan, morgansView, string.Empty, Token))!);
+        Assert.Single((await Store.BrowseAsync(_morgan, morgansView, string.Empty, Token))!.People);
 
         Assert.True(await Store.BlockAsync(_taylor, person, friendship, Token));
 
         await AssertHiddenAsync(friendship, person);
-        Assert.Empty((await Store.BrowseAsync(_morgan, morgansView, string.Empty, Token))!);
+        Assert.Empty((await Store.BrowseAsync(_morgan, morgansView, string.Empty, Token))!.People);
         Assert.Empty(await Store.ListBlocksAsync(_morgan, Token));
         Assert.Equal([new BlockedPerson(person, "Morgan Reed")], await Store.ListBlocksAsync(_taylor, Token));
         Assert.Equal(2, (await Store.ListAsync(_jules, Token)).Count);
@@ -205,11 +218,11 @@ public sealed class FriendStoreTests(LocalServer server)
             await ConnectAsync(_jules, person);
         }
 
-        await Store.SaveSettingsAsync(people[^1], new FriendSettings(ShowInFriendsLists: false), Token);
+        await Store.SaveSettingsAsync(people[^1], new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true), Token);
 
         Assert.Equal(
             people.SkipLast(1).Select(person => person.DisplayName),
-            (await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!.Select(person => person.DisplayName));
+            (await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!.People.Select(person => person.DisplayName));
     }
 
     private static Caller Invent(string name) => new($"test-{Guid.NewGuid():N}", name);
@@ -222,15 +235,15 @@ public sealed class FriendStoreTests(LocalServer server)
     {
         var friendship = await ConnectAsync(_taylor, _jules);
         await ConnectAsync(_jules, _morgan);
-        var person = Assert.Single((await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!);
+        var person = Assert.Single((await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!.People);
         Assert.Equal("Morgan Reed", person.DisplayName);
         return (friendship, person.PersonId);
     }
 
     private async Task AssertHiddenAsync(Guid friendship, Guid person)
     {
-        Assert.Empty((await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!);
-        Assert.Empty((await Store.BrowseAsync(_taylor, friendship, "Morgan", Token))!);
+        Assert.Empty((await Store.BrowseAsync(_taylor, friendship, string.Empty, Token))!.People);
+        Assert.Empty((await Store.BrowseAsync(_taylor, friendship, "Morgan", Token))!.People);
         Assert.Null(await Store.SelectAsync(_taylor, friendship, person, Token));
     }
 }

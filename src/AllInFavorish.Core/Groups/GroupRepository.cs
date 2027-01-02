@@ -75,6 +75,42 @@ public sealed class GroupRepository(IGroupStore store, IGroupService service)
         }
     }
 
+    /// <summary>Leaves a group. Its people are gone from this phone before anything else is asked.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="membershipId">The person's own stay in it.</param>
+    /// <returns>A task that completes once the phone has forgotten the group.</returns>
+    /// <exception cref="GroupRefusedException">The person owns the group and has to hand it over first.</exception>
+    public async Task LeaveAsync(Guid groupId, Guid membershipId)
+    {
+        await service.EndMembershipAsync(groupId, membershipId, CancellationToken.None).ConfigureAwait(false);
+        await Task.Run(() => Save(
+            Interlocked.Increment(ref _lastStarted),
+            () => store.Replace([.. store.Read().Groups.Select(item => item.Group).Where(group => group.GroupId != groupId)]))).ConfigureAwait(false);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Removes somebody from a group that the person owns, and reads the groups again.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="membershipId">The stay in the group that ends.</param>
+    /// <returns>A task that completes once the phone shows the remaining members.</returns>
+    /// <exception cref="GroupRefusedException">The person doesn't own the group any more.</exception>
+    public async Task RemoveAsync(Guid groupId, Guid membershipId)
+    {
+        await service.EndMembershipAsync(groupId, membershipId, CancellationToken.None).ConfigureAwait(false);
+        await RefreshAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Makes another member the owner, and reads the groups again.</summary>
+    /// <param name="groupId">The group.</param>
+    /// <param name="membershipId">The next owner's stay in the group.</param>
+    /// <returns>A task that completes once the phone shows the new owner.</returns>
+    /// <exception cref="GroupRefusedException">The person doesn't own the group, or the other one has left.</exception>
+    public async Task TransferAsync(Guid groupId, Guid membershipId)
+    {
+        await service.TransferAsync(groupId, membershipId, CancellationToken.None).ConfigureAwait(false);
+        await RefreshAsync().ConfigureAwait(false);
+    }
+
     // A list that was requested before a newer change doesn't know about it, and would undo it.
     private void Save(long started, Action save)
     {

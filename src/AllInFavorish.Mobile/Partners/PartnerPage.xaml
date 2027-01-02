@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:AllInFavorish.Contracts.Groups;assembly=AllInFavorish.Contracts"
+             xmlns:partners="clr-namespace:AllInFavorish.Core.Partners;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Partners.PartnerPage"
+             x:DataType="partners:PartnerViewModel"
+             Title="Your partner">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="0,8,0,24">
+            <ActivityIndicator IsRunning="{Binding IsLoading}"
+                               IsVisible="{Binding IsLoading}"
+                               SemanticProperties.Description="Loading" />
+            <Label AutomationId="partner-state"
+                   Margin="20,12"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding IsNotReady}"
+                   Text="{Binding StateText}" />
+            <Button AutomationId="partner-retry"
+                    Margin="0,4,0,8"
+                    Command="{Binding RetryCommand}"
+                    HorizontalOptions="Center"
+                    IsVisible="{Binding CanRetry}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Try again" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Asks}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="contracts:GroupMember">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="12">
+                                <Label Text="{Binding DisplayName, StringFormat='{0} asks to be shown as your partner'}" />
+                                <FlexLayout Wrap="Wrap">
+                                    <Button AutomationId="{Binding DisplayName, StringFormat='partner-accept-{0}'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnAcceptClicked"
+                                            LineBreakMode="WordWrap"
+                                            SemanticProperties.Description="{Binding DisplayName, StringFormat='Show me together with {0}'}"
+                                            Text="Show us together" />
+                                    <Button AutomationId="{Binding DisplayName, StringFormat='partner-decline-{0}'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnDeclineClicked"
+                                            SemanticProperties.Description="{Binding DisplayName, StringFormat='Say no to {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="No" />
+                                </FlexLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Margin="20,12"
+                                 IsVisible="{Binding IsReady}"
+                                 Spacing="8">
+                <Label AutomationId="partner-choice"
+                       FontFamily="FigtreeBold"
+                       Text="{Binding ChoiceText}" />
+                <Button AutomationId="partner-end"
+                        Margin="0,4"
+                        Clicked="OnEndClicked"
+                        HorizontalOptions="Start"
+                        IsVisible="{Binding HasChosen}"
+                        LineBreakMode="WordWrap"
+                        Style="{StaticResource AnswerButton}"
+                        Text="{Binding EndText}" />
+                <Label AutomationId="partner-error"
+                       IsVisible="{Binding HasError}"
+                       Text="{Binding ErrorText}" />
+                <Label Style="{StaticResource QuietText}"
+                       Text="You're shown together only after you both agree, and either of you can end it. Everyone in a group that you both belong to can see it." />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout IsVisible="{Binding HasPeople}">
+                <Label Margin="20,12,20,4"
+                       SemanticProperties.HeadingLevel="Level2"
+                       Style="{StaticResource Headline}"
+                       Text="Who is your partner?" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding People}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="contracts:GroupMember">
+                            <Grid Padding="20,4"
+                                  ColumnDefinitions="*,Auto"
+                                  ColumnSpacing="12">
+                                <Label Text="{Binding DisplayName}"
+                                       VerticalTextAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        AutomationId="{Binding DisplayName, StringFormat='partner-ask-{0}'}"
+                                        Clicked="OnAskClicked"
+                                        SemanticProperties.Description="{Binding DisplayName, StringFormat='Ask {0}'}"
+                                        Style="{StaticResource AnswerButton}"
+                                        Text="Ask" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

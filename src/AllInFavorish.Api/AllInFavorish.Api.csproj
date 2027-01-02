@@ -10,7 +10,7 @@
     <Content Remove="appsettings.Development.json" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
-    <EmbeddedResource Include="..\AllInFavorish.Mobile\Demo\Fixtures\synthetic-ci.json" LogicalName="synthetic-ci.json" />
+    <EmbeddedResource Include="..\AllInFavorish.Mobile\Demo\Fixtures\synthetic-*.json" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

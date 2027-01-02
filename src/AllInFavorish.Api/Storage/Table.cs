@@ -12,6 +12,7 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
 {
     private const int KeysPerBatch = 100; // DynamoDB's limit.
     private const int Attempts = 5;
+    private static readonly string[] ReservedNames = ["status", "role"];
 
     private readonly string _table = options.Value.Name;
 
@@ -43,20 +44,20 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     public TransactWriteItem Delete(Dictionary<string, AttributeValue> key) =>
         new() { Delete = new Delete { TableName = _table, Key = key } };
 
-    /// <summary>Prepares a change of one value. The item's other values stay, and a missing item is created.</summary>
+    /// <summary>Prepares a change of some values. The item's other values stay, and a missing item is created.</summary>
     /// <param name="key">The item's key.</param>
-    /// <param name="name">The value's name.</param>
-    /// <param name="value">The value.</param>
+    /// <param name="flags">Each value and its name.</param>
     /// <returns>One step of a transaction.</returns>
-    public TransactWriteItem SetFlag(Dictionary<string, AttributeValue> key, string name, bool value) => new()
+    public TransactWriteItem SetFlags(Dictionary<string, AttributeValue> key, params (string Name, bool Value)[] flags) => new()
     {
         Update = new Update
         {
             TableName = _table,
             Key = key,
-            UpdateExpression = "SET #name = :value",
-            ExpressionAttributeNames = new() { ["#name"] = name },
-            ExpressionAttributeValues = new() { [":value"] = new() { BOOL = value } },
+            UpdateExpression = "SET " + string.Join(", ", flags.Select((_, index) => $"#name{index} = :value{index}")),
+            ExpressionAttributeNames = flags.Index().ToDictionary(flag => $"#name{flag.Index}", flag => flag.Item.Name),
+            ExpressionAttributeValues = flags.Index().ToDictionary(
+                flag => $":value{flag.Index}", flag => new AttributeValue { BOOL = flag.Item.Value }),
         },
     };
 
@@ -73,6 +74,61 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
         },
     };
 
+    /// <summary>Prepares a check that stops a transaction unless an item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="condition">A DynamoDB condition. Write <c>#status</c> and <c>#role</c> for these two values, whose names are reserved words.</param>
+    /// <param name="values">The condition's values, or null when it has none.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Require(
+        Dictionary<string, AttributeValue> key, string condition, Dictionary<string, AttributeValue>? values = null) => new()
+        {
+            ConditionCheck = new ConditionCheck
+            {
+                TableName = _table,
+                Key = key,
+                ConditionExpression = condition,
+                ExpressionAttributeNames = NamesIn(condition),
+                ExpressionAttributeValues = values,
+            },
+        };
+
+    /// <summary>Prepares a change of an item, which stops a transaction unless the item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="change">A DynamoDB update expression.</param>
+    /// <param name="condition">A DynamoDB condition.</param>
+    /// <param name="values">The values of both.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Update(
+        Dictionary<string, AttributeValue> key, string change, string condition, Dictionary<string, AttributeValue> values) => new()
+        {
+            Update = new Update
+            {
+                TableName = _table,
+                Key = key,
+                UpdateExpression = change,
+                ConditionExpression = condition,
+                ExpressionAttributeNames = NamesIn(change + condition),
+                ExpressionAttributeValues = values,
+            },
+        };
+
+    /// <summary>Prepares the removal of an item, which can stop a transaction unless the item is as expected.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="condition">A DynamoDB condition, or null to remove whatever is there.</param>
+    /// <param name="values">The condition's values, or null when it has none.</param>
+    /// <returns>One step of a transaction.</returns>
+    public TransactWriteItem Delete(
+        Dictionary<string, AttributeValue> key, string? condition = null, Dictionary<string, AttributeValue>? values = null) => new()
+        {
+            Delete = new Delete
+            {
+                TableName = _table,
+                Key = key,
+                ConditionExpression = condition,
+                ExpressionAttributeValues = values,
+            },
+        };
+
     /// <summary>Saves an item in place of any earlier one.</summary>
     /// <param name="key">The item's key.</param>
     /// <param name="values">Everything but the key.</param>
@@ -88,6 +144,68 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
     /// <returns>A task that completes once no later read finds it.</returns>
     public Task DeleteAsync(Dictionary<string, AttributeValue> key, CancellationToken cancellationToken) =>
         database.DeleteItemAsync(new DeleteItemRequest { TableName = _table, Key = key }, cancellationToken);
+
+    /// <summary>Saves an item, unless there is one that holds another text.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="values">Everything but the key.</param>
+    /// <param name="name">The text's name.</param>
+    /// <param name="text">What an earlier item may hold.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been saved.</param>
+    /// <returns>False when nothing was saved because of the earlier item.</returns>
+    public async Task<bool> SaveWhereAsync(
+        Dictionary<string, AttributeValue> key,
+        Dictionary<string, AttributeValue> values,
+        string name,
+        string text,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await database.PutItemAsync(
+                new PutItemRequest
+                {
+                    TableName = _table,
+                    Item = Merge(key, values),
+                    ConditionExpression = $"attribute_not_exists({TableKeys.Partition}) OR #name = :text",
+                    ExpressionAttributeNames = new() { ["#name"] = name },
+                    ExpressionAttributeValues = new() { [":text"] = new(text) },
+                },
+                cancellationToken);
+            return true;
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Removes an item if it holds a text. Otherwise nothing happens.</summary>
+    /// <param name="key">The item's key.</param>
+    /// <param name="name">The text's name.</param>
+    /// <param name="text">What the item has to hold.</param>
+    /// <param name="cancellationToken">Stops waiting. The item may still have been removed.</param>
+    /// <returns>A task that completes once no later read finds such an item.</returns>
+    public async Task DeleteWhereAsync(
+        Dictionary<string, AttributeValue> key, string name, string text, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await database.DeleteItemAsync(
+                new DeleteItemRequest
+                {
+                    TableName = _table,
+                    Key = key,
+                    ConditionExpression = "#name = :text",
+                    ExpressionAttributeNames = new() { ["#name"] = name },
+                    ExpressionAttributeValues = new() { [":text"] = new(text) },
+                },
+                cancellationToken);
+        }
+        catch (ConditionalCheckFailedException)
+        {
+            // There is no item, or it holds something else.
+        }
+    }
 
     /// <summary>Changes or removes one text. The item's other values stay, and a missing item is created.</summary>
     /// <param name="key">The item's key.</param>
@@ -173,6 +291,13 @@ internal sealed class Table(IAmazonDynamoDB database, IOptions<TableOptions> opt
         }
 
         return found;
+    }
+
+    // DynamoDB refuses a name that the expression doesn't use.
+    private static Dictionary<string, string>? NamesIn(string expression)
+    {
+        var names = ReservedNames.Where(name => expression.Contains($"#{name}", StringComparison.Ordinal)).ToDictionary(name => $"#{name}");
+        return names.Count == 0 ? null : names;
     }
 
     private static Dictionary<string, AttributeValue> Merge(
