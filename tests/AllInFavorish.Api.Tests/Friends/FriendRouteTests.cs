@@ -51,6 +51,70 @@ public sealed class FriendRouteTests(LocalServer server)
     }
 
     [Fact]
+    public async Task Profile_ShowsThePictureTheSharedGroupAndOnlyVisibleFriends()
+    {
+        using var taylor = server.As("u07");
+        var jules = (await ListAsync(taylor)).Single(friend => friend.DisplayName == "Jules Park");
+
+        var profile = await taylor.GetFromJsonAsync<FriendProfile>(Address($"friends/{jules.FriendshipId}"), Token);
+
+        Assert.Equal("face_11", jules.Picture);
+        Assert.Equal(jules, profile!.Friend);
+        Assert.Equal([new SharedGroup(LocalServer.WeekendCrew, "Weekend Crew")], profile.SharedGroups);
+
+        // Jules has six friends. Taylor is one, and Robin opted out.
+        Assert.Equal(JulesList.Length, profile.FriendCount);
+    }
+
+    [Fact]
+    public async Task Profile_OfSomebodyInNoGroup_HasNoSharedGroup()
+    {
+        using var jules = server.As("u11");
+        var robin = (await ListAsync(jules)).Single(friend => friend.DisplayName == "Robin Brook");
+
+        Assert.Empty((await jules.GetFromJsonAsync<FriendProfile>(Address($"friends/{robin.FriendshipId}"), Token))!.SharedGroups);
+    }
+
+    [Fact]
+    public async Task Profile_OfAFriendshipOfOthers_IsNotFound()
+    {
+        using var taylor = server.As("u07");
+        using var sid = server.As("u08");
+        var jules = (await ListAsync(taylor)).Single(friend => friend.DisplayName == "Jules Park").FriendshipId;
+
+        using var response = await sid.GetAsync(Address($"friends/{jules}"), Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PrivateFriendsList_ShowsNeitherNamesNorTheirNumber()
+    {
+        using var taylor = server.As("u07");
+        var sam = (await ListAsync(taylor)).Single(friend => friend.DisplayName == "Sam Pike").FriendshipId;
+
+        var profile = await taylor.GetFromJsonAsync<FriendProfile>(Address($"friends/{sam}"), Token);
+        var list = await taylor.GetFromJsonAsync<FriendsOfFriend>(Address($"friends/{sam}/friends"), Token);
+
+        Assert.Null(profile!.FriendCount);
+        Assert.NotEmpty(profile.SharedGroups);
+        Assert.False(list!.IsShared);
+        Assert.Empty(list.People);
+    }
+
+    [Fact]
+    public async Task Pictures_ComeWithTheNamesInAFriendsList()
+    {
+        using var taylor = server.As("u07");
+        var jules = (await ListAsync(taylor)).Single(friend => friend.DisplayName == "Jules Park").FriendshipId;
+
+        var people = (await taylor.GetFromJsonAsync<FriendsOfFriend>(Address($"friends/{jules}/friends"), Token))!.People;
+
+        // Morgan Reed has no picture in the demo file, so the app shows initials.
+        Assert.Equal(["face_09", "face_05", "face_04", null], people.Select(person => person.Picture));
+    }
+
+    [Fact]
     public async Task OptedOutPerson_IsStillListedForADirectFriend()
     {
         using var jules = server.As("u11");
@@ -58,7 +122,7 @@ public sealed class FriendRouteTests(LocalServer server)
 
         Assert.Contains(await ListAsync(jules), friend => friend.DisplayName == "Robin Brook");
         Assert.Equal(
-            new FriendSettings(ShowInFriendsLists: false),
+            new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: true),
             await robin.GetFromJsonAsync<FriendSettings>(Address("settings/friends"), Token));
     }
 
@@ -136,8 +200,8 @@ public sealed class FriendRouteTests(LocalServer server)
         await SucceedAsync(client.DeleteAsync(Address($"blocks/{person.PersonId}"), Token));
         Assert.Empty((await client.GetFromJsonAsync<BlockList>(Address("blocks"), Token))!.Blocked);
 
-        await SucceedAsync(client.PutAsJsonAsync(Address("settings/friends"), new FriendSettings(ShowInFriendsLists: false), Token));
-        Assert.False((await store.ReadSettingsAsync(jordan, Token)).ShowInFriendsLists);
+        await SucceedAsync(client.PutAsJsonAsync(Address("settings/friends"), new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: false), Token));
+        Assert.Equal(new FriendSettings(ShowInFriendsLists: false, ShareFriendsList: false), await store.ReadSettingsAsync(jordan, Token));
 
         await SucceedAsync(client.DeleteAsync(Address($"friends/{friendship}"), Token));
         Assert.Empty(await ListAsync(client));

@@ -3,7 +3,7 @@ using AllInFavorish.Core.Friends;
 
 namespace AllInFavorish.Mobile.Friends;
 
-/// <summary>Lists the person's friends and whom they blocked, and lets them choose whether others can find them.</summary>
+/// <summary>Lists the person's friends and whom they blocked, and lets them choose what others can see.</summary>
 public partial class FriendsPage : ContentPage
 {
     private readonly FriendsViewModel _viewModel;

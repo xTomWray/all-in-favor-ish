@@ -14,12 +14,18 @@ public interface IFriendService
     /// <returns>The friends by name.</returns>
     Task<IReadOnlyList<FriendSummary>> ListAsync(CancellationToken cancellationToken);
 
+    /// <summary>Gets a friend and the groups of both people.</summary>
+    /// <param name="friendshipId">The friendship.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The friend, or null when this friendship has ended.</returns>
+    Task<FriendProfile?> FindAsync(Guid friendshipId, CancellationToken cancellationToken);
+
     /// <summary>Lists or searches the friends of a friend.</summary>
     /// <param name="friendshipId">The friendship with that friend.</param>
     /// <param name="search">A part of a name, or an empty text for everybody.</param>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>The people by name, or null when this friendship has ended.</returns>
-    Task<IReadOnlyList<ListedPerson>?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken);
+    Task<FriendsOfFriend?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken);
 
     /// <summary>Ends a friendship.</summary>
     /// <param name="friendshipId">The friendship.</param>
@@ -47,11 +53,11 @@ public interface IFriendService
 
     /// <summary>Reads what the person decided about being found.</summary>
     /// <param name="cancellationToken">Stops waiting.</param>
-    /// <returns>The choice.</returns>
+    /// <returns>The choices.</returns>
     Task<FriendSettings> ReadSettingsAsync(CancellationToken cancellationToken);
 
     /// <summary>Saves what the person decided about being found.</summary>
-    /// <param name="settings">The choice.</param>
+    /// <param name="settings">Both choices.</param>
     /// <param name="cancellationToken">Stops waiting.</param>
     /// <returns>A task that completes once it is saved.</returns>
     Task SaveSettingsAsync(FriendSettings settings, CancellationToken cancellationToken);

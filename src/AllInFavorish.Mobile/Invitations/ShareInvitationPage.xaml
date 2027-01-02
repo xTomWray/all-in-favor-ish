@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:invitations="clr-namespace:AllInFavorish.Core.Invitations;assembly=AllInFavorish.Core"
+             x:Class="AllInFavorish.Mobile.Invitations.ShareInvitationPage"
+             x:DataType="invitations:ShareInvitationViewModel"
+             Title="Share invitation">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20"
+                             Spacing="12">
+            <Label AutomationId="share-heading"
+                   SemanticProperties.HeadingLevel="Level1"
+                   Style="{StaticResource Headline}"
+                   Text="{Binding Heading}" />
+            <Label AutomationId="share-outcome"
+                   Text="{Binding Outcome}" />
+            <Border Margin="0"
+                    Style="{StaticResource Card}">
+                <Label AutomationId="share-message"
+                       Text="{Binding Message}" />
+            </Border>
+            <Button AutomationId="share-text"
+                    Command="{Binding TextCommand}"
+                    Text="Text message" />
+            <Button AutomationId="share-email"
+                    Command="{Binding EmailCommand}"
+                    Text="Email" />
+            <Button AutomationId="share-other"
+                    Command="{Binding ShareCommand}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Another app" />
+            <Button AutomationId="share-copy"
+                    Command="{Binding CopyCommand}"
+                    Style="{StaticResource AnswerButton}"
+                    Text="Copy" />
+            <Label AutomationId="share-note"
+                   HorizontalTextAlignment="Center"
+                   IsVisible="{Binding HasNote}"
+                   Text="{Binding Note}" />
+            <Label Style="{StaticResource QuietText}"
+                   Text="You can send it both ways. It's one invitation, and it works once. You'll find it again under Invitations." />
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

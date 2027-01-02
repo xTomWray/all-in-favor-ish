@@ -2,11 +2,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application android:allowBackup="false" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true"></application>
 
-  <!-- Without this, Android hides the maps apps from the Directions button. -->
+  <!-- Without this, Android hides the apps that open for directions, a text message or an email. -->
   <queries>
     <intent>
       <action android:name="android.intent.action.VIEW" />
       <data android:scheme="geo" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SENDTO" />
+      <data android:scheme="smsto" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.SENDTO" />
+      <data android:scheme="mailto" />
     </intent>
   </queries>
 </manifest>

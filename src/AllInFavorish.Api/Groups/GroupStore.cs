@@ -1,6 +1,8 @@
 using System.Globalization;
 using AllInFavorish.Api.Identity;
+using AllInFavorish.Api.Partners;
 using AllInFavorish.Api.Storage;
+using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Contracts.Groups;
 using Amazon.DynamoDBv2;
 using Amazon.DynamoDBv2.Model;
@@ -10,8 +12,9 @@ namespace AllInFavorish.Api.Groups;
 /// <summary>Keeps groups and memberships in DynamoDB. Every read checks the caller's current membership.</summary>
 /// <param name="database">The DynamoDB client.</param>
 /// <param name="table">Reads the table and prepares writes to it.</param>
+/// <param name="couples">Puts partners next to each other.</param>
 /// <param name="timeProvider">Supplies the time of each change.</param>
-internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProvider timeProvider)
+internal sealed class GroupStore(IAmazonDynamoDB database, Table table, Couples couples, TimeProvider timeProvider)
 {
     private const string Active = "active";
     private const int Attempts = 5;
@@ -72,6 +75,21 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
             .ThenBy(group => group.GroupId)];
     }
 
+    /// <summary>Lists the groups that the caller and somebody else both belong to now.</summary>
+    /// <param name="caller">The signed-in person.</param>
+    /// <param name="otherAccountId">The other person. The caller must be allowed to know about them.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>The groups by name. It starts from the caller's own groups, so others can't appear.</returns>
+    public async Task<IReadOnlyList<SharedGroup>> ListSharedAsync(
+        Caller caller, string otherAccountId, CancellationToken cancellationToken)
+    {
+        var own = await ListAsync(caller, cancellationToken);
+        var others = await table.ReadAllAsync([.. own.Select(group => TableKeys.Member(group.GroupId, otherAccountId))], cancellationToken);
+        return [.. own
+            .Where(group => Table.Find(others, TableKeys.Member(group.GroupId, otherAccountId)) is { } membership && IsActive(membership))
+            .Select(group => new SharedGroup(group.GroupId, group.Name))];
+    }
+
     /// <summary>Finds one group and its current members.</summary>
     /// <param name="caller">The signed-in person.</param>
     /// <param name="groupId">The group.</param>
@@ -95,7 +113,7 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
     /// <param name="caller">The signed-in person.</param>
     /// <param name="groupId">The group.</param>
     /// <param name="cancellationToken">Stops the read.</param>
-    /// <returns>The members by name, or null when the caller isn't one of them.</returns>
+    /// <returns>The members by name, with partners next to each other, or null when the caller isn't one of them.</returns>
     public async Task<IReadOnlyList<Membership>?> ReadMembersAsync(Caller caller, Guid groupId, CancellationToken cancellationToken)
     {
         var members = (await table.QueryAsync(TableKeys.GroupPartition(groupId), TableKeys.MemberPrefix, cancellationToken))
@@ -110,7 +128,29 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
             .OrderBy(item => item.Member.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Member.MembershipId)
             .ToList();
-        return members.Exists(item => item.Member.IsYou) ? members : null;
+        return members.Exists(item => item.Member.IsYou) ? await couples.ArrangeAsync(members, cancellationToken) : null;
+    }
+
+    /// <summary>Prepares the membership that an accepted invitation makes. Only the invitations may call this.</summary>
+    /// <param name="person">Who joins.</param>
+    /// <param name="groupId">The group.</param>
+    /// <param name="cancellationToken">Stops the read.</param>
+    /// <returns>Steps for the transaction that accepts the invitation. Somebody who is already a member stays as they are.</returns>
+    public async Task<IReadOnlyList<TransactWriteItem>> PrepareJoinAsync(Caller person, Guid groupId, CancellationToken cancellationToken)
+    {
+        var key = TableKeys.Member(groupId, person.AccountId);
+        if (Table.Find(await table.ReadAllAsync([key], cancellationToken), key) is { } membership && IsActive(membership))
+        {
+            return [table.Require(key, "#status = :active", new() { [":active"] = new(Active) })];
+        }
+
+        // Each stay gets its own identifier, so nothing from an earlier one comes back.
+        var now = new AttributeValue(timeProvider.GetUtcNow().ToString("O", CultureInfo.InvariantCulture));
+        var joining = table.Put(key, MemberValues(person, Guid.NewGuid(), GroupRole.Member, now));
+        joining.Put.ConditionExpression = $"attribute_not_exists({TableKeys.Partition}) OR #status <> :active";
+        joining.Put.ExpressionAttributeNames = new() { ["#status"] = "status" };
+        joining.Put.ExpressionAttributeValues = new() { [":active"] = new(Active) };
+        return [joining, table.Put(TableKeys.AccountGroup(person.AccountId, groupId), new() { ["groupId"] = new(groupId.ToString()) })];
     }
 
     private static GroupSummary? Summarize(
@@ -122,6 +162,16 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
     private static bool IsActive(Dictionary<string, AttributeValue> membership) => membership["status"].S == Active;
 
     private static GroupRole ReadRole(Dictionary<string, AttributeValue> membership) => Enum.Parse<GroupRole>(membership["role"].S);
+
+    private static Dictionary<string, AttributeValue> MemberValues(Caller person, Guid membershipId, GroupRole role, AttributeValue now) => new()
+    {
+        ["accountId"] = new(person.AccountId),
+        ["membershipId"] = new(membershipId.ToString()),
+        ["displayName"] = new(person.DisplayName),
+        ["role"] = new(role.ToString()),
+        ["status"] = new(Active),
+        ["joinedAt"] = now,
+    };
 
     private TransactWriteItemsRequest Creation(Caller caller, Guid operationId, string name, Guid groupId, Guid membershipId)
     {
@@ -143,15 +193,7 @@ internal sealed class GroupStore(IAmazonDynamoDB database, Table table, TimeProv
                     ["ownerId"] = new(caller.AccountId),
                     ["createdAt"] = now,
                 }),
-                table.PutNew(TableKeys.Member(groupId, caller.AccountId), new()
-                {
-                    ["accountId"] = new(caller.AccountId),
-                    ["membershipId"] = new(membershipId.ToString()),
-                    ["displayName"] = new(caller.DisplayName),
-                    ["role"] = new(nameof(GroupRole.Owner)),
-                    ["status"] = new(Active),
-                    ["joinedAt"] = now,
-                }),
+                table.PutNew(TableKeys.Member(groupId, caller.AccountId), MemberValues(caller, membershipId, GroupRole.Owner, now)),
                 table.PutNew(TableKeys.AccountGroup(caller.AccountId, groupId), new() { ["groupId"] = new(groupId.ToString()) }),
             ],
         };

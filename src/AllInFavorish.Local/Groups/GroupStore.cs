@@ -35,7 +35,7 @@ public sealed class GroupStore : IGroupStore, IDisposable
     {
         var members = new Dictionary<Guid, List<GroupMember>>();
         using (var command = Command(
-            transaction, "SELECT group_id, membership_id, display_name, role, is_you FROM friend_group_member ORDER BY position;"))
+            transaction, "SELECT group_id, membership_id, display_name, role, is_you, partner_id, asks_you FROM friend_group_member ORDER BY position;"))
         using (var reader = command.ExecuteReader())
         {
             while (reader.Read())
@@ -45,7 +45,13 @@ public sealed class GroupStore : IGroupStore, IDisposable
                     members[reader.GetGuid(0)] = list = [];
                 }
 
-                list.Add(new GroupMember(reader.GetGuid(1), reader.GetString(2), (GroupRole)reader.GetInt32(3), reader.GetBoolean(4)));
+                list.Add(new GroupMember(
+                    reader.GetGuid(1),
+                    reader.GetString(2),
+                    (GroupRole)reader.GetInt32(3),
+                    reader.GetBoolean(4),
+                    reader.IsDBNull(5) ? null : reader.GetGuid(5),
+                    reader.GetBoolean(6)));
             }
         }
 
@@ -171,15 +177,17 @@ public sealed class GroupStore : IGroupStore, IDisposable
             Execute(
                 transaction,
                 """
-                INSERT INTO friend_group_member(membership_id, group_id, position, display_name, role, is_you)
-                VALUES($membership, $group, $position, $name, $role, $you);
+                INSERT INTO friend_group_member(membership_id, group_id, position, display_name, role, is_you, partner_id, asks_you)
+                VALUES($membership, $group, $position, $name, $role, $you, $partner, $asks);
                 """,
                 ("$membership", member.MembershipId),
                 ("$group", group.GroupId),
                 ("$position", position),
                 ("$name", member.DisplayName),
                 ("$role", (int)member.Role),
-                ("$you", member.IsYou));
+                ("$you", member.IsYou),
+                ("$partner", member.PartnerId ?? (object)DBNull.Value),
+                ("$asks", member.AsksYou));
         }
     }
 

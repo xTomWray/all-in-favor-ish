@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Core.Friends;
+using AllInFavorish.Mobile.Events;
 
 namespace AllInFavorish.Mobile.Friends;
 
-/// <summary>Shows whom a friend knows, and lets the person end the friendship or block somebody.</summary>
+/// <summary>A friend's profile: what you share, a way to their friends, and ending the friendship.</summary>
 public partial class FriendPage : ContentPage, IQueryAttributable
 {
     /// <summary>The route that opens this page.</summary>
@@ -16,7 +17,7 @@ public partial class FriendPage : ContentPage, IQueryAttributable
     private readonly FriendViewModel _viewModel;
 
     /// <summary>Creates the page.</summary>
-    /// <param name="viewModel">Supplies the people.</param>
+    /// <param name="viewModel">Supplies the profile.</param>
     public FriendPage(FriendViewModel viewModel)
     {
         InitializeComponent();
@@ -49,6 +50,23 @@ public partial class FriendPage : ContentPage, IQueryAttributable
         base.OnDisappearing();
     }
 
+    private async void OnEventTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: SharedEventItem item })
+        {
+            await Shell.Current.GoToAsync($"{EventPage.Route}?{EventPage.IdParameter}={item.EventId}");
+        }
+    }
+
+    private async void OnBrowseClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel.Friend is { } friend)
+        {
+            await Shell.Current.GoToAsync(
+                FriendsOfFriendPage.Route, new ShellNavigationQueryParameters { [FriendsOfFriendPage.FriendParameter] = friend });
+        }
+    }
+
     private async void OnRemoveClicked(object? sender, EventArgs e)
     {
         if (await DisplayAlertAsync(
@@ -60,25 +78,11 @@ public partial class FriendPage : ContentPage, IQueryAttributable
 
     private async void OnBlockClicked(object? sender, EventArgs e)
     {
-        if (await ConfirmBlockAsync(_viewModel.Name))
+        if (await BlockQuestion.AskAsync(this, _viewModel.Name))
         {
             await _viewModel.BlockCommand.ExecuteAsync(null);
         }
     }
-
-    private async void OnBlockPersonClicked(object? sender, EventArgs e)
-    {
-        if (sender is BindableObject { BindingContext: ListedPerson person } && await ConfirmBlockAsync(person.DisplayName))
-        {
-            await _viewModel.BlockPersonCommand.ExecuteAsync(person);
-        }
-    }
-
-    private Task<bool> ConfirmBlockAsync(string name) => DisplayAlertAsync(
-        $"Block {name}?",
-        "You can't be friends, and you won't find each other in friends' lists. They aren't told. Your shared groups stay as they are.",
-        "Block",
-        "Cancel");
 
     // This changes once, so the page can't go back twice.
     private async void OnChanged(object? sender, PropertyChangedEventArgs e)

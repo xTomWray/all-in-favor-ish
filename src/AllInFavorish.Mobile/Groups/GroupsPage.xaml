@@ -8,6 +8,12 @@
              SafeAreaEdges="All"
              Title="Groups">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem AutomationId="groups-invitations"
+                     Clicked="OnInvitationsClicked"
+                     Text="Invitations" />
+    </ContentPage.ToolbarItems>
+
     <!-- A person has a few groups, so a plain list is enough. The name field would lose its focus in a recycled one. -->
     <!-- The page's SafeAreaEdges make room for the keyboard, so that Create group can be scrolled into view. -->
     <ScrollView>
@@ -63,18 +69,59 @@
                                                      IsVisible="{Binding IsCurrent}"
                                                      Spacing="6">
                                     <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String">
-                                            <Label Text="{Binding .}" />
+                                        <!-- A light line connects two partners. A screen reader hears the first label say both names. -->
+                                        <DataTemplate x:DataType="groups:MemberRow">
+                                            <Grid ColumnDefinitions="Auto,*"
+                                                  RowDefinitions="Auto,Auto">
+                                                <BoxView Grid.RowSpan="2"
+                                                         Margin="0,3,10,3"
+                                                         CornerRadius="1"
+                                                         IsVisible="{Binding IsCouple}"
+                                                         WidthRequest="2"
+                                                         Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}" />
+                                                <Label Grid.Column="1"
+                                                       SemanticProperties.Description="{Binding Summary}"
+                                                       Text="{Binding First}" />
+                                                <Label Grid.Row="1"
+                                                       Grid.Column="1"
+                                                       AutomationProperties.IsInAccessibleTree="False"
+                                                       IsVisible="{Binding IsCouple}"
+                                                       Text="{Binding Second}" />
+                                            </Grid>
                                         </DataTemplate>
                                     </BindableLayout.ItemTemplate>
                                 </VerticalStackLayout>
-                                <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-shortcuts'}"
-                                        Clicked="OnShortcutsClicked"
-                                        HorizontalOptions="Start"
-                                        IsVisible="{Binding IsCurrent}"
-                                        SemanticProperties.Description="{Binding Group.Name, StringFormat='Shortcuts in {0}'}"
-                                        Style="{StaticResource AnswerButton}"
-                                        Text="Shortcuts" />
+                                <Label AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-ask'}"
+                                       FontFamily="FigtreeBold"
+                                       IsVisible="{Binding HasAsk}"
+                                       Text="{Binding AskText}" />
+                                <FlexLayout IsVisible="{Binding IsCurrent}"
+                                            Wrap="Wrap">
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-shortcuts'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnShortcutsClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Shortcuts in {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Shortcuts" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-invite'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnInviteClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Invite somebody to {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Invite" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-settings'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnSettingsClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Settings of {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Settings" />
+                                    <Button AutomationId="{Binding Group.GroupId, StringFormat='group-{0:N}-partner'}"
+                                            Margin="0,0,8,8"
+                                            Clicked="OnPartnerClicked"
+                                            SemanticProperties.Description="{Binding Group.Name, StringFormat='Your partner in {0}'}"
+                                            Style="{StaticResource AnswerButton}"
+                                            Text="Your partner" />
+                                </FlexLayout>
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

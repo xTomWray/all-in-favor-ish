@@ -1,12 +1,13 @@
 using AllInFavorish.Contracts.Friends;
 using AllInFavorish.Core.Friends;
+using AllInFavorish.Core.Rsvps;
 
 namespace AllInFavorish.Tests.Friends;
 
 /// <summary>A service in memory, in which Taylor is friends with Jules.</summary>
-internal sealed class StubFriendService : IFriendService, IFriendSession
+internal sealed class StubFriendService : IFriendService, IFriendSession, ISharedEvents
 {
-    public static readonly FriendSummary Jules = new(Guid.NewGuid(), "Jules Park");
+    public static readonly FriendSummary Jules = new(Guid.NewGuid(), "Jules Park", "face_11");
 
     public bool IsSignedIn { get; set; } = true;
 
@@ -18,9 +19,16 @@ internal sealed class StubFriendService : IFriendService, IFriendSession
 
     public List<BlockedPerson> Blocked { get; } = [];
 
-    public FriendSettings Settings { get; private set; } = new(ShowInFriendsLists: true);
+    public FriendSettings Settings { get; private set; } = new(ShowInFriendsLists: true, ShareFriendsList: true);
 
-    public List<bool> Saves { get; } = [];
+    public List<FriendSettings> Saves { get; } = [];
+
+    public List<SharedGroup> Groups { get; } = [new(Guid.NewGuid(), "Weekend Crew")];
+
+    /// <summary>Gets or sets the events of both people, or null when the phone can't tell.</summary>
+    public IReadOnlyList<EventSnapshot>? Events { get; set; } = [];
+
+    public bool IsListShared { get; set; } = true;
 
     public List<string> Searches { get; } = [];
 
@@ -34,12 +42,21 @@ internal sealed class StubFriendService : IFriendService, IFriendSession
 
     public Task<IReadOnlyList<FriendSummary>> ListAsync(CancellationToken cancellationToken) => AnswerAsync<IReadOnlyList<FriendSummary>>([.. Friends]);
 
-    public async Task<IReadOnlyList<ListedPerson>?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken)
+    public Task<FriendProfile?> FindAsync(Guid friendshipId, CancellationToken cancellationToken) => AnswerAsync(
+        Friends.Find(friend => friend.FriendshipId == friendshipId) is { } friend
+            ? new FriendProfile(friend, [.. Groups], IsListShared ? People.Count : null)
+            : null);
+
+    public Task<IReadOnlyList<EventSnapshot>?> ListSharedAsync(Guid friendshipId, CancellationToken cancellationToken) =>
+        Task.FromResult(Events);
+
+    public async Task<FriendsOfFriend?> BrowseAsync(Guid friendshipId, string search, CancellationToken cancellationToken)
     {
         Searches.Add(search);
         await Gates.GetValueOrDefault(search, Task.CompletedTask);
-        return await AnswerAsync<IReadOnlyList<ListedPerson>?>(Friends.Exists(friend => friend.FriendshipId == friendshipId)
-            ? [.. People.Where(person => person.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase))]
+        return await AnswerAsync(Friends.Exists(friend => friend.FriendshipId == friendshipId)
+            ? new FriendsOfFriend(
+                [.. People.Where(person => IsListShared && person.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase))], IsListShared)
             : null);
     }
 
@@ -69,7 +86,7 @@ internal sealed class StubFriendService : IFriendService, IFriendSession
 
     public async Task SaveSettingsAsync(FriendSettings settings, CancellationToken cancellationToken)
     {
-        Saves.Add(settings.ShowInFriendsLists);
+        Saves.Add(settings);
         await SaveGate;
         await AnswerAsync(true);
         Settings = settings;

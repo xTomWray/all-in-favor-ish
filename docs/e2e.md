@@ -6,11 +6,13 @@ The flows in `tests/e2e` start the real Debug app on an Android emulator and che
 | Flow | What it proves |
 | --- | --- |
 | `calendar` | The arrows change the month, an empty month says so, and a double tap or the answer button opens the day's answers |
-| `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The dinner stays separate |
-| `friends` | Friends are not the group's members. A friend's list and its search leave out the viewer, somebody who opted out and somebody blocked |
+| `demo-profile` | The 12 demo friends load, load again without losing an answer, and reset. The large group loads and resets, also on the server. The dinner stays separate |
+| `friends` | Friends are not the group's members. A friend's profile shows the shared group and event, and opens their list only when asked, unless it is private. That list and its search leave out the viewer, somebody who opted out and somebody blocked |
 | `groups` | A member sees a group's name, their role and its members, creates a second group, switches between the two, and finds both after an offline restart |
+| `invitations` | A member offers a group and sees what accepting does. The recipient finds a cleared Join still cleared, accepts, and joins only after the sender confirms who it is |
 | `open-event` | The dinner opens from the agenda, its address can be copied, and back returns to the agenda |
 | `own-plan` | A new plan needs a name, survives a restart, can be changed, and is deleted only after a confirmation |
+| `partner` | Two partners stand together, in an order that follows the viewer's own list. A question alone pairs nobody and can be taken back. Accepting makes a couple, and ending it asks first |
 | `shortcuts` | Only the person's own choice puts them into Guys or Girls. A shortcut starts from Guys, gets one more person, is renamed, survives a restart, and is deleted after a confirmation |
 | `offline-rsvp` | Offline, a Going answer shows as pending in both views, is not counted on the event page, and survives a restart without duplicating the event |
 
@@ -105,6 +107,7 @@ To see the current screen's elements, run `maestro --device emulator-5580 hierar
   element to appear.
 - Start with `launchApp` and `clearState: true`, so that a flow does not depend on another one.
 - After every `launchApp`, run `shared/wait-for-agenda.yaml`, because a busy computer can start the app slowly.
-- Go back with `shared/back.yaml`, because iOS has no back button. Go offline with `shared/offline.yaml`, and then also use
+- Go back with `shared/back.yaml`, or `shared/back-to-groups.yaml` on the Groups tab, because iOS has no back button. Become
+  another of the 12 friends with `shared/use-as.yaml`. Go offline with `shared/offline.yaml`, and then also use
   `shared/online.yaml` in `onFlowComplete`.
 - Break the expectation once and watch the flow fail before you trust it.

@@ -1,4 +1,7 @@
+using AllInFavorish.Core.Invitations;
+using AllInFavorish.Mobile.Invitations;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.Graphics.Drawables;
@@ -11,6 +14,7 @@ namespace AllInFavorish.Mobile;
 
 /// <summary>The Android activity that hosts the app.</summary>
 [Activity(Theme = "@style/Maui.SplashTheme", MainLauncher = true, LaunchMode = LaunchMode.SingleTop, ConfigurationChanges = ConfigChanges.ScreenSize | ConfigChanges.Orientation | ConfigChanges.UiMode | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = InvitationLink.Scheme, DataHost = InvitationLink.Host)]
 public class MainActivity : MauiAppCompatActivity
 {
     /// <inheritdoc />
@@ -22,6 +26,19 @@ public class MainActivity : MauiAppCompatActivity
         Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.Application.SetWindowSoftInputModeAdjust(
             Microsoft.Maui.Controls.Application.Current!, WindowSoftInputModeAdjust.Resize);
         MatchStatusBar(Resources!.Configuration!);
+
+        // Android repeats the last link when it restores the app, and when somebody opens it from the list of recent apps.
+        if (savedInstanceState is null && Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) == false)
+        {
+            IncomingLink.Receive(Intent.DataString);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        IncomingLink.Receive(intent?.DataString);
     }
 
     /// <inheritdoc />

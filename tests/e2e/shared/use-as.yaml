@@ -1,0 +1,25 @@
+# Makes this the phone of somebody else among the 12 friends, and opens their groups. Set NAME to the person's name.
+appId: com.example.allinfavorish
+---
+- tapOn:
+    text: Agenda
+- tapOn:
+    text: Demo
+- scrollUntilVisible:
+    element:
+      id: demo-person
+- tapOn:
+    id: demo-person
+- scrollUntilVisible:
+    element:
+      text: ${NAME}
+- tapOn:
+    text: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: demo-status
+      text: Showing the 12 friends as ${NAME}
+    timeout: 30000
+- runFlow: back.yaml
+- tapOn:
+    text: Groups

@@ -18,6 +18,9 @@ public enum FriendsState
     /// <summary>The service can't be reached. An old list is not shown, because it may not be allowed any more.</summary>
     Unavailable,
 
+    /// <summary>The friend keeps this list private.</summary>
+    Private,
+
     /// <summary>The friendship whose list this was has ended.</summary>
     Ended,
 }
