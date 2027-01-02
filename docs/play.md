@@ -4,13 +4,21 @@ You can use the app on a virtual phone: a window on your PC that behaves like a 
 
 ## Open it
 
-Open the `build` folder and double-click **`play.cmd`**. On a network folder, Windows may show
-"Open File - Security Warning" first. Choose **Run**.
+Open the `build` folder and double-click **`play.cmd`**.
+
+**On a network folder**, Windows can refuse the double-click with "Windows cannot access ...". Press **Windows+R** and
+start it once like this, with your own folder:
+
+```
+cmd /c "T:\your-folder\build\play.cmd"
+```
+
+That also puts **All in Favor-ish** on your desktop. Double-click it from then on, also after the code has changed.
 
 A black window shows three steps, and then the phone opens with the app. The first time takes about five minutes, because
 it builds the app and creates the phone. Later it usually takes a minute or two.
 
-Double-click `play.cmd` again whenever the code has changed. It updates the app, and your answers stay.
+Start it again whenever the code has changed. It updates the app, and your answers stay.
 
 If something goes wrong, the black window stays open and says what to do.
 

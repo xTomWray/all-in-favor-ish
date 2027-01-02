@@ -5,6 +5,8 @@ Opens the app on a virtual phone that you can click around in. build\play.cmd st
 Builds the Debug app, starts the phone aif-play in a window, installs the app over the old version and opens it. Your
 answers stay. The phone is created when it is missing. A local server for groups runs until the phone is closed, and it
 keeps them for the next time. The tests use another phone and another server, so they never touch these.
+
+On a network folder, it also puts a shortcut on the desktop, because Windows can refuse a double-click there.
 .PARAMETER BuildRoot
 Where compiled output goes. The default is artifacts\play, or a folder in the local application data when the repository
 is on a network share.
@@ -59,6 +61,28 @@ function New-Phone([string] $Sdk, [string] $Folder) {
     ) | Set-Content (Join-Path $files 'config.ini')
     # This file makes the phone exist, so it comes last.
     "path=$files", "target=$level" | Set-Content (Join-Path $Folder "$phone.ini")
+}
+
+# Some network drives let a person read a file but not start it. The shortcut is on this computer and lets cmd read the
+# file, so it works there, also after git has replaced the file.
+function Set-DesktopShortcut {
+    $target = Join-Path $PSScriptRoot 'play.cmd'
+    if (-not $target.StartsWith('\\')) {
+        # play.cmd can run from a drive letter that exists only for a moment, so the shortcut needs the full address.
+        $share = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID = '$($target.Substring(0, 2))'").ProviderName
+        if (-not $share) { return }
+        $target = $share + $target.Substring(2)
+    }
+    $file = Join-Path ([Environment]::GetFolderPath('Desktop')) 'All in Favor-ish.lnk'
+    $isNew = -not (Test-Path $file)
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($file)
+    $shortcut.TargetPath = $env:ComSpec
+    $shortcut.Arguments = "/c `"`"$target`"`""
+    # cmd cannot start in a network folder.
+    $shortcut.WorkingDirectory = $env:SystemRoot
+    $shortcut.Description = 'Opens the app on a virtual phone'
+    $shortcut.Save()
+    if ($isNew) { Write-Host "Next time, double-click 'All in Favor-ish' on your desktop." -ForegroundColor Green }
 }
 
 function Test-PhoneReady {
@@ -139,6 +163,10 @@ function Start-Server {
 Push-Location $repository
 try {
     New-Item -ItemType Directory -Force $logs | Out-Null
+    if (Test-NetworkPath $repository) {
+        try { Set-DesktopShortcut }
+        catch { Write-Host "Could not put a shortcut on the desktop: $($_.Exception.Message)" -ForegroundColor Yellow }
+    }
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw ".NET is missing. $setup" }
     $buildSdk = Find-Sdk 'build-tools'
     if (-not $buildSdk) { throw "The Android build-tools are missing. $setup" }
