@@ -13,7 +13,8 @@ start it once like this, with your own folder:
 cmd /c "T:\your-folder\build\play.cmd"
 ```
 
-That also puts **All in Favor-ish** on your desktop. Double-click it from then on, also after the code has changed.
+That also puts **All in Favor-ish** on your desktop. From then on, double-click
+that shortcut wherever this page says `play.cmd`.
 
 A black window shows three steps, and then the phone opens with the app. The first time takes about five minutes, because
 it builds the app and creates the phone. Later it usually takes a minute or two.
@@ -49,7 +50,7 @@ the next time.
 
 ## Start fresh
 
-- **Only the app:** hold its icon, choose **App info > Uninstall**, then start it again.
+- **Only the app:** hold its icon, choose **App info > Uninstall**, then double-click `play.cmd` again.
 - **The 12 friends:** choose **Demo > Reset the 12 friends**.
 - **The groups:** close the phone, then delete the folder that [server.md](server.md#start-it) names.
 
